@@ -1688,6 +1688,15 @@
                 showToast(`Alerte enregistrée dans la BDD (${formatDateFR(v.dateAlerte)} — ${v.centreConcerne}). La fiche a été vidée.`);
             }
 
+            function resetModifFiltersAndEmptyFA() {
+                el.modifDate.value = '';
+                el.modifObjet.value = '';
+                el.modifRegion.value = '';
+                el.modifCentre.value = '';
+                el.modifControleur.value = '';
+                renderAll(null);
+            }
+
             function modifierAlerteFCI() {
                 const current = getSelectedAlert();
                 if (!current) {
@@ -1708,7 +1717,7 @@
                 const target = alerts.find(a => a.id === current.id);
                 if (!target) {
                     showToast('Cette alerte n\'existe plus dans la BDD.');
-                    renderAll(null);
+                    resetModifFiltersAndEmptyFA();
                     return;
                 }
                 Object.assign(target, v, {
@@ -1718,8 +1727,8 @@
                     dateMaj: new Date().toISOString()
                 });
                 saveStore();
-                renderAll(target.id);
-                showToast('Alerte mise à jour dans la BDD avec le logo Modifié.');
+                resetModifFiltersAndEmptyFA();
+                showToast('Alerte mise à jour dans la BDD avec le logo Modifié. La fiche a été vidée.');
             }
 
             function suiviAlerteFCI() {
@@ -1756,8 +1765,8 @@
                 };
                 alerts.unshift(suiviRecord);
                 saveStore();
-                renderAll(suiviRecord.id);
-                showToast('Suivi (2ᵉ contrôle) enregistré dans la BDD avec le logo Suivi ! La fiche initiale est conservée intacte.');
+                resetModifFiltersAndEmptyFA();
+                showToast('Suivi (2ᵉ contrôle) enregistré dans la BDD avec le logo Suivi ! La fiche initiale est conservée intacte et la fiche a été vidée.');
             }
 
             function supprimerAlerteFCI() {
@@ -1771,8 +1780,8 @@
                 loadStore();
                 alerts = alerts.filter(a => a.id !== current.id);
                 saveStore();
-                renderAll(null);
-                showToast('Alerte supprimée de la BDD. La fiche a été réinitialisée.');
+                resetModifFiltersAndEmptyFA();
+                showToast('Alerte supprimée de la BDD. La fiche a été vidée.');
             }
 
             function exporterWord() {
