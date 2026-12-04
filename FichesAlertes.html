@@ -520,9 +520,9 @@
                     </a>
                 </li>
                 <li>
-                    <a href="#bdd-alertes" id="nav-bdd">
+                    <a href="BDDAlertes.html" id="nav-bdd">
                         <span>2. BDD des alertes</span>
-                        <span class="badge-status badge-soon">À venir</span>
+                        <span class="badge-status badge-active">Actif</span>
                     </a>
                 </li>
                 <li id="nav-acces-item" style="display:none;">
@@ -795,9 +795,9 @@
                         </tr>
 
                         <tr id="row-avis-responsable">
-                            <th class="align-top"><label for="ga-avis-responsable">Avis du responsable de l'entité contrôlée</label></th>
+                            <th class="align-top"><label for="ga-avis-responsable">Avis du responsable de l'entité contrôlée <span style="font-weight:600; font-size:0.78rem;">(Facultatif)</span></label></th>
                             <td>
-                                <textarea id="ga-avis-responsable" rows="3" placeholder="Avis, observations ou plan d'action du responsable de l'entité contrôlée..."></textarea>
+                                <textarea id="ga-avis-responsable" rows="3" placeholder="Facultatif — Avis, observations ou plan d'action du responsable de l'entité contrôlée..."></textarea>
                             </td>
                         </tr>
                     </tbody>
@@ -1342,7 +1342,7 @@
                     if (alerteVal) items.push(`<li><strong>Alerte constatée :</strong> ${escapeHtml(truncate(alerteVal, 260))}</li>`);
                     if (risqueTxt) items.push(`<li><strong>Risque identifié :</strong> ${escapeHtml(truncate(risqueTxt, 220))}</li>`);
                     if (recomVal) items.push(`<li><strong>Recommandation :</strong> ${escapeHtml(truncate(recomVal, 220))}</li>`);
-                    items.push(`<li><strong>Avis du responsable de l'entité contrôlée :</strong> ${avisVal ? escapeHtml(truncate(avisVal, 220)) : '<em>En attente de retour</em>'}</li>`);
+                    if (avisVal) items.push(`<li><strong>Avis du responsable de l'entité contrôlée :</strong> ${escapeHtml(truncate(avisVal, 220))}</li>`);
                     el.centerSummaryList.innerHTML = items.join('');
                 }
 
@@ -1831,11 +1831,6 @@
             el.btnSupprimerModif.addEventListener('click', supprimerAlerteFCI);
 
             el.navFiches.addEventListener('click', (e) => { e.preventDefault(); el.sidebar.classList.remove('open'); });
-            el.navBdd.addEventListener('click', (e) => {
-                e.preventDefault();
-                el.sidebar.classList.remove('open');
-                showToast('La feuille « 2. BDD des alertes » (qui regroupe aussi les archives) sera créée à la prochaine étape.');
-            });
             el.navAcces.addEventListener('click', (e) => {
                 e.preventDefault();
                 el.sidebar.classList.remove('open');
@@ -1843,11 +1838,12 @@
             });
             el.btnLogout.addEventListener('click', () => showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.'));
 
-            // Initialisation
+            // Initialisation (+ chargement direct si ouvert depuis BDDAlertes.html?id=...)
             populateFormRegions();
             populateFormControleurs('');
             loadStore();
-            renderAll(null);
+            const requestedId = new URLSearchParams(window.location.search).get('id');
+            renderAll(requestedId || null);
         })();
     </script>
 </body>
