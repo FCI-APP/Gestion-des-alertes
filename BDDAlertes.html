@@ -842,11 +842,21 @@
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (Array.isArray(parsed)) {
-                            alerts = parsed.map(a => ({
-                                ...a,
-                                etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
-                                niveauRisque: normalizeRisque(a.niveauRisque)
-                            }));
+                            let repaired = false;
+                            alerts = parsed.map(a => {
+                                const isLocalCreated = !a.firebaseUid && !String(a.id || '').startsWith('al-seed-');
+                                const fixedCreePar = isLocalCreated ? currentUser.username : (a.creePar || currentUser.username);
+                                const fixedEspace = isLocalCreated ? (isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL') : (a.espaceSaisie || 'REGIONAL');
+                                if (a.creePar !== fixedCreePar || a.espaceSaisie !== fixedEspace) repaired = true;
+                                return {
+                                    ...a,
+                                    creePar: fixedCreePar,
+                                    espaceSaisie: fixedEspace,
+                                    etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
+                                    niveauRisque: normalizeRisque(a.niveauRisque)
+                                };
+                            });
+                            if (repaired) saveStore();
                             return;
                         }
                     }
@@ -856,7 +866,12 @@
             }
 
             function saveStore() {
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts)); } catch (e) {}
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+                    return true;
+                } catch (e) {
+                    return false;
+                }
             }
 
             const el = {
@@ -1141,9 +1156,21 @@
             });
             el.btnLogout.addEventListener('click', () => showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.'));
 
-            // Synchronisation automatique si la Feuille 1 modifie le stockage dans un autre onglet
+            // Synchronisation automatique (multi-onglets, retour navigateur & changement d'onglet)
             window.addEventListener('storage', (evt) => {
                 if (evt.key === STORAGE_KEY) {
+                    loadStore();
+                    renderAll();
+                }
+            });
+
+            window.addEventListener('pageshow', () => {
+                loadStore();
+                renderAll();
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
                     loadStore();
                     renderAll();
                 }

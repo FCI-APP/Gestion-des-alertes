@@ -381,9 +381,9 @@
         .colored-select { font-weight: 800 !important; border-width: 2px !important; }
         ::placeholder { color: rgba(36, 75, 143, 0.58); }
 
-        .field-error { display: none; margin-top: 5px; font-size: 0.76rem; font-weight: 700; color: var(--blue-ink); background: var(--yellow-band); border-left: 3px solid var(--blue-ink); padding: 3px 8px; border-radius: 4px; }
+        .field-error { display: none; margin-top: 6px; font-size: 0.78rem; font-weight: 800; color: #7F1D1D; background: #FEE2E2; border: 1px solid #FCA5A5; border-left: 4px solid #B91C1C; padding: 5px 10px; border-radius: 5px; }
         tr.has-error .field-error { display: block; }
-        tr.has-error input, tr.has-error select, tr.has-error textarea { border-color: var(--blue-ink); box-shadow: 0 0 0 3px rgba(8, 37, 103, 0.18); }
+        tr.has-error input, tr.has-error select, tr.has-error textarea { border-color: #DC2626 !important; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22) !important; }
 
         /* ==================== ZONE DE DESCRIPTION EN BLEU (STYLE FCI SUMMARY-CARD) ==================== */
         .summary-card {
@@ -1157,11 +1157,21 @@
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (Array.isArray(parsed)) {
-                            alerts = parsed.map(a => ({
-                                ...a,
-                                etatAlerte: normalizeEtat(a.etatAlerte || a.statut) || 'NON_CLOTUREE',
-                                niveauRisque: normalizeRisque(a.niveauRisque) || 'ELEVE'
-                            }));
+                            let repaired = false;
+                            alerts = parsed.map(a => {
+                                const isLocalCreated = !a.firebaseUid && !String(a.id || '').startsWith('al-seed-');
+                                const fixedCreePar = isLocalCreated ? currentUser.username : (a.creePar || currentUser.username);
+                                const fixedEspace = isLocalCreated ? (isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL') : (a.espaceSaisie || 'REGIONAL');
+                                if (a.creePar !== fixedCreePar || a.espaceSaisie !== fixedEspace) repaired = true;
+                                return {
+                                    ...a,
+                                    creePar: fixedCreePar,
+                                    espaceSaisie: fixedEspace,
+                                    etatAlerte: normalizeEtat(a.etatAlerte || a.statut) || 'NON_CLOTUREE',
+                                    niveauRisque: normalizeRisque(a.niveauRisque) || 'ELEVE'
+                                };
+                            });
+                            if (repaired) saveStore();
                             return;
                         }
                     }
@@ -1171,7 +1181,12 @@
             }
 
             function saveStore() {
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts)); } catch (e) {}
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+                    return true;
+                } catch (e) {
+                    return false;
+                }
             }
 
             function generateNextReference() {
@@ -1543,21 +1558,37 @@
 
             function validateForm() {
                 clearValidationErrors();
-                let ok = true;
-                [
-                    { row: 'row-date', val: el.date.value.trim() },
-                    { row: 'row-region', val: el.regionConcernee.value.trim() },
-                    { row: 'row-centre', val: el.centre.value.trim() },
-                    { row: 'row-controleur', val: el.controleur.value.trim() },
-                    { row: 'row-etat', val: el.etat.value.trim() },
-                    { row: 'row-objet', val: el.objet.value.trim() },
-                    { row: 'row-alerte', val: el.description.value.trim() },
-                    { row: 'row-risque', val: el.niveauRisque.value.trim() && el.risque.value.trim() },
-                    { row: 'row-recommandation', val: el.recommandation.value.trim() }
-                ].forEach(c => {
-                    if (!c.val) { document.getElementById(c.row).classList.add('has-error'); ok = false; }
+                const checks = [
+                    { row: 'row-date', label: 'Date', val: el.date.value.trim(), focusEl: el.date },
+                    { row: 'row-region', label: 'Région', val: el.regionConcernee.value.trim(), focusEl: el.regionConcernee },
+                    { row: 'row-centre', label: 'Centre', val: el.centre.value.trim(), focusEl: el.centre },
+                    { row: 'row-controleur', label: 'Nom contrôleur', val: el.controleur.value.trim(), focusEl: el.controleur },
+                    { row: 'row-etat', label: "État de l'alerte", val: el.etat.value.trim(), focusEl: el.etat },
+                    { row: 'row-objet', label: "Objet de l'alerte", val: el.objet.value.trim(), focusEl: el.objet },
+                    { row: 'row-alerte', label: 'Alerte', val: el.description.value.trim(), focusEl: el.description },
+                    { row: 'row-risque', label: 'Niveau de risque', val: el.niveauRisque.value.trim(), focusEl: el.niveauRisque },
+                    { row: 'row-risque', label: 'Risque (texte)', val: el.risque.value.trim(), focusEl: el.risque },
+                    { row: 'row-recommandation', label: 'Recommandation', val: el.recommandation.value.trim(), focusEl: el.recommandation }
+                ];
+                const missing = [];
+                let firstMissing = null;
+                checks.forEach(c => {
+                    if (!c.val) {
+                        const rowNode = document.getElementById(c.row);
+                        if (rowNode) rowNode.classList.add('has-error');
+                        missing.push(c.label);
+                        if (!firstMissing) firstMissing = { rowNode, focusEl: c.focusEl };
+                    }
                 });
-                return ok;
+                if (firstMissing) {
+                    if (firstMissing.rowNode) {
+                        firstMissing.rowNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    if (firstMissing.focusEl) {
+                        try { firstMissing.focusEl.focus({ preventScroll: true }); } catch (e) {}
+                    }
+                }
+                return { ok: missing.length === 0, missing };
             }
 
             function getSelectedAlert() {
@@ -1625,30 +1656,36 @@
                     showToast('Cette fiche est déjà en BDD. Utilisez « Modifier » ou « Suivi » dans l\'Espace de modification, ou « Vider » en haut pour saisir une nouvelle alerte.');
                     return;
                 }
-                if (!validateForm()) {
-                    showToast('Veuillez remplir tous les champs obligatoires signalés (dont Région, Centre, Contrôleur, État et Risque).');
+                const check = validateForm();
+                if (!check.ok) {
+                    showToast(`Champs obligatoires manquants : ${check.missing.join(', ')}.`);
                     return;
                 }
                 const v = collectFormValues();
+                loadStore();
                 const nowIso = new Date().toISOString();
                 const ref = generateNextReference();
                 const newAlert = {
                     id: 'al-' + Date.now(),
                     reference: ref,
                     ...v,
-                    creePar: v.controleur || currentUser.username,
-                    regionCreateur: getControllerRegion(v.controleur || currentUser.username),
-                    espaceSaisie: getControllerRegion(v.controleur) === 'SIEGE' ? 'SIEGE' : 'REGIONAL',
+                    creePar: currentUser.username,
+                    regionCreateur: normaliserRegion(currentUser.region),
+                    espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
                     estModifiee: false,
                     estSuivi: false,
                     dateCreation: nowIso,
                     dateMaj: nowIso
                 };
                 alerts.unshift(newAlert);
-                saveStore();
+                const saved = saveStore();
+                if (!saved) {
+                    showToast('Erreur d\'enregistrement local (stockage navigateur bloqué ou plein).');
+                    return;
+                }
                 // Transfère vers la BDD et vide immédiatement la Fiche des alertes
                 renderAll(null);
-                showToast(`Alerte transférée dans la BDD (${formatDateFR(v.dateAlerte)} — ${v.centreConcerne}). La fiche a été vidée.`);
+                showToast(`Alerte enregistrée dans la BDD (${formatDateFR(v.dateAlerte)} — ${v.centreConcerne}). La fiche a été vidée.`);
             }
 
             function modifierAlerteFCI() {
@@ -1657,8 +1694,9 @@
                     showToast('Recherchez et chargez d\'abord une alerte avec le bouton « Charger » avant de cliquer sur Modifier.');
                     return;
                 }
-                if (!validateForm()) {
-                    showToast('Veuillez remplir tous les champs obligatoires avant de modifier.');
+                const check = validateForm();
+                if (!check.ok) {
+                    showToast(`Champs obligatoires manquants : ${check.missing.join(', ')}.`);
                     return;
                 }
                 const v = collectFormValues();
@@ -1666,13 +1704,21 @@
                     showToast('Aucune modification détectée : modifiez d\'abord au moins un champ avant de cliquer sur Modifier.');
                     return;
                 }
-                Object.assign(current, v, {
-                    regionCreateur: getControllerRegion(v.controleur),
+                loadStore();
+                const target = alerts.find(a => a.id === current.id);
+                if (!target) {
+                    showToast('Cette alerte n\'existe plus dans la BDD.');
+                    renderAll(null);
+                    return;
+                }
+                Object.assign(target, v, {
+                    creePar: target.creePar || currentUser.username,
+                    espaceSaisie: target.espaceSaisie || (isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL'),
                     estModifiee: true,
                     dateMaj: new Date().toISOString()
                 });
                 saveStore();
-                renderAll(current.id);
+                renderAll(target.id);
                 showToast('Alerte mise à jour dans la BDD avec le logo Modifié.');
             }
 
@@ -1682,8 +1728,9 @@
                     showToast('Recherchez et chargez d\'abord une alerte avec le bouton « Charger » avant de cliquer sur Suivi.');
                     return;
                 }
-                if (!validateForm()) {
-                    showToast('Veuillez remplir tous les champs obligatoires avant d\'enregistrer un suivi.');
+                const check = validateForm();
+                if (!check.ok) {
+                    showToast(`Champs obligatoires manquants : ${check.missing.join(', ')}.`);
                     return;
                 }
                 const v = collectFormValues();
@@ -1691,6 +1738,7 @@
                     showToast('Aucune évolution détectée : mettez d\'abord à jour la fiche (ex. État ou Avis du responsable) avant de cliquer sur Suivi.');
                     return;
                 }
+                loadStore();
                 const nowIso = new Date().toISOString();
                 const suiviRef = generateSuiviReference(current.reference);
                 const suiviRecord = {
@@ -1698,9 +1746,9 @@
                     reference: suiviRef,
                     alerteParentRef: current.reference,
                     ...v,
-                    creePar: current.creePar,
-                    regionCreateur: getControllerRegion(v.controleur),
-                    espaceSaisie: current.espaceSaisie,
+                    creePar: currentUser.username,
+                    regionCreateur: normaliserRegion(currentUser.region),
+                    espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
                     estModifiee: false,
                     estSuivi: true,
                     dateCreation: nowIso,
@@ -1720,6 +1768,7 @@
                 }
                 const ok = window.confirm(`Voulez-vous vraiment supprimer cette alerte de la fiche et de la BDD ?\n\n• Date : ${formatDateFR(current.dateAlerte)}\n• Centre : ${current.centreConcerne}\n• Objet : ${current.objet}`);
                 if (!ok) return;
+                loadStore();
                 alerts = alerts.filter(a => a.id !== current.id);
                 saveStore();
                 renderAll(null);
@@ -2033,6 +2082,25 @@
                 showToast('La feuille « 3. Gestion des accès » (Admin) sera créée lors du branchement Firebase.');
             });
             el.btnLogout.addEventListener('click', () => showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.'));
+
+            // Synchronisation automatique (multi-onglets & retour navigateur)
+            window.addEventListener('storage', (evt) => {
+                if (evt.key === STORAGE_KEY) {
+                    loadStore();
+                    renderKpisAndSidebar();
+                    syncLinkedModifFilters();
+                    updateNavigationButtons();
+                }
+            });
+
+            window.addEventListener('pageshow', (evt) => {
+                if (evt.persisted) {
+                    loadStore();
+                    renderKpisAndSidebar();
+                    syncLinkedModifFilters();
+                    updateNavigationButtons();
+                }
+            });
 
             // Initialisation
             populateFormRegions();
