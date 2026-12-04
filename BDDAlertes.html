@@ -943,7 +943,7 @@
                     (!vu || (a.controleur || a.creePar) === vu) &&
                     (!ve || a.etatAlerte === ve) &&
                     (!vn || a.niveauRisque === vn)
-                ).map(a => a.dateAlerte).filter(Boolean))].sort().reverse();
+                ).map(a => a.dateAlerte).filter(Boolean))].sort();
                 if (vd && !dates.includes(vd)) vd = '';
 
                 const regions = [...new Set(base.filter(a =>
@@ -995,6 +995,11 @@
                         if (!hay.includes(q)) return false;
                     }
                     return true;
+                }).sort((a, b) => {
+                    // Classement chronologique : du plus ancien (en haut) au plus récent (en bas)
+                    const cmpDate = String(a.dateAlerte || '').localeCompare(String(b.dateAlerte || ''));
+                    if (cmpDate !== 0) return cmpDate;
+                    return String(a.dateCreation || '').localeCompare(String(b.dateCreation || ''));
                 });
             }
 
