@@ -283,7 +283,7 @@
 
         .multi-filter-grid {
             display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-columns: repeat(8, minmax(0, 1fr));
             gap: 10px;
         }
 
@@ -648,8 +648,12 @@
 
                 <div class="multi-filter-grid">
                     <div class="filter-group">
-                        <label for="f-date">Date</label>
-                        <select id="f-date"><option value="">Toutes les dates</option></select>
+                        <label for="f-date-debut">Date début</label>
+                        <input type="date" id="f-date-debut" title="Saisissez uniquement Date début pour une seule date, ou Date début + Date fin pour une période">
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-date-fin">Date fin</label>
+                        <input type="date" id="f-date-fin" title="Complétez avec Date début pour filtrer sur une période">
                     </div>
                     <div class="filter-group">
                         <label for="f-region">Région</label>
@@ -899,7 +903,8 @@
                 kpiNonCloturees: document.getElementById('kpi-noncloturees'),
                 kpiSuivi: document.getElementById('kpi-suivi'),
 
-                fDate: document.getElementById('f-date'),
+                fDateDebut: document.getElementById('f-date-debut'),
+                fDateFin: document.getElementById('f-date-fin'),
                 fRegion: document.getElementById('f-region'),
                 fCentre: document.getElementById('f-centre'),
                 fControleur: document.getElementById('f-controleur'),
@@ -932,22 +937,31 @@
                 return v;
             }
 
+            // Filtrage date :
+            // - Date début seule -> filtre exactement sur cette seule date
+            // - Date début + Date fin -> filtre sur toute la période [début .. fin]
+            // - Date fin seule -> filtre jusqu'à Date fin incluse
+            function matchesDateFilter(dateVal, dateDebut, dateFin) {
+                const d = String(dateVal || '').trim();
+                const start = String(dateDebut || '').trim();
+                const end = String(dateFin || '').trim();
+                if (!start && !end) return true;
+                if (!d) return false;
+                if (start && !end) return d === start;
+                if (!start && end) return d <= end;
+                const lo = start <= end ? start : end;
+                const hi = start <= end ? end : start;
+                return d >= lo && d <= hi;
+            }
+
             // Filtres croisés en liaison dynamique sur la BDD
             function syncLinkedBddFilters() {
                 const base = getTabBaseAlerts();
-                let vd = el.fDate.value, vr = el.fRegion.value, vc = el.fCentre.value, vu = el.fControleur.value, ve = el.fEtat.value, vn = el.fRisque.value;
-
-                const dates = [...new Set(base.filter(a =>
-                    (!vr || normaliserRegion(a.regionConcernee) === normaliserRegion(vr)) &&
-                    (!vc || a.centreConcerne === vc) &&
-                    (!vu || (a.controleur || a.creePar) === vu) &&
-                    (!ve || a.etatAlerte === ve) &&
-                    (!vn || a.niveauRisque === vn)
-                ).map(a => a.dateAlerte).filter(Boolean))].sort();
-                if (vd && !dates.includes(vd)) vd = '';
+                const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
+                let vr = el.fRegion.value, vc = el.fCentre.value, vu = el.fControleur.value, ve = el.fEtat.value, vn = el.fRisque.value;
 
                 const regions = [...new Set(base.filter(a =>
-                    (!vd || a.dateAlerte === vd) &&
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
                     (!vc || a.centreConcerne === vc) &&
                     (!vu || (a.controleur || a.creePar) === vu) &&
                     (!ve || a.etatAlerte === ve) &&
@@ -956,7 +970,7 @@
                 if (vr && !regions.includes(normaliserRegion(vr))) vr = '';
 
                 const centres = [...new Set(base.filter(a =>
-                    (!vd || a.dateAlerte === vd) &&
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
                     (!vr || normaliserRegion(a.regionConcernee) === normaliserRegion(vr)) &&
                     (!vu || (a.controleur || a.creePar) === vu) &&
                     (!ve || a.etatAlerte === ve) &&
@@ -965,7 +979,7 @@
                 if (vc && !centres.includes(vc)) vc = '';
 
                 const ctrls = [...new Set(base.filter(a =>
-                    (!vd || a.dateAlerte === vd) &&
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
                     (!vr || normaliserRegion(a.regionConcernee) === normaliserRegion(vr)) &&
                     (!vc || a.centreConcerne === vc) &&
                     (!ve || a.etatAlerte === ve) &&
@@ -973,18 +987,18 @@
                 ).map(a => a.controleur || a.creePar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
                 if (vu && !ctrls.includes(vu)) vu = '';
 
-                el.fDate.innerHTML = ['<option value="">Toutes les dates</option>'].concat(dates.map(d => `<option value="${escapeHtml(d)}"${d === vd ? ' selected' : ''}>${escapeHtml(formatDateFR(d))}</option>`)).join('');
                 el.fRegion.innerHTML = ['<option value="">Toutes les régions</option>'].concat(regions.map(r => `<option value="${escapeHtml(r)}"${r === normaliserRegion(vr) ? ' selected' : ''}>${escapeHtml(r)}</option>`)).join('');
                 el.fCentre.innerHTML = ['<option value="">Tous les centres</option>'].concat(centres.map(c => `<option value="${escapeHtml(c)}"${c === vc ? ' selected' : ''}>${escapeHtml(c)}</option>`)).join('');
                 el.fControleur.innerHTML = ['<option value="">Tous les contrôleurs</option>'].concat(ctrls.map(u => `<option value="${escapeHtml(u)}"${u === vu ? ' selected' : ''}>${escapeHtml(u)}</option>`)).join('');
             }
 
             function getFilteredRows() {
-                const vd = el.fDate.value, vr = normaliserRegion(el.fRegion.value), vc = el.fCentre.value, vu = el.fControleur.value, ve = el.fEtat.value, vn = el.fRisque.value;
+                const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
+                const vr = normaliserRegion(el.fRegion.value), vc = el.fCentre.value, vu = el.fControleur.value, ve = el.fEtat.value, vn = el.fRisque.value;
                 const q = el.fSearch.value.trim().toLowerCase();
 
                 return getTabBaseAlerts().filter(a => {
-                    if (vd && a.dateAlerte !== vd) return false;
+                    if (!matchesDateFilter(a.dateAlerte, vdDebut, vdFin)) return false;
                     if (vr && normaliserRegion(a.regionConcernee) !== vr) return false;
                     if (vc && a.centreConcerne !== vc) return false;
                     if (vu && (a.controleur || a.creePar) !== vu) return false;
@@ -1128,7 +1142,8 @@
 
             el.btnResetFilters.addEventListener('click', () => {
                 activeTabFilter = 'TOUTES';
-                el.fDate.value = '';
+                el.fDateDebut.value = '';
+                el.fDateFin.value = '';
                 el.fRegion.value = '';
                 el.fCentre.value = '';
                 el.fControleur.value = '';
@@ -1146,7 +1161,16 @@
                 });
             });
 
-            [el.fDate, el.fRegion, el.fCentre, el.fControleur, el.fEtat, el.fRisque].forEach(sel => {
+            [el.fDateDebut, el.fDateFin].forEach(inp => {
+                const onDateFilterChange = () => {
+                    syncLinkedBddFilters();
+                    renderTable();
+                };
+                inp.addEventListener('change', onDateFilterChange);
+                inp.addEventListener('input', onDateFilterChange);
+            });
+
+            [el.fRegion, el.fCentre, el.fControleur, el.fEtat, el.fRisque].forEach(sel => {
                 sel.addEventListener('change', () => {
                     syncLinkedBddFilters();
                     renderTable();
