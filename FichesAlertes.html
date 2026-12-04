@@ -45,7 +45,7 @@
             --blue-border: rgba(8, 37, 103, 0.30);
             --blue-border-strong: rgba(8, 37, 103, 0.62);
 
-            /* Couleurs dédiées : États (En cours: Jaune · Clôturée: Vert · Non clôturée: Rouge) */
+            /* Couleurs dédiées aux États & aux Risques */
             --color-green-bg: #DCFCE7;
             --color-green-border: #15803D;
             --color-green-text: #14532D;
@@ -106,18 +106,8 @@
             box-shadow: 0 5px 14px rgba(8, 37, 103, 0.28);
         }
 
-        .btn:active:not(:disabled) {
-            background: var(--blue-btn-active);
-            transform: translateY(0);
-        }
-
-        .btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-            transform: none !important;
-            box-shadow: none;
-        }
-
+        .btn:active:not(:disabled) { background: var(--blue-btn-active); transform: translateY(0); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none; }
         .btn-sm { padding: 7px 12px; font-size: 0.79rem; }
 
         /* ==================== SIDEBAR FIXE À GAUCHE (ORGANISATION FCI) ==================== */
@@ -126,12 +116,8 @@
             background: linear-gradient(180deg, var(--yellow-sidebar) 0%, var(--yellow-sidebar-end) 100%);
             color: var(--blue-ink);
             position: fixed;
-            top: 0;
-            left: 0;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
+            top: 0; left: 0; height: 100vh;
+            display: flex; flex-direction: column; justify-content: space-between;
             z-index: 100;
             border-right: 2.5px solid var(--blue-ink);
             box-shadow: 3px 0 14px rgba(8, 37, 103, 0.15);
@@ -146,53 +132,28 @@
         }
 
         .sidebar-header h2 {
-            font-size: 0.78rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            color: var(--blue-ink);
-            line-height: 1.48;
-            letter-spacing: 0.02em;
+            font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
+            color: var(--blue-ink); line-height: 1.48; letter-spacing: 0.02em;
         }
 
         .sidebar-app-title {
-            margin-top: 8px;
-            padding-top: 7px;
+            margin-top: 8px; padding-top: 7px;
             border-top: 1.5px solid rgba(8, 37, 103, 0.28);
-            font-size: 1rem;
-            font-weight: 800;
-            color: var(--blue-ink);
+            font-size: 1rem; font-weight: 800; color: var(--blue-ink);
         }
 
         .sidebar-nav-title {
-            padding: 15px 16px 6px;
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--blue-ink);
-            font-weight: 800;
+            padding: 15px 16px 6px; font-size: 0.72rem; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--blue-ink); font-weight: 800;
         }
 
-        .sidebar-nav {
-            list-style: none;
-            padding: 6px 12px 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-        }
+        .sidebar-nav { list-style: none; padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
 
         .sidebar-nav li a {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 11px 13px;
-            background: var(--blue-btn);
-            color: var(--yellow-sidebar);
-            text-decoration: none;
-            font-size: 0.85rem;
-            font-weight: 700;
-            border-radius: var(--radius-sm);
-            border: 1.5px solid var(--blue-ink);
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 11px 13px; background: var(--blue-btn); color: var(--yellow-sidebar);
+            text-decoration: none; font-size: 0.85rem; font-weight: 700;
+            border-radius: var(--radius-sm); border: 1.5px solid var(--blue-ink);
             box-shadow: 0 3px 8px rgba(8, 37, 103, 0.20);
             transition: background 0.18s ease, transform 0.16s ease;
         }
@@ -200,36 +161,20 @@
         .sidebar-nav li a:hover { background: var(--blue-btn-hover); transform: translateY(-1px); }
 
         .sidebar-nav li.active a {
-            background: var(--blue-btn-active);
-            border: 2px solid var(--blue-ink);
+            background: var(--blue-btn-active); border: 2px solid var(--blue-ink);
             box-shadow: inset 4px 0 0 var(--yellow-sidebar), 0 4px 12px rgba(8, 37, 103, 0.28);
         }
 
-        .badge-status {
-            font-size: 0.63rem;
-            padding: 3px 7px;
-            border-radius: 5px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            white-space: nowrap;
-        }
-
+        .badge-status { font-size: 0.63rem; padding: 3px 7px; border-radius: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
         .badge-active, .badge-admin { background: var(--yellow-sidebar); color: var(--blue-ink); }
         .badge-soon { background: rgba(255, 249, 210, 0.22); color: var(--yellow-surface-elevated); border: 1px solid rgba(255, 214, 10, 0.55); }
 
         .sidebar-bottom { display: flex; flex-direction: column; }
 
         .sidebar-user-box {
-            margin: 10px 12px 12px;
-            padding: 13px 12px;
-            background: var(--yellow-surface);
-            border: 1.5px solid var(--blue-ink);
-            border-radius: var(--radius-sm);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            text-align: center;
+            margin: 10px 12px 12px; padding: 13px 12px;
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-radius: var(--radius-sm);
+            display: flex; flex-direction: column; gap: 4px; text-align: center;
         }
 
         .sidebar-account-type { font-size: 0.78rem; font-weight: 800; color: var(--blue-strong); }
@@ -238,36 +183,20 @@
         .btn-sidebar-logout { width: 100%; padding: 8px 12px; font-size: 0.82rem; }
 
         .sidebar-footer {
-            padding: 12px 14px;
-            font-size: 0.74rem;
-            font-weight: 700;
-            text-align: center;
-            border-top: 1.5px solid var(--blue-border-strong);
-            background: var(--yellow-sidebar-top);
-            color: var(--blue-ink);
-            line-height: 1.45;
+            padding: 12px 14px; font-size: 0.74rem; font-weight: 700; text-align: center;
+            border-top: 1.5px solid var(--blue-border-strong); background: var(--yellow-sidebar-top);
+            color: var(--blue-ink); line-height: 1.45;
         }
 
         /* ==================== CONTENU PRINCIPAL À DROITE ==================== */
         .main-content {
-            margin-left: var(--sidebar-width);
-            flex-grow: 1;
-            width: calc(100% - var(--sidebar-width));
-            padding: 20px 26px 42px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
+            margin-left: var(--sidebar-width); flex-grow: 1; width: calc(100% - var(--sidebar-width));
+            padding: 20px 26px 42px; display: flex; flex-direction: column; gap: 16px;
         }
 
-        /* 1. En haut : Nom de la feuille + Actualiser & Vider */
         .page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            padding-bottom: 12px;
-            border-bottom: 2px solid var(--blue-ink);
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--blue-ink);
         }
 
         .page-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -275,25 +204,13 @@
         .page-header p { font-size: 0.83rem; font-weight: 600; color: var(--blue-muted); margin-top: 2px; }
         .page-header-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 
-        /* 2. En dessous du titre : les 5 compteurs exacts */
-        .kpi-strip {
-            display: grid;
-            grid-template-columns: repeat(5, minmax(135px, 1fr));
-            gap: 11px;
-        }
+        /* 5 compteurs KPI */
+        .kpi-strip { display: grid; grid-template-columns: repeat(5, minmax(135px, 1fr)); gap: 11px; }
 
         .kpi-card {
-            background: var(--yellow-surface);
-            border: 1.5px solid var(--blue-ink);
-            border-radius: var(--radius-md);
-            padding: 12px 13px;
-            box-shadow: var(--shadow-sm);
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            cursor: pointer;
-            text-align: left;
-            font-family: inherit;
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-radius: var(--radius-md);
+            padding: 12px 13px; box-shadow: var(--shadow-sm);
+            display: flex; flex-direction: column; gap: 3px; cursor: pointer; text-align: left; font-family: inherit;
             transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
         }
 
@@ -313,128 +230,49 @@
         .kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--blue-ink); line-height: 1.15; }
         .kpi-sub { font-size: 0.71rem; color: var(--blue-muted); font-weight: 600; line-height: 1.3; }
 
-        /* 3. Deux espaces côte à côte (Gauche : Saisie | Droite : Modification) */
-        .dual-spaces {
-            display: grid;
-            grid-template-columns: 0.72fr 1.78fr;
-            gap: 16px;
-            align-items: stretch;
-        }
+        /* Deux espaces côte à côte */
+        .dual-spaces { display: grid; grid-template-columns: 0.72fr 1.78fr; gap: 16px; align-items: stretch; }
 
         .space-card {
-            background: var(--yellow-surface);
-            border: 1.5px solid var(--blue-ink);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-sm);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column;
         }
 
         .space-header {
-            background: var(--yellow-band);
-            border-bottom: 1.5px solid var(--blue-ink);
-            padding: 10px 15px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            flex-wrap: wrap;
+            background: var(--yellow-band); border-bottom: 1.5px solid var(--blue-ink); padding: 10px 15px;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
         }
 
-        .space-header h2 {
-            font-size: 0.92rem;
-            font-weight: 800;
-            color: var(--blue-ink);
-            text-transform: uppercase;
-            letter-spacing: 0.02em;
-        }
+        .space-header h2 { font-size: 0.92rem; font-weight: 800; color: var(--blue-ink); text-transform: uppercase; letter-spacing: 0.02em; }
+        .space-badge { font-size: 0.72rem; font-weight: 800; color: var(--blue-ink); background: var(--yellow-surface-elevated); border: 1px solid var(--blue-ink); padding: 2px 9px; border-radius: 999px; }
 
-        .space-badge {
-            font-size: 0.72rem;
-            font-weight: 800;
-            color: var(--blue-ink);
-            background: var(--yellow-surface-elevated);
-            border: 1px solid var(--blue-ink);
-            padding: 2px 9px;
-            border-radius: 999px;
-        }
-
-        .space-body {
-            padding: 14px 16px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 12px;
-            flex-grow: 1;
-        }
-
-        .saisie-summary {
-            font-size: 0.83rem;
-            color: var(--blue-ink);
-            background: var(--yellow-input);
-            border: 1.5px dashed var(--blue-border-strong);
-            border-radius: var(--radius-sm);
-            padding: 10px 12px;
-            line-height: 1.48;
-        }
-
+        .space-body { padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; flex-grow: 1; }
+        .saisie-summary { font-size: 0.83rem; color: var(--blue-ink); background: var(--yellow-input); border: 1.5px dashed var(--blue-border-strong); border-radius: var(--radius-sm); padding: 10px 12px; line-height: 1.48; }
         .space-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-        /* 5 filtres liés dynamiquement dans l'Espace de modification */
-        .modif-filters-grid {
-            display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 10px;
-        }
-
+        .modif-filters-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
         .modif-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-
-        .modif-field label {
-            font-size: 0.73rem;
-            font-weight: 800;
-            color: var(--blue-ink);
-            text-transform: uppercase;
-            letter-spacing: 0.02em;
-        }
-
-        .modif-field select {
-            width: 100%;
-            background: var(--yellow-input);
-            color: var(--blue-ink);
-            border: 1.5px solid var(--blue-strong);
-            border-radius: 6px;
-            padding: 7px 8px;
-            font-family: inherit;
-            font-size: 0.81rem;
-            font-weight: 600;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-
-        .modif-footer-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
-            padding-top: 4px;
-        }
-
+        .modif-field label { font-size: 0.73rem; font-weight: 800; color: var(--blue-ink); text-transform: uppercase; letter-spacing: 0.02em; }
+        .modif-field select { width: 100%; background: var(--yellow-input); color: var(--blue-ink); border: 1.5px solid var(--blue-strong); border-radius: 6px; padding: 7px 8px; font-family: inherit; font-size: 0.81rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+        .modif-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
         .modif-status-text { font-size: 0.78rem; font-weight: 700; color: var(--blue-muted); }
 
         /* ==================== COULEURS DES ÉTATS & DES RISQUES ==================== */
         .color-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 12px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 800;
-            border: 1.5px solid transparent;
-            white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+            font-size: 0.78rem; font-weight: 800; border: 1.5px solid transparent; white-space: nowrap;
+        }
+
+        .tone-neutral {
+            background: rgba(255, 251, 224, 0.16);
+            border-color: rgba(255, 214, 10, 0.55);
+            color: #FFFBE0;
+        }
+
+        .tone-neutral-light {
+            background: var(--yellow-surface-elevated);
+            border-color: var(--blue-border-strong);
+            color: var(--blue-muted);
         }
 
         .tone-green {
@@ -462,33 +300,17 @@
         }
 
         .suivi-tag {
-            display: inline-flex;
-            align-items: center;
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 800;
-            background: var(--blue-ink);
-            color: var(--yellow-sidebar);
+            display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+            font-size: 0.74rem; font-weight: 800; background: var(--blue-ink); color: var(--yellow-sidebar);
         }
 
-        /* ==================== FEUILLE « FICHE DES ALERTES » (SANS BARRE DE BOUTONS REDONDANTE) ==================== */
-        .sheet-card {
-            background: var(--yellow-surface);
-            border: 2px solid var(--blue-ink);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-md);
-            overflow: hidden;
-        }
+        /* ==================== FEUILLE « FICHE DES ALERTES » ==================== */
+        .sheet-card { background: var(--yellow-surface); border: 2px solid var(--blue-ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); overflow: hidden; }
 
         .sheet-title-bar {
             background: linear-gradient(135deg, var(--yellow-sidebar) 0%, var(--yellow-band) 100%);
-            border-bottom: 2px solid var(--blue-ink);
-            padding: 13px 20px;
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            align-items: center;
-            gap: 12px;
+            border-bottom: 2px solid var(--blue-ink); padding: 13px 20px;
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
         }
 
         .sheet-title-bar h2 { grid-column: 2; text-align: center; font-size: 1.4rem; font-weight: 800; color: var(--blue-ink); }
@@ -496,21 +318,14 @@
         .sheet-title-right { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
         .record-counter { font-size: 0.79rem; font-weight: 800; color: var(--blue-strong); }
 
-        /* Tableau 2 colonnes de la fiche */
         .sheet-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .sheet-table tr { border-bottom: 1.5px solid var(--blue-ink); }
         .sheet-table tr:last-child { border-bottom: none; }
 
         .sheet-table th {
-            width: 245px;
-            background: var(--yellow-band);
-            color: var(--blue-ink);
-            font-size: 0.89rem;
-            font-weight: 800;
-            text-align: left;
-            vertical-align: middle;
-            padding: 12px 16px;
-            border-right: 1.5px solid var(--blue-ink);
+            width: 245px; background: var(--yellow-band); color: var(--blue-ink);
+            font-size: 0.89rem; font-weight: 800; text-align: left; vertical-align: middle;
+            padding: 12px 16px; border-right: 1.5px solid var(--blue-ink);
         }
 
         .sheet-table th.align-top { vertical-align: top; padding-top: 14px; }
@@ -518,184 +333,122 @@
         .req { color: var(--blue-btn-hover); font-weight: 800; }
 
         .cell-inline-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .cell-inline-row > .fixed-sm { flex: 0 0 230px; }
-
-        .cell-sublabel {
-            font-size: 0.74rem;
-            font-weight: 700;
-            color: var(--blue-muted);
-            margin-top: 4px;
-            display: block;
-        }
+        .cell-inline-row > .fixed-sm { flex: 0 0 240px; }
 
         .sheet-table input[type="text"],
         .sheet-table input[type="date"],
         .sheet-table select,
         .sheet-table textarea {
-            width: 100%;
-            background: var(--yellow-input);
-            color: var(--blue-ink);
-            border: 1.5px solid var(--blue-border);
-            border-radius: 6px;
-            padding: 9px 11px;
-            font-family: inherit;
-            font-size: 0.91rem;
-            font-weight: 600;
+            width: 100%; background: var(--yellow-input); color: var(--blue-ink);
+            border: 1.5px solid var(--blue-border); border-radius: 6px; padding: 9px 11px;
+            font-family: inherit; font-size: 0.91rem; font-weight: 600;
             transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
         }
 
-        .sheet-table textarea {
-            resize: vertical;
-            min-height: 90px;
-            line-height: 1.55;
-            font-weight: 500;
-        }
-
-        .sheet-table input:focus,
-        .sheet-table select:focus,
-        .sheet-table textarea:focus {
-            outline: none;
-            border-color: var(--blue-ink);
-            box-shadow: 0 0 0 3px rgba(21, 84, 196, 0.18);
-            background: #FFFFF7;
-        }
-
-        .colored-select {
-            font-weight: 800 !important;
-            border-width: 2px !important;
-        }
-
+        .sheet-table textarea { resize: vertical; min-height: 90px; line-height: 1.55; font-weight: 500; }
+        .sheet-table input:focus, .sheet-table select:focus, .sheet-table textarea:focus { outline: none; border-color: var(--blue-ink); box-shadow: 0 0 0 3px rgba(21, 84, 196, 0.18); background: #FFFFF7; }
+        .colored-select { font-weight: 800 !important; border-width: 2px !important; }
         ::placeholder { color: rgba(36, 75, 143, 0.58); }
 
-        .field-error {
-            display: none;
-            margin-top: 5px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            color: var(--blue-ink);
-            background: var(--yellow-band);
-            border-left: 3px solid var(--blue-ink);
-            padding: 3px 8px;
-            border-radius: 4px;
-        }
-
+        .field-error { display: none; margin-top: 5px; font-size: 0.76rem; font-weight: 700; color: var(--blue-ink); background: var(--yellow-band); border-left: 3px solid var(--blue-ink); padding: 3px 8px; border-radius: 4px; }
         tr.has-error .field-error { display: block; }
-        tr.has-error input, tr.has-error select, tr.has-error textarea {
-            border-color: var(--blue-ink);
-            box-shadow: 0 0 0 3px rgba(8, 37, 103, 0.18);
-        }
+        tr.has-error input, tr.has-error select, tr.has-error textarea { border-color: var(--blue-ink); box-shadow: 0 0 0 3px rgba(8, 37, 103, 0.18); }
 
-        /* ==================== ZONE DE DESCRIPTION / ANALYSE EN BLEU EN DESSOUS ==================== */
-        .analysis-blue-box {
+        /* ==================== ZONE DE DESCRIPTION EN BLEU (STYLE FCI SUMMARY-CARD) ==================== */
+        .summary-card {
             background: linear-gradient(135deg, #082567 0%, #0D3B8E 100%);
             color: #FFFBE0;
             border: 2px solid #04153D;
             border-radius: var(--radius-lg);
             box-shadow: 0 10px 26px rgba(8, 37, 103, 0.26);
-            overflow: hidden;
-        }
-
-        .analysis-blue-header {
-            padding: 13px 20px;
-            background: rgba(4, 21, 61, 0.42);
-            border-bottom: 1.5px solid rgba(255, 214, 10, 0.35);
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .analysis-left {
-            grid-column: 1;
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            flex-wrap: wrap;
-        }
-
-        .analysis-center {
-            grid-column: 2;
-            text-align: center;
-            font-size: 1.02rem;
-            font-weight: 800;
-            color: #FFD60A;
-            letter-spacing: 0.02em;
-            text-transform: uppercase;
-        }
-
-        .analysis-right {
-            grid-column: 3;
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 9px;
-            flex-wrap: wrap;
-        }
-
-        .analysis-side-label {
-            font-size: 0.74rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #FFE97F;
-        }
-
-        .analysis-blue-body {
-            padding: 16px 20px 18px;
+            padding: 18px 22px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 14px;
         }
 
-        .analysis-verdict {
-            background: rgba(255, 251, 224, 0.11);
-            border: 1.5px solid rgba(255, 214, 10, 0.42);
-            border-radius: var(--radius-sm);
-            padding: 12px 15px;
-            font-size: 0.92rem;
-            font-weight: 600;
-            color: #FFFDF2;
-            line-height: 1.55;
+        .summary-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding-bottom: 12px;
+            border-bottom: 1.5px solid rgba(255, 214, 10, 0.35);
         }
 
-        .analysis-verdict strong {
+        .summary-side {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .summary-side-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
             color: #FFD60A;
         }
 
-        .analysis-meta-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 10px;
-        }
-
-        .analysis-meta-item {
-            background: rgba(4, 21, 61, 0.34);
-            border: 1px solid rgba(255, 214, 10, 0.26);
-            border-radius: var(--radius-sm);
-            padding: 9px 12px;
-        }
-
-        .analysis-meta-label {
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #FFE45E;
-            margin-bottom: 3px;
-        }
-
-        .analysis-meta-value {
-            font-size: 0.84rem;
-            font-weight: 700;
+        .summary-title-center {
+            font-size: 1.02rem;
+            font-weight: 800;
             color: #FFFFFF;
-            word-break: break-word;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            text-align: center;
         }
 
-        .analysis-visibility-line {
-            font-size: 0.79rem;
-            color: #FFE97F;
-            padding-top: 6px;
+        .center-description {
+            background: rgba(4, 21, 61, 0.42);
+            border: 1.5px solid rgba(255, 214, 10, 0.42);
+            border-left: 5px solid #FFD60A;
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+        }
+
+        .center-description-title {
+            display: block;
+            color: #FFD60A;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+        }
+
+        .center-description-lead {
+            font-size: 0.93rem;
+            font-weight: 600;
+            color: #FFFFFF;
+            line-height: 1.58;
+            margin-bottom: 10px;
+        }
+
+        .center-description-lead strong {
+            color: #FFD60A;
+        }
+
+        .summary-recap-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-top: 8px;
             border-top: 1px dashed rgba(255, 214, 10, 0.32);
+            font-size: 0.87rem;
+            color: #FFFDF2;
+        }
+
+        .summary-recap-list li strong {
+            color: #FFE45E;
+        }
+
+        .summary-footer-line {
+            font-size: 0.78rem;
+            color: #FFE97F;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -704,41 +457,27 @@
         }
 
         .toast {
-            position: fixed;
-            bottom: 22px;
-            right: 22px;
-            max-width: 460px;
-            background: var(--blue-ink);
-            color: var(--yellow-sidebar);
-            border: 2px solid var(--yellow-sidebar);
-            border-radius: var(--radius-md);
-            padding: 12px 17px;
-            font-size: 0.86rem;
-            font-weight: 700;
+            position: fixed; bottom: 22px; right: 22px; max-width: 460px;
+            background: var(--blue-ink); color: var(--yellow-sidebar); border: 2px solid var(--yellow-sidebar);
+            border-radius: var(--radius-md); padding: 12px 17px; font-size: 0.86rem; font-weight: 700;
             box-shadow: 0 12px 30px rgba(8, 37, 103, 0.30);
-            opacity: 0;
-            transform: translateY(16px);
-            pointer-events: none;
-            transition: opacity 0.22s ease, transform 0.22s ease;
-            z-index: 1000;
+            opacity: 0; transform: translateY(16px); pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease; z-index: 1000;
         }
 
         .toast.visible { opacity: 1; transform: translateY(0); }
-
         .mobile-menu-btn { display: none; }
 
         @media (max-width: 1320px) {
             .kpi-strip { grid-template-columns: repeat(3, 1fr); }
             .dual-spaces { grid-template-columns: 1fr; }
             .modif-filters-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            .analysis-meta-grid { grid-template-columns: repeat(2, 1fr); }
         }
 
         @media (max-width: 1024px) {
             .kpi-strip { grid-template-columns: repeat(2, 1fr); }
-            .sheet-title-bar, .analysis-blue-header { grid-template-columns: 1fr; text-align: center; }
-            .sheet-title-left, .sheet-title-right, .sheet-title-bar h2,
-            .analysis-left, .analysis-center, .analysis-right { grid-column: 1; justify-content: center; }
+            .sheet-title-bar { grid-template-columns: 1fr; text-align: center; }
+            .sheet-title-left, .sheet-title-right, .sheet-title-bar h2 { grid-column: 1; justify-content: center; }
         }
 
         @media (max-width: 860px) {
@@ -751,7 +490,7 @@
         }
 
         @media (max-width: 640px) {
-            .kpi-strip, .modif-filters-grid, .analysis-meta-grid { grid-template-columns: 1fr; }
+            .kpi-strip, .modif-filters-grid { grid-template-columns: 1fr; }
             .sheet-table, .sheet-table tbody, .sheet-table tr, .sheet-table th, .sheet-table td { display: block; width: 100%; }
             .sheet-table th { border-right: none; border-bottom: 1px solid var(--blue-border); }
         }
@@ -875,9 +614,8 @@
             </button>
         </section>
 
-        <!-- 3. DEUX ESPACES EN HAUT : GAUCHE (SAISIE) | DROITE (MODIFICATION AVEC SUIVANT & PRÉCÉDENT) -->
+        <!-- 3. DEUX ESPACES EN HAUT : GAUCHE (SAISIE) | DROITE (MODIFICATION) -->
         <section class="dual-spaces" aria-label="Espace de saisie et Espace de modification">
-            <!-- ESPACE DE SAISIE (À GAUCHE) -->
             <div class="space-card">
                 <div class="space-header">
                     <h2>Espace de saisie</h2>
@@ -893,7 +631,6 @@
                 </div>
             </div>
 
-            <!-- ESPACE DE MODIFICATION (À DROITE — FILTRES EN LIAISON + SUIVANT / PRÉCÉDENT + SUIVI / MODIFIER / SUPPRIMER) -->
             <div class="space-card">
                 <div class="space-header">
                     <h2>Espace de modification</h2>
@@ -903,23 +640,23 @@
                     <div class="modif-filters-grid">
                         <div class="modif-field">
                             <label for="modif-date">Date alerte</label>
-                            <select id="modif-date"><option value="">-- Toutes --</option></select>
+                            <select id="modif-date"><option value="">Toutes les dates</option></select>
                         </div>
                         <div class="modif-field">
                             <label for="modif-objet">Objet</label>
-                            <select id="modif-objet"><option value="">-- Tous --</option></select>
+                            <select id="modif-objet"><option value="">Tous les objets</option></select>
                         </div>
                         <div class="modif-field">
                             <label for="modif-region">Région</label>
-                            <select id="modif-region"><option value="">-- Toutes --</option></select>
+                            <select id="modif-region"><option value="">Toutes les régions</option></select>
                         </div>
                         <div class="modif-field">
                             <label for="modif-centre">Centre</label>
-                            <select id="modif-centre"><option value="">-- Tous --</option></select>
+                            <select id="modif-centre"><option value="">Tous les centres</option></select>
                         </div>
                         <div class="modif-field">
                             <label for="modif-controleur">Contrôleur</label>
-                            <select id="modif-controleur"><option value="">-- Tous --</option></select>
+                            <select id="modif-controleur"><option value="">Tous les contrôleurs</option></select>
                         </div>
                     </div>
 
@@ -939,11 +676,11 @@
             </div>
         </section>
 
-        <!-- 4. FICHE DES ALERTES (SANS BARRE DE BOUTONS EN DESSOUS DU TITRE) -->
+        <!-- 4. FICHE DES ALERTES -->
         <section class="sheet-card" aria-labelledby="sheet-main-title">
             <div class="sheet-title-bar">
                 <div class="sheet-title-left">
-                    <span id="form-state-pill" class="color-pill tone-red">● Non clôturée</span>
+                    <span id="form-state-pill" class="color-pill tone-neutral-light">Choisir un état</span>
                     <span id="form-suivi-tag" class="suivi-tag" style="display:none;">🔀 Suivi (2ᵉ contrôle)</span>
                 </div>
                 <h2 id="sheet-main-title">Fiche des alertes</h2>
@@ -971,9 +708,8 @@
                             <th><label for="ga-region-concernee">Région <span class="req">*</span></label></th>
                             <td>
                                 <select id="ga-region-concernee" required>
-                                    <option value="">— Sélectionner une région —</option>
+                                    <option value="">Toutes les régions</option>
                                 </select>
-                                <span class="cell-sublabel">Liste des régions identique à FCI</span>
                                 <span class="field-error">Veuillez sélectionner la région concernée.</span>
                             </td>
                         </tr>
@@ -982,9 +718,8 @@
                             <th><label for="ga-centre">Centre <span class="req">*</span></label></th>
                             <td>
                                 <select id="ga-centre" required>
-                                    <option value="">— Sélectionner d'abord une région —</option>
+                                    <option value="">Tous les centres</option>
                                 </select>
-                                <span class="cell-sublabel">Liste des centres identique à FCI, filtrée selon la région choisie</span>
                                 <span class="field-error">Veuillez sélectionner le centre concerné.</span>
                             </td>
                         </tr>
@@ -993,9 +728,8 @@
                             <th><label for="ga-controleur">Nom contrôleur <span class="req">*</span></label></th>
                             <td>
                                 <select id="ga-controleur" required>
-                                    <option value="">— Sélectionner un contrôleur —</option>
+                                    <option value="">Tous les contrôleurs</option>
                                 </select>
-                                <span class="cell-sublabel">Liste des contrôleurs identique à FCI (34 contrôleurs régionaux + 5 chefs de service)</span>
                                 <span class="field-error">Veuillez sélectionner le contrôleur.</span>
                             </td>
                         </tr>
@@ -1005,15 +739,15 @@
                             <td>
                                 <div class="cell-inline-row">
                                     <div class="fixed-sm">
-                                        <select id="ga-etat" class="colored-select tone-red" required>
+                                        <select id="ga-etat" class="colored-select" required>
+                                            <option value="">Choisir un état</option>
                                             <option value="NON_CLOTUREE">Non clôturée</option>
                                             <option value="EN_COURS">En cours</option>
                                             <option value="CLOTUREE">Clôturée</option>
                                         </select>
                                     </div>
-                                    <span id="etat-color-badge" class="color-pill tone-red">● Non clôturée</span>
                                 </div>
-                                <span class="field-error">Veuillez sélectionner l'état de l'alerte.</span>
+                                <span class="field-error">Veuillez choisir un état pour l'alerte.</span>
                             </td>
                         </tr>
 
@@ -1038,17 +772,17 @@
                             <td>
                                 <div class="cell-inline-row" style="margin-bottom:8px;">
                                     <div class="fixed-sm">
-                                        <select id="ga-niveau-risque" class="colored-select tone-orange" aria-label="Niveau de risque" required>
+                                        <select id="ga-niveau-risque" class="colored-select" aria-label="Niveau de risque" required>
+                                            <option value="">Choisir un risque</option>
                                             <option value="FAIBLE">Faible</option>
                                             <option value="MOYEN">Moyen</option>
-                                            <option value="ELEVE" selected>Élevé</option>
+                                            <option value="ELEVE">Élevé</option>
                                             <option value="CRITIQUE">Critique</option>
                                         </select>
                                     </div>
-                                    <span id="risque-color-badge" class="color-pill tone-orange">▲ Risque Élevé</span>
                                 </div>
                                 <textarea id="ga-risque" rows="3" placeholder="Précisez le risque identifié et ses impacts potentiels (saisie libre, sans référentiel)..." required></textarea>
-                                <span class="field-error">Veuillez préciser le risque identifié.</span>
+                                <span class="field-error">Veuillez choisir un niveau de risque et préciser le risque identifié.</span>
                             </td>
                         </tr>
 
@@ -1071,48 +805,31 @@
             </form>
         </section>
 
-        <!-- 5. ZONE DE DESCRIPTION EN BLEU EN DESSOUS (ÉTAT À GAUCHE · NIVEAU DE RISQUE À DROITE · ANALYSE DE LA SITUATION) -->
-        <section class="analysis-blue-box" aria-labelledby="analysis-box-title">
-            <div class="analysis-blue-header">
-                <div class="analysis-left">
-                    <span class="analysis-side-label">État :</span>
-                    <span id="analysis-etat-badge" class="color-pill tone-red">● Non clôturée</span>
+        <!-- 5. ZONE DE DESCRIPTION EN BLEU (STYLE FCI : RÉSUMÉ DE L'ÉTAT DU CENTRE APRÈS SAISIE DE L'ALERTE) -->
+        <section class="summary-card" aria-labelledby="summary-card-title">
+            <div class="summary-top">
+                <div class="summary-side">
+                    <span class="summary-side-label">État :</span>
+                    <span id="analysis-etat-badge" class="color-pill tone-neutral">Choisir un état</span>
                 </div>
-                <h2 id="analysis-box-title" class="analysis-center">Analyse de la situation de l'alerte</h2>
-                <div class="analysis-right">
-                    <span class="analysis-side-label">Niveau de risque :</span>
-                    <span id="analysis-risque-badge" class="color-pill tone-orange">▲ Élevé</span>
+                <h2 id="summary-card-title" class="summary-title-center">Description &amp; Situation du Centre</h2>
+                <div class="summary-side">
+                    <span class="summary-side-label">Niveau de risque :</span>
+                    <span id="analysis-risque-badge" class="color-pill tone-neutral">Choisir un risque</span>
                 </div>
             </div>
 
-            <div class="analysis-blue-body">
-                <div class="analysis-verdict" id="analysis-verdict">
-                    Saisissez ou chargez une alerte pour afficher l'analyse synthétique de sa situation.
-                </div>
+            <div class="center-description">
+                <strong class="center-description-title">Résumé de l'état du centre après saisie de l'alerte :</strong>
+                <p class="center-description-lead" id="center-summary-lead">
+                    Renseignez les champs de la fiche ci-dessus pour générer automatiquement le résumé de la situation du centre.
+                </p>
+                <ul class="summary-recap-list" id="center-summary-list"></ul>
+            </div>
 
-                <div class="analysis-meta-grid">
-                    <div class="analysis-meta-item">
-                        <div class="analysis-meta-label">Entité &amp; Région</div>
-                        <div class="analysis-meta-value" id="analysis-meta-entite">—</div>
-                    </div>
-                    <div class="analysis-meta-item">
-                        <div class="analysis-meta-label">Date &amp; Contrôleur</div>
-                        <div class="analysis-meta-value" id="analysis-meta-ctrl">—</div>
-                    </div>
-                    <div class="analysis-meta-item">
-                        <div class="analysis-meta-label">Type de passage</div>
-                        <div class="analysis-meta-value" id="analysis-meta-passage">1ᵉʳ constat (Nouvelle saisie)</div>
-                    </div>
-                    <div class="analysis-meta-item">
-                        <div class="analysis-meta-label">Avis entité contrôlée</div>
-                        <div class="analysis-meta-value" id="analysis-meta-avis">Non renseigné</div>
-                    </div>
-                </div>
-
-                <div class="analysis-visibility-line">
-                    <span id="visibility-banner">Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).</span>
-                    <span id="edit-lock-hint">Mode saisie</span>
-                </div>
+            <div class="summary-footer-line">
+                <span id="visibility-banner">Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).</span>
+                <span id="edit-lock-hint">Mode saisie</span>
             </div>
         </section>
     </main>
@@ -1252,10 +969,7 @@
                 return reg;
             }
 
-            function isSiegeUser(user) {
-                return Boolean(user && (normaliserRegion(user.region) === 'SIEGE' || SIEGE_ROLES.has(user.role)));
-            }
-
+            function isSiegeUser(user) { return Boolean(user && (normaliserRegion(user.region) === 'SIEGE' || SIEGE_ROLES.has(user.role))); }
             function isAdmin(user) { return Boolean(user && user.role === 'ADMIN'); }
 
             function getControllerRegion(username) {
@@ -1266,10 +980,22 @@
                 return normaliserRegion(currentUser.region);
             }
 
+            function findRegionOfCentre(centreName) {
+                for (const [reg, list] of Object.entries(CENTRES_PAR_REGION)) {
+                    if (list.includes(centreName)) return reg;
+                }
+                return '';
+            }
+
             function escapeHtml(str) {
                 return String(str ?? '')
                     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
                     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
+            function truncate(str, maxLen = 220) {
+                const s = String(str || '').trim();
+                return s.length > maxLen ? s.slice(0, maxLen).trimEnd() + '…' : s;
             }
 
             function dateOffsetISO(daysOffset = 0) {
@@ -1286,17 +1012,21 @@
 
             function normalizeEtat(val) {
                 const raw = String(val || '').toUpperCase().trim();
+                if (!raw) return '';
                 if (raw === 'CLOTUREE' || raw === 'CLÔTURÉE') return 'CLOTUREE';
                 if (raw === 'EN_COURS' || raw === 'EN COURS') return 'EN_COURS';
-                return 'NON_CLOTUREE';
+                if (raw === 'NON_CLOTUREE' || raw === 'NON CLÔTURÉE') return 'NON_CLOTUREE';
+                return '';
             }
 
             function normalizeRisque(val) {
                 const raw = String(val || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+                if (!raw) return '';
                 if (raw === 'FAIBLE') return 'FAIBLE';
                 if (raw === 'MOYEN') return 'MOYEN';
+                if (raw === 'ELEVE') return 'ELEVE';
                 if (raw === 'CRITIQUE') return 'CRITIQUE';
-                return 'ELEVE';
+                return '';
             }
 
             function canAccessAlert(alerte, user) {
@@ -1369,8 +1099,8 @@
                         if (Array.isArray(parsed)) {
                             alerts = parsed.map(a => ({
                                 ...a,
-                                etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
-                                niveauRisque: normalizeRisque(a.niveauRisque)
+                                etatAlerte: normalizeEtat(a.etatAlerte || a.statut) || 'NON_CLOTUREE',
+                                niveauRisque: normalizeRisque(a.niveauRisque) || 'ELEVE'
                             }));
                             return;
                         }
@@ -1467,22 +1197,17 @@
                 centre: document.getElementById('ga-centre'),
                 controleur: document.getElementById('ga-controleur'),
                 etat: document.getElementById('ga-etat'),
-                etatColorBadge: document.getElementById('etat-color-badge'),
                 objet: document.getElementById('ga-objet'),
                 description: document.getElementById('ga-description'),
                 niveauRisque: document.getElementById('ga-niveau-risque'),
-                risqueColorBadge: document.getElementById('risque-color-badge'),
                 risque: document.getElementById('ga-risque'),
                 recommandation: document.getElementById('ga-recommandation'),
                 avisResponsable: document.getElementById('ga-avis-responsable'),
 
                 analysisEtatBadge: document.getElementById('analysis-etat-badge'),
                 analysisRisqueBadge: document.getElementById('analysis-risque-badge'),
-                analysisVerdict: document.getElementById('analysis-verdict'),
-                analysisMetaEntite: document.getElementById('analysis-meta-entite'),
-                analysisMetaCtrl: document.getElementById('analysis-meta-ctrl'),
-                analysisMetaPassage: document.getElementById('analysis-meta-passage'),
-                analysisMetaAvis: document.getElementById('analysis-meta-avis'),
+                centerSummaryLead: document.getElementById('center-summary-lead'),
+                centerSummaryList: document.getElementById('center-summary-list'),
                 visibilityBanner: document.getElementById('visibility-banner'),
                 editLockHint: document.getElementById('edit-lock-hint'),
                 toast: document.getElementById('toast')
@@ -1497,10 +1222,10 @@
             }
 
             // =========================================================================
-            // 4. LISTES DÉROULANTES FCI & ANALYSE EN TEMPS RÉEL (ZONE BLEUE)
+            // 4. LISTES DÉROULANTES FCI & RÉSUMÉ BLEU DE LA SITUATION DU CENTRE (STYLE FCI)
             // =========================================================================
             function populateFormRegions() {
-                const opts = ['<option value="">— Sélectionner une région —</option>'];
+                const opts = ['<option value="">Toutes les régions</option>'];
                 Object.keys(CENTRES_PAR_REGION).forEach(reg => {
                     opts.push(`<option value="${escapeHtml(reg)}">${escapeHtml(REGION_LABELS[reg] || reg)}</option>`);
                 });
@@ -1509,21 +1234,24 @@
 
             function populateFormCentres(regionKey, selectedCentre = '') {
                 const reg = normaliserRegion(regionKey);
-                const list = CENTRES_PAR_REGION[reg] || [];
-                if (!reg || list.length === 0) {
-                    el.centre.innerHTML = '<option value="">— Sélectionner d\'abord une région —</option>';
-                    return;
+                const opts = ['<option value="">Tous les centres</option>'];
+                if (reg && CENTRES_PAR_REGION[reg]) {
+                    CENTRES_PAR_REGION[reg].forEach(c => {
+                        const sel = c === selectedCentre ? ' selected' : '';
+                        opts.push(`<option value="${escapeHtml(c)}"${sel}>${escapeHtml(c)}</option>`);
+                    });
+                } else {
+                    Object.entries(CENTRES_PAR_REGION).forEach(([r, list]) => {
+                        const label = REGION_LABELS[r] || r;
+                        const items = list.map(c => `<option value="${escapeHtml(c)}"${c === selectedCentre ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('');
+                        opts.push(`<optgroup label="${escapeHtml(label)}">${items}</optgroup>`);
+                    });
                 }
-                const opts = ['<option value="">— Sélectionner un centre —</option>'];
-                list.forEach(c => {
-                    const sel = c === selectedCentre ? ' selected' : '';
-                    opts.push(`<option value="${escapeHtml(c)}"${sel}>${escapeHtml(c)}</option>`);
-                });
                 el.centre.innerHTML = opts.join('');
             }
 
-            function populateFormControleurs(selectedUser = currentUser.username) {
-                const groups = ['<option value="">— Sélectionner un contrôleur —</option>'];
+            function populateFormControleurs(selectedUser = '') {
+                const groups = ['<option value="">Tous les contrôleurs</option>'];
                 Object.entries(CONTROLEURS_PAR_REGION).forEach(([reg, list]) => {
                     const label = REGION_LABELS[reg] || reg;
                     const items = list.map(u => `<option value="${escapeHtml(u)}"${u === selectedUser ? ' selected' : ''}>${escapeHtml(u)}</option>`).join('');
@@ -1532,86 +1260,109 @@
                 el.controleur.innerHTML = groups.join('');
             }
 
-            function updateColorVisualsAndAnalysis() {
+            function updateColorVisualsAndCenterSummary() {
                 const cur = getSelectedAlert();
                 const isSuiviFlag = Boolean(cur && cur.estSuivi);
                 const isModifieeFlag = Boolean(cur && cur.estModifiee);
 
                 const etatCode = normalizeEtat(el.etat.value);
-                const etatMeta = ETAT_META[etatCode] || ETAT_META.NON_CLOTUREE;
+                const etatMeta = ETAT_META[etatCode] || null;
 
                 const risqueCode = normalizeRisque(el.niveauRisque.value);
-                const risqueMeta = RISQUE_META[risqueCode] || RISQUE_META.ELEVE;
+                const risqueMeta = RISQUE_META[risqueCode] || null;
 
-                // Sélecteur & badges État (En cours: Jaune · Clôturée: Vert · Non clôturée: Rouge)
-                el.etat.className = `colored-select ${etatMeta.cls}`;
-                el.etatColorBadge.className = `color-pill ${etatMeta.cls}`;
-                el.etatColorBadge.textContent = `● ${etatMeta.label}`;
-                el.formStatePill.className = `color-pill ${etatMeta.cls}`;
-                el.formStatePill.textContent = isModifieeFlag ? `✏️ ● ${etatMeta.label}` : `● ${etatMeta.label}`;
+                // Un seul champ État (à gauche), coloré selon la sélection
+                if (etatMeta) {
+                    el.etat.className = `colored-select ${etatMeta.cls}`;
+                    el.formStatePill.className = `color-pill ${etatMeta.cls}`;
+                    el.formStatePill.textContent = isModifieeFlag ? `✏️ ● ${etatMeta.label}` : `● ${etatMeta.label}`;
+                    el.analysisEtatBadge.className = `color-pill ${etatMeta.cls}`;
+                    el.analysisEtatBadge.textContent = `● ${etatMeta.label}`;
+                } else {
+                    el.etat.className = 'colored-select';
+                    el.formStatePill.className = 'color-pill tone-neutral-light';
+                    el.formStatePill.textContent = 'Choisir un état';
+                    el.analysisEtatBadge.className = 'color-pill tone-neutral';
+                    el.analysisEtatBadge.textContent = 'Choisir un état';
+                }
                 el.formSuiviTag.style.display = isSuiviFlag ? 'inline-flex' : 'none';
 
-                // Sélecteur & badges Risque (Faible: Vert · Moyen: Jaune · Élevé: Orange · Critique: Rouge)
-                el.niveauRisque.className = `colored-select ${risqueMeta.cls}`;
-                el.risqueColorBadge.className = `color-pill ${risqueMeta.cls}`;
-                el.risqueColorBadge.textContent = `▲ Risque ${risqueMeta.label}`;
+                // Un seul champ Niveau de risque (à gauche), coloré selon la sélection
+                if (risqueMeta) {
+                    el.niveauRisque.className = `colored-select ${risqueMeta.cls}`;
+                    el.analysisRisqueBadge.className = `color-pill ${risqueMeta.cls}`;
+                    el.analysisRisqueBadge.textContent = `▲ ${risqueMeta.label}`;
+                } else {
+                    el.niveauRisque.className = 'colored-select';
+                    el.analysisRisqueBadge.className = 'color-pill tone-neutral';
+                    el.analysisRisqueBadge.textContent = 'Choisir un risque';
+                }
 
-                // Zone bleue d'analyse : État à gauche & Niveau de risque à droite
-                el.analysisEtatBadge.className = `color-pill ${etatMeta.cls}`;
-                el.analysisEtatBadge.textContent = `● ${etatMeta.label}`;
-                el.analysisRisqueBadge.className = `color-pill ${risqueMeta.cls}`;
-                el.analysisRisqueBadge.textContent = `▲ ${risqueMeta.label}`;
-
+                // Résumé dynamique de l'état du centre après saisie de l'alerte (comme FCI)
                 const dateVal = el.date.value.trim();
                 const regX = normaliserRegion(el.regionConcernee.value);
                 const centreVal = el.centre.value.trim();
-                const ctrlVal = el.controleur.value.trim() || currentUser.username;
-                const ctrlReg = getControllerRegion(ctrlVal);
+                const ctrlVal = el.controleur.value.trim();
                 const objetVal = el.objet.value.trim();
+                const alerteVal = el.description.value.trim();
+                const risqueTxt = el.risque.value.trim();
+                const recomVal = el.recommandation.value.trim();
                 const avisVal = el.avisResponsable.value.trim();
 
-                // Analyse dynamique de la situation croisant État × Niveau de risque
-                let diagnostic = '';
-                if (etatCode === 'CLOTUREE') {
-                    diagnostic = `<strong>Situation maîtrisée et clôturée :</strong> cette alerte (risque <strong>${risqueMeta.label}</strong>) est soldée. Les éléments restent conservés en BDD pour traçabilité et consultation ultérieure.`;
-                } else if (etatCode === 'NON_CLOTUREE' && (risqueCode === 'CRITIQUE' || risqueCode === 'ELEVE')) {
-                    diagnostic = `<strong>Priorité maximale — Action immédiate requise :</strong> alerte <strong>Non clôturée</strong> présentant un niveau de risque <strong>${risqueMeta.label}</strong>. Une remontée rapide au Siège et un 2ᵉ contrôle (<strong>Suivi</strong>) sont vivement recommandés.`;
-                } else if (etatCode === 'EN_COURS' && (risqueCode === 'CRITIQUE' || risqueCode === 'ELEVE')) {
-                    diagnostic = `<strong>Vigilance renforcée — Traitement en cours :</strong> l'alerte à risque <strong>${risqueMeta.label}</strong> est en cours de traitement. Surveiller la mise en œuvre de la recommandation jusqu'à clôture définitive.`;
-                } else if (etatCode === 'EN_COURS') {
-                    diagnostic = `<strong>Suivi actif en cours :</strong> alerte à risque <strong>${risqueMeta.label}</strong> en phase de traitement. Vérifier l'avancement lors du prochain passage de contrôle.`;
+                const hasAnyData = Boolean(centreVal || objetVal || alerteVal || risqueTxt || recomVal || avisVal || etatMeta || risqueMeta);
+
+                if (!hasAnyData) {
+                    el.centerSummaryLead.innerHTML = 'Renseignez les champs de la <strong>Fiche des alertes</strong> ci-dessus pour générer automatiquement le résumé de la situation du centre.';
+                    el.centerSummaryList.innerHTML = '';
                 } else {
-                    diagnostic = `<strong>Alerte ouverte à traiter :</strong> alerte <strong>Non clôturée</strong> de niveau <strong>${risqueMeta.label}</strong> en attente de prise en charge et de retour de l'entité contrôlée.`;
+                    const centreLabel = centreVal ? `<strong>${escapeHtml(centreVal)}</strong>` : '<strong>(Centre non renseigné)</strong>';
+                    const regionLabel = regX ? ` (Région <strong>${escapeHtml(regX)}</strong>)` : '';
+                    const dateLabel = dateVal ? ` le <strong>${escapeHtml(formatDateFR(dateVal))}</strong>` : '';
+                    const ctrlLabel = ctrlVal ? ` par <strong>${escapeHtml(ctrlVal)}</strong>` : '';
+                    const passageText = isSuiviFlag ? ' dans le cadre d\'un <strong>2ᵉ contrôle (Suivi)</strong>' : '';
+
+                    let situationPhrase = '';
+                    if (etatCode === 'CLOTUREE') {
+                        situationPhrase = `Situation du centre <strong>maîtrisée et clôturée</strong>${risqueMeta ? ` (risque initial : <strong>${risqueMeta.label}</strong>)` : ''}.`;
+                    } else if (etatCode === 'EN_COURS') {
+                        situationPhrase = `Alerte <strong>en cours de traitement</strong>${risqueMeta ? ` avec un niveau de risque <strong>${risqueMeta.label}</strong>` : ''} — suivi de l'état d'avancement requis jusqu'à clôture.`;
+                    } else if (etatCode === 'NON_CLOTUREE') {
+                        situationPhrase = (risqueCode === 'CRITIQUE' || risqueCode === 'ELEVE')
+                            ? `<strong>Situation prioritaire (Non clôturée)</strong> présentant un risque <strong>${risqueMeta.label}</strong> : intervention immédiate et recontrôle recommandés.`
+                            : `Alerte <strong>Non clôturée</strong>${risqueMeta ? ` de niveau de risque <strong>${risqueMeta.label}</strong>` : ''} en attente de traitement par l'entité contrôlée.`;
+                    } else if (risqueMeta) {
+                        situationPhrase = `Niveau de risque évalué à <strong>${risqueMeta.label}</strong> (état de l'alerte à préciser).`;
+                    }
+
+                    el.centerSummaryLead.innerHTML =
+                        `Le centre ${centreLabel}${regionLabel}, contrôlé${dateLabel}${ctrlLabel}${passageText} : ${situationPhrase}`;
+
+                    const items = [];
+                    if (objetVal) items.push(`<li><strong>Objet :</strong> ${escapeHtml(objetVal)}</li>`);
+                    if (alerteVal) items.push(`<li><strong>Alerte constatée :</strong> ${escapeHtml(truncate(alerteVal, 260))}</li>`);
+                    if (risqueTxt) items.push(`<li><strong>Risque identifié :</strong> ${escapeHtml(truncate(risqueTxt, 220))}</li>`);
+                    if (recomVal) items.push(`<li><strong>Recommandation :</strong> ${escapeHtml(truncate(recomVal, 220))}</li>`);
+                    items.push(`<li><strong>Avis du responsable de l'entité contrôlée :</strong> ${avisVal ? escapeHtml(truncate(avisVal, 220)) : '<em>En attente de retour</em>'}</li>`);
+                    el.centerSummaryList.innerHTML = items.join('');
                 }
 
-                const objetLine = objetVal ? `<br><strong>Objet :</strong> ${escapeHtml(objetVal)}` : '';
-                el.analysisVerdict.innerHTML = diagnostic + objetLine;
-
-                el.analysisMetaEntite.textContent = centreVal
-                    ? `${centreVal} (${regX || '—'})`
-                    : (regX ? `Région ${regX} — Centre non choisi` : 'Non renseignée');
-                el.analysisMetaCtrl.textContent = `${formatDateFR(dateVal)} · ${ctrlVal}`;
-                el.analysisMetaPassage.textContent = isSuiviFlag
-                    ? '🔀 2ᵉ contrôle / Suivi d\'avancement'
-                    : (cur ? (isModifieeFlag ? '✏️ 1ᵉʳ constat (Modifié)' : '1ᵉʳ constat enregistré') : 'Nouvelle saisie');
-                el.analysisMetaAvis.textContent = avisVal ? 'Renseigné ✓' : 'En attente de retour';
-
+                // Ligne de visibilité
+                const effCtrl = ctrlVal || currentUser.username;
+                const ctrlReg = getControllerRegion(effCtrl);
                 if (!regX) {
                     el.visibilityBanner.textContent = 'Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).';
                 } else {
                     const inter = (ctrlReg && ctrlReg !== regX)
                         ? ` (Inter-régions : les autres contrôleurs de ${ctrlReg} ne la voient pas.)`
                         : '';
-                    el.visibilityBanner.textContent = `Visibilité : ${ctrlVal} + Région ${regX} + Siège (Admin + Directeur + 5 Chefs de service).${inter}`;
+                    el.visibilityBanner.textContent = `Visibilité : ${effCtrl} + Région ${regX} + Siège (Admin + Directeur + 5 Chefs de service).${inter}`;
                 }
             }
 
             // =========================================================================
             // 5. FILTRAGE CROISÉ EN LIAISON DYNAMIQUE (ESPACE DE MODIFICATION)
             // =========================================================================
-            function getVisibleAlerts() {
-                return alerts.filter(a => canAccessAlert(a, currentUser));
-            }
+            function getVisibleAlerts() { return alerts.filter(a => canAccessAlert(a, currentUser)); }
 
             function getTabFilteredAlerts() {
                 const visible = getVisibleAlerts();
@@ -1623,12 +1374,7 @@
             }
 
             function getModifMatches() {
-                const d = el.modifDate.value;
-                const o = el.modifObjet.value;
-                const r = normaliserRegion(el.modifRegion.value);
-                const c = el.modifCentre.value;
-                const u = el.modifControleur.value;
-
+                const d = el.modifDate.value, o = el.modifObjet.value, r = normaliserRegion(el.modifRegion.value), c = el.modifCentre.value, u = el.modifControleur.value;
                 return getVisibleAlerts().filter(a =>
                     (!d || a.dateAlerte === d) &&
                     (!o || a.objet === o) &&
@@ -1640,11 +1386,7 @@
 
             function syncLinkedModifFilters() {
                 const visible = getVisibleAlerts();
-                let valDate = el.modifDate.value;
-                let valObjet = el.modifObjet.value;
-                let valRegion = el.modifRegion.value;
-                let valCentre = el.modifCentre.value;
-                let valCtrl = el.modifControleur.value;
+                let valDate = el.modifDate.value, valObjet = el.modifObjet.value, valRegion = el.modifRegion.value, valCentre = el.modifCentre.value, valCtrl = el.modifControleur.value;
 
                 const dates = [...new Set(visible.filter(a =>
                     (!valObjet || a.objet === valObjet) &&
@@ -1686,15 +1428,15 @@
                 ).map(a => a.controleur || a.creePar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
                 if (valCtrl && !controleurs.includes(valCtrl)) valCtrl = '';
 
-                el.modifDate.innerHTML = ['<option value="">-- Toutes --</option>']
+                el.modifDate.innerHTML = ['<option value="">Toutes les dates</option>']
                     .concat(dates.map(d => `<option value="${escapeHtml(d)}"${d === valDate ? ' selected' : ''}>${escapeHtml(formatDateFR(d))}</option>`)).join('');
-                el.modifObjet.innerHTML = ['<option value="">-- Tous --</option>']
+                el.modifObjet.innerHTML = ['<option value="">Tous les objets</option>']
                     .concat(objets.map(o => `<option value="${escapeHtml(o)}"${o === valObjet ? ' selected' : ''}>${escapeHtml(o)}</option>`)).join('');
-                el.modifRegion.innerHTML = ['<option value="">-- Toutes --</option>']
+                el.modifRegion.innerHTML = ['<option value="">Toutes les régions</option>']
                     .concat(regions.map(r => `<option value="${escapeHtml(r)}"${r === normaliserRegion(valRegion) ? ' selected' : ''}>${escapeHtml(r)}</option>`)).join('');
-                el.modifCentre.innerHTML = ['<option value="">-- Tous --</option>']
+                el.modifCentre.innerHTML = ['<option value="">Tous les centres</option>']
                     .concat(centres.map(c => `<option value="${escapeHtml(c)}"${c === valCentre ? ' selected' : ''}>${escapeHtml(c)}</option>`)).join('');
-                el.modifControleur.innerHTML = ['<option value="">-- Tous --</option>']
+                el.modifControleur.innerHTML = ['<option value="">Tous les contrôleurs</option>']
                     .concat(controleurs.map(u => `<option value="${escapeHtml(u)}"${u === valCtrl ? ' selected' : ''}>${escapeHtml(u)}</option>`)).join('');
 
                 const matches = getModifMatches();
@@ -1746,7 +1488,7 @@
                     { row: 'row-etat', val: el.etat.value.trim() },
                     { row: 'row-objet', val: el.objet.value.trim() },
                     { row: 'row-alerte', val: el.description.value.trim() },
-                    { row: 'row-risque', val: el.risque.value.trim() },
+                    { row: 'row-risque', val: el.niveauRisque.value.trim() && el.risque.value.trim() },
                     { row: 'row-recommandation', val: el.recommandation.value.trim() }
                 ].forEach(c => {
                     if (!c.val) { document.getElementById(c.row).classList.add('has-error'); ok = false; }
@@ -1767,12 +1509,11 @@
                 el.saisieSummaryText.innerHTML = 'Remplissez la <strong>Fiche des alertes</strong> ci-dessous puis cliquez sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD.';
 
                 el.date.value = dateOffsetISO(0);
-                const defaultReg = normaliserRegion(currentUser.region);
-                el.regionConcernee.value = defaultReg;
-                populateFormCentres(defaultReg);
-                populateFormControleurs(currentUser.username);
-                el.etat.value = 'NON_CLOTUREE';
-                el.niveauRisque.value = 'ELEVE';
+                el.regionConcernee.value = '';
+                populateFormCentres('');
+                populateFormControleurs('');
+                el.etat.value = '';
+                el.niveauRisque.value = '';
 
                 el.objet.value = '';
                 el.description.value = '';
@@ -1785,7 +1526,7 @@
                 el.btnSupprimerModif.disabled = true;
                 el.editLockHint.textContent = 'Mode saisie : cliquez sur « Archiver » pour enregistrer.';
 
-                updateColorVisualsAndAnalysis();
+                updateColorVisualsAndCenterSummary();
                 updateNavigationButtons();
             }
 
@@ -1817,7 +1558,7 @@
                 el.btnSupprimerModif.disabled = false;
                 el.editLockHint.textContent = 'Principe FCI : modifiez la fiche puis cliquez sur « Modifier » ou « Suivi ».';
 
-                updateColorVisualsAndAnalysis();
+                updateColorVisualsAndCenterSummary();
                 updateNavigationButtons();
             }
 
@@ -1827,7 +1568,7 @@
                     return;
                 }
                 if (!validateForm()) {
-                    showToast('Veuillez remplir tous les champs obligatoires signalés.');
+                    showToast('Veuillez remplir tous les champs obligatoires signalés (dont Région, Centre, Contrôleur, État et Risque).');
                     return;
                 }
                 const v = collectFormValues();
@@ -1863,7 +1604,7 @@
                 }
                 const v = collectFormValues();
                 if (loadedSnapshot && loadedSnapshot === getSnapshotFromValues(v)) {
-                    showToast('Aucune modification détectée : modifiez d\'abord au moins un champ (État, Risque, Objet, Alerte, Avis...) avant de cliquer sur Modifier.');
+                    showToast('Aucune modification détectée : modifiez d\'abord au moins un champ avant de cliquer sur Modifier.');
                     return;
                 }
                 Object.assign(current, v, {
@@ -1937,7 +1678,6 @@
                 renderKpisAndSidebar();
                 syncLinkedModifFilters();
                 loadNewAlertForm();
-                el.objet.focus();
                 showToast('Toute la feuille a été vidée et réinitialisée.');
             }
 
@@ -2020,11 +1760,24 @@
 
             el.regionConcernee.addEventListener('change', () => {
                 populateFormCentres(el.regionConcernee.value);
-                updateColorVisualsAndAnalysis();
+                updateColorVisualsAndCenterSummary();
             });
-            [el.date, el.centre, el.controleur, el.etat, el.niveauRisque, el.objet, el.avisResponsable].forEach(ctrl => {
-                ctrl.addEventListener('change', updateColorVisualsAndAnalysis);
-                ctrl.addEventListener('input', updateColorVisualsAndAnalysis);
+
+            el.centre.addEventListener('change', () => {
+                const chosenCentre = el.centre.value;
+                if (chosenCentre && !el.regionConcernee.value) {
+                    const detectedReg = findRegionOfCentre(chosenCentre);
+                    if (detectedReg) {
+                        el.regionConcernee.value = detectedReg;
+                        populateFormCentres(detectedReg, chosenCentre);
+                    }
+                }
+                updateColorVisualsAndCenterSummary();
+            });
+
+            [el.date, el.controleur, el.etat, el.niveauRisque, el.objet, el.description, el.risque, el.recommandation, el.avisResponsable].forEach(ctrl => {
+                ctrl.addEventListener('change', updateColorVisualsAndCenterSummary);
+                ctrl.addEventListener('input', updateColorVisualsAndCenterSummary);
             });
 
             el.btnArchiver.addEventListener('click', archiverNouvelleAlerte);
@@ -2092,7 +1845,7 @@
 
             // Initialisation
             populateFormRegions();
-            populateFormControleurs(currentUser.username);
+            populateFormControleurs('');
             loadStore();
             renderAll(null);
         })();
