@@ -35,7 +35,6 @@
             --yellow-sidebar-end: #F8CA00;
             --yellow-input: #FFFDF2;
             --yellow-hover: #FFEC85;
-            --yellow-chip: #FFE97F;
 
             --blue-ink: #082567;
             --blue-strong: #0D3B8E;
@@ -65,12 +64,12 @@
             overflow-x: hidden;
         }
 
-        /* ==================== BOUTONS UNIFORMÉMENT EN BLEU ==================== */
+        /* ==================== TOUS LES BOUTONS EN BLEU ==================== */
         .btn {
             font-family: inherit;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 700;
-            padding: 9px 16px;
+            padding: 9px 15px;
             border-radius: var(--radius-sm);
             border: 1.5px solid var(--blue-ink);
             background: var(--blue-btn);
@@ -79,7 +78,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
+            gap: 6px;
             box-shadow: 0 3px 9px rgba(8, 37, 103, 0.22);
             transition: background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
         }
@@ -103,14 +102,14 @@
         }
 
         .btn-sm {
-            padding: 6px 12px;
-            font-size: 0.79rem;
+            padding: 7px 12px;
+            font-size: 0.8rem;
         }
 
         .btn-sheet {
-            min-width: 116px;
-            padding: 9px 15px;
-            font-size: 0.86rem;
+            min-width: 114px;
+            padding: 9px 16px;
+            font-size: 0.85rem;
         }
 
         /* ==================== SIDEBAR FIXE À GAUCHE (ORGANISATION FCI) ==================== */
@@ -154,7 +153,6 @@
             font-size: 1rem;
             font-weight: 800;
             color: var(--blue-ink);
-            letter-spacing: -0.01em;
         }
 
         .sidebar-nav-title {
@@ -166,7 +164,6 @@
             font-weight: 800;
         }
 
-        /* Boutons bleus empilés l'un sous l'autre dans l'espace à gauche */
         .sidebar-nav {
             list-style: none;
             padding: 6px 12px 12px;
@@ -189,7 +186,7 @@
             border-radius: var(--radius-sm);
             border: 1.5px solid var(--blue-ink);
             box-shadow: 0 3px 8px rgba(8, 37, 103, 0.20);
-            transition: background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+            transition: background 0.18s ease, transform 0.16s ease;
         }
 
         .sidebar-nav li a:hover {
@@ -213,7 +210,7 @@
             white-space: nowrap;
         }
 
-        .badge-active {
+        .badge-active, .badge-admin {
             background: var(--yellow-sidebar);
             color: var(--blue-ink);
         }
@@ -224,12 +221,6 @@
             border: 1px solid rgba(255, 214, 10, 0.55);
         }
 
-        .badge-admin {
-            background: var(--yellow-sidebar);
-            color: var(--blue-ink);
-        }
-
-        /* Bloc Compte contrôleur en bas à gauche */
         .sidebar-bottom {
             display: flex;
             flex-direction: column;
@@ -251,7 +242,6 @@
             font-size: 0.78rem;
             font-weight: 800;
             color: var(--blue-strong);
-            text-transform: none;
         }
 
         .sidebar-user-name {
@@ -290,60 +280,52 @@
             margin-left: var(--sidebar-width);
             flex-grow: 1;
             width: calc(100% - var(--sidebar-width));
-            padding: 20px 28px 44px;
+            padding: 20px 26px 42px;
             display: flex;
             flex-direction: column;
-            gap: 18px;
+            gap: 16px;
         }
 
-        /* Barre compacte de test des profils (avant Firebase) */
-        .demo-bar {
-            background: var(--yellow-band);
-            border: 1.5px solid var(--blue-border-strong);
-            border-radius: var(--radius-md);
-            padding: 8px 14px;
+        /* 1. En haut : Nom de la feuille */
+        .page-header {
             display: flex;
-            flex-wrap: wrap;
-            align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            font-size: 0.81rem;
-            color: var(--blue-ink);
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--blue-ink);
         }
 
-        .demo-bar-left, .demo-controls {
+        .page-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .page-header h1 {
+            font-size: 1.52rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            letter-spacing: -0.02em;
+        }
+
+        .page-header p {
+            font-size: 0.83rem;
+            font-weight: 600;
+            color: var(--blue-muted);
+            margin-top: 2px;
+        }
+
+        .page-header-actions {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-wrap: wrap;
         }
 
-        .demo-tag {
-            background: var(--blue-ink);
-            color: var(--yellow-sidebar);
-            font-weight: 800;
-            font-size: 0.68rem;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            padding: 3px 8px;
-            border-radius: 999px;
-        }
-
-        .demo-controls label { font-weight: 700; color: var(--blue-ink); }
-
-        .demo-select {
-            background: var(--yellow-input);
-            color: var(--blue-ink);
-            border: 1.5px solid var(--blue-strong);
-            border-radius: 6px;
-            padding: 5px 10px;
-            font-family: inherit;
-            font-size: 0.82rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        /* Bandeau KPI compact */
+        /* 2. En dessous : les 4 onglets KPI */
         .kpi-strip {
             display: grid;
             grid-template-columns: repeat(4, minmax(140px, 1fr));
@@ -352,21 +334,178 @@
 
         .kpi-card {
             background: var(--yellow-surface);
-            border: 1.5px solid var(--blue-border);
+            border: 1.5px solid var(--blue-ink);
             border-radius: var(--radius-md);
-            padding: 11px 15px;
+            padding: 12px 15px;
             box-shadow: var(--shadow-sm);
             display: flex;
             flex-direction: column;
             gap: 2px;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+            transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
         }
 
-        .kpi-card.highlight { background: var(--yellow-band); border-color: var(--blue-strong); }
-        .kpi-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--blue-muted); }
-        .kpi-value { font-size: 1.5rem; font-weight: 800; color: var(--blue-ink); line-height: 1.15; }
-        .kpi-sub { font-size: 0.72rem; color: var(--blue-muted); font-weight: 500; }
+        .kpi-card:hover {
+            background: var(--yellow-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
 
-        /* ==================== FEUILLE « FICHE DES ALERTES » (FORMAT PIÈCE JOINTE) ==================== */
+        .kpi-card.active-tab {
+            background: var(--yellow-band);
+            border-width: 2px;
+            box-shadow: 0 4px 12px rgba(8, 37, 103, 0.18);
+        }
+
+        .kpi-label {
+            font-size: 0.73rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--blue-strong);
+        }
+
+        .kpi-value {
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            line-height: 1.15;
+        }
+
+        .kpi-sub {
+            font-size: 0.72rem;
+            color: var(--blue-muted);
+            font-weight: 600;
+        }
+
+        /* 3. En dessous : Deux espaces côte à côte (Gauche = Espace de saisie | Droite = Espace de modification) */
+        .dual-spaces {
+            display: grid;
+            grid-template-columns: 0.85fr 1.65fr;
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .space-card {
+            background: var(--yellow-surface);
+            border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .space-header {
+            background: var(--yellow-band);
+            border-bottom: 1.5px solid var(--blue-ink);
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .space-header h2 {
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .space-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            background: var(--yellow-surface-elevated);
+            border: 1px solid var(--blue-ink);
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+
+        .space-body {
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+            flex-grow: 1;
+        }
+
+        .saisie-summary {
+            font-size: 0.84rem;
+            color: var(--blue-ink);
+            background: var(--yellow-input);
+            border: 1.5px dashed var(--blue-border-strong);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            line-height: 1.48;
+        }
+
+        .space-actions {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap;
+        }
+
+        /* Grille des 5 filtres dans l'Espace de modification */
+        .modif-filters-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .modif-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .modif-field label {
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .modif-field select {
+            width: 100%;
+            background: var(--yellow-input);
+            color: var(--blue-ink);
+            border: 1.5px solid var(--blue-strong);
+            border-radius: 6px;
+            padding: 7px 8px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .modif-footer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 4px;
+        }
+
+        .modif-status-text {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--blue-muted);
+        }
+
+        /* ==================== FEUILLE « FICHE DES ALERTES » (FORMAT TABLEAU EXCEL) ==================== */
         .sheet-card {
             background: var(--yellow-surface);
             border: 2px solid var(--blue-ink);
@@ -375,24 +514,22 @@
             overflow: hidden;
         }
 
-        /* Ligne 1 : Titre centré « Fiche des alertes » */
         .sheet-title-bar {
             background: linear-gradient(135deg, var(--yellow-sidebar) 0%, var(--yellow-band) 100%);
             border-bottom: 2px solid var(--blue-ink);
-            padding: 14px 20px;
+            padding: 13px 20px;
             display: grid;
             grid-template-columns: 1fr auto 1fr;
             align-items: center;
             gap: 12px;
         }
 
-        .sheet-title-bar h1 {
+        .sheet-title-bar h2 {
             grid-column: 2;
             text-align: center;
-            font-size: 1.48rem;
+            font-size: 1.4rem;
             font-weight: 800;
             color: var(--blue-ink);
-            letter-spacing: -0.01em;
         }
 
         .sheet-title-left {
@@ -423,7 +560,7 @@
         }
 
         .record-counter {
-            font-size: 0.78rem;
+            font-size: 0.79rem;
             font-weight: 800;
             color: var(--blue-strong);
         }
@@ -431,24 +568,23 @@
         .status-badge {
             display: inline-flex;
             align-items: center;
-            padding: 3px 11px;
+            gap: 5px;
+            padding: 3px 10px;
             border-radius: 999px;
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             font-weight: 800;
             border: 1.5px solid var(--blue-ink);
             background: var(--yellow-surface-elevated);
             color: var(--blue-ink);
         }
 
-        .status-badge.status-brouillon { border-style: dashed; background: var(--yellow-input); color: var(--blue-muted); }
         .status-badge.status-ouverte { background: var(--yellow-sidebar); color: var(--blue-ink); }
         .status-badge.status-en_cours { background: var(--blue-ink); color: var(--yellow-sidebar); }
 
-        /* Ligne 2 : Barre des boutons bleus (Enregistrer, Soumettre, Trouver, Suivant, Précédent, Vider, Supprimer) */
         .sheet-toolbar {
             background: var(--yellow-surface-elevated);
             border-bottom: 2px solid var(--blue-ink);
-            padding: 14px 20px;
+            padding: 12px 18px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -456,7 +592,7 @@
             flex-wrap: wrap;
         }
 
-        /* Grille de la fiche façon tableau Excel (2 colonnes : Libellé à gauche | Valeur à droite) */
+        /* Tableau 2 colonnes de la fiche */
         .sheet-table {
             width: 100%;
             border-collapse: collapse;
@@ -472,10 +608,10 @@
         }
 
         .sheet-table th {
-            width: 210px;
+            width: 245px;
             background: var(--yellow-band);
             color: var(--blue-ink);
-            font-size: 0.9rem;
+            font-size: 0.89rem;
             font-weight: 800;
             text-align: left;
             vertical-align: middle;
@@ -485,7 +621,7 @@
 
         .sheet-table th.align-top {
             vertical-align: top;
-            padding-top: 15px;
+            padding-top: 14px;
         }
 
         .sheet-table td {
@@ -506,13 +642,8 @@
             flex-wrap: wrap;
         }
 
-        .cell-inline-row > .grow {
-            flex: 1 1 260px;
-        }
-
-        .cell-inline-row > .fixed-sm {
-            flex: 0 0 220px;
-        }
+        .cell-inline-row > .grow { flex: 1 1 240px; }
+        .cell-inline-row > .fixed-sm { flex: 0 0 215px; }
 
         .cell-sublabel {
             font-size: 0.74rem;
@@ -533,14 +664,14 @@
             border-radius: 6px;
             padding: 9px 11px;
             font-family: inherit;
-            font-size: 0.92rem;
+            font-size: 0.91rem;
             font-weight: 600;
             transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
         }
 
         .sheet-table textarea {
             resize: vertical;
-            min-height: 98px;
+            min-height: 92px;
             line-height: 1.55;
             font-weight: 500;
         }
@@ -554,13 +685,10 @@
             background: #FFFFF7;
         }
 
-        .sheet-table input[readonly],
-        .sheet-table select:disabled,
-        .sheet-table textarea[readonly] {
+        .sheet-table input[readonly] {
             background: var(--yellow-hover);
             color: var(--blue-strong);
             border-color: var(--blue-border);
-            cursor: not-allowed;
         }
 
         ::placeholder { color: rgba(36, 75, 143, 0.58); }
@@ -586,176 +714,22 @@
         .sheet-footer-bar {
             background: var(--yellow-surface-elevated);
             border-top: 1.5px solid var(--blue-ink);
-            padding: 10px 16px;
+            padding: 9px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: var(--blue-ink);
-        }
-
-        /* ==================== PANNEAUX SECONDAIRES (SUIVI, HISTORIQUE, TROUVER) ==================== */
-        .panel {
-            background: var(--yellow-surface);
-            border: 1.5px solid var(--blue-ink);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-sm);
-            overflow: hidden;
-        }
-
-        .panel-header {
-            background: var(--yellow-band);
-            border-bottom: 1.5px solid var(--blue-ink);
-            padding: 12px 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .panel-header h2 {
-            font-size: 1rem;
-            font-weight: 800;
-            color: var(--blue-ink);
-        }
-
-        .panel-body { padding: 18px; }
-        .field-hint { font-size: 0.75rem; color: var(--blue-muted); font-weight: 600; }
-
-        .two-col-section { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
-        .response-list, .history-list { display: flex; flex-direction: column; gap: 10px; }
-
-        .response-item {
-            background: var(--yellow-input);
-            border: 1.5px solid var(--blue-border);
-            border-left: 4px solid var(--blue-ink);
-            border-radius: var(--radius-sm);
-            padding: 11px 13px;
-        }
-
-        .response-meta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 5px;
-            font-size: 0.78rem;
-            color: var(--blue-muted);
-        }
-
-        .response-author { font-weight: 800; color: var(--blue-ink); }
-        .response-text { font-size: 0.88rem; color: var(--blue-ink); white-space: pre-wrap; }
-
-        .response-form {
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1.5px dashed var(--blue-border);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .response-form textarea {
-            width: 100%;
-            background: var(--yellow-input);
-            color: var(--blue-ink);
-            border: 1.5px solid var(--blue-border-strong);
-            border-radius: 6px;
-            padding: 9px 11px;
-            font-family: inherit;
-            font-size: 0.88rem;
-            resize: vertical;
-        }
-
-        .history-item {
-            background: var(--yellow-input);
-            border: 1px solid var(--blue-border);
-            border-radius: var(--radius-sm);
-            padding: 8px 11px;
-            font-size: 0.81rem;
-            color: var(--blue-ink);
-        }
-
-        .history-time { font-size: 0.73rem; font-weight: 700; color: var(--blue-muted); margin-bottom: 2px; }
-
-        .empty-state {
-            background: var(--yellow-input);
-            border: 1.5px dashed var(--blue-border);
-            border-radius: var(--radius-sm);
-            padding: 15px;
-            text-align: center;
-            color: var(--blue-muted);
-            font-size: 0.85rem;
             font-weight: 600;
         }
-
-        /* Recherche / Liste des alertes accessibles */
-        .filter-row {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            flex-wrap: wrap;
-        }
-
-        .filter-input, .filter-select {
-            background: var(--yellow-input);
-            color: var(--blue-ink);
-            border: 1.5px solid var(--blue-strong);
-            border-radius: 6px;
-            padding: 7px 10px;
-            font-family: inherit;
-            font-size: 0.83rem;
-            font-weight: 600;
-        }
-
-        .filter-input { width: 240px; }
-        .filter-select { min-width: 155px; }
-        .table-wrap { width: 100%; overflow-x: auto; }
-
-        .list-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-        .list-table thead th {
-            background: var(--yellow-band);
-            color: var(--blue-ink);
-            font-weight: 800;
-            text-align: left;
-            padding: 11px 12px;
-            border-bottom: 2px solid var(--blue-ink);
-            white-space: nowrap;
-        }
-        .list-table tbody td {
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--blue-border);
-            color: var(--blue-ink);
-            vertical-align: middle;
-        }
-        .list-table tbody tr { background: var(--yellow-input); transition: background 0.15s ease; cursor: pointer; }
-        .list-table tbody tr:nth-child(even) { background: var(--yellow-surface-elevated); }
-        .list-table tbody tr:hover { background: var(--yellow-hover); }
-        .list-table tbody tr.selected-row { background: var(--yellow-band); font-weight: 700; }
-        .ref-code { font-weight: 800; color: var(--blue-strong); white-space: nowrap; }
-
-        .risk-pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 2px 9px;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 800;
-            border: 1.5px solid var(--blue-strong);
-            background: var(--yellow-chip);
-            color: var(--blue-ink);
-        }
-        .risk-pill.risk-critique { background: var(--blue-ink); color: var(--yellow-sidebar); }
 
         .toast {
             position: fixed;
             bottom: 22px;
             right: 22px;
-            max-width: 440px;
+            max-width: 460px;
             background: var(--blue-ink);
             color: var(--yellow-sidebar);
             border: 2px solid var(--yellow-sidebar);
@@ -770,16 +744,20 @@
             transition: opacity 0.22s ease, transform 0.22s ease;
             z-index: 1000;
         }
+
         .toast.visible { opacity: 1; transform: translateY(0); }
 
         .mobile-menu-btn { display: none; }
 
-        @media (max-width: 1120px) {
+        @media (max-width: 1280px) {
+            .dual-spaces { grid-template-columns: 1fr; }
+            .modif-filters-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 1024px) {
             .kpi-strip { grid-template-columns: repeat(2, 1fr); }
-            .two-col-section { grid-template-columns: 1fr; }
             .sheet-title-bar { grid-template-columns: 1fr; text-align: center; }
-            .sheet-title-left, .sheet-title-right { grid-column: 1; justify-content: center; }
-            .sheet-title-bar h1 { grid-column: 1; }
+            .sheet-title-left, .sheet-title-right, .sheet-title-bar h2 { grid-column: 1; justify-content: center; }
         }
 
         @media (max-width: 860px) {
@@ -787,21 +765,18 @@
             .sidebar.open { transform: translateX(0); }
             .main-content { margin-left: 0; width: 100%; padding: 14px; }
             .mobile-menu-btn { display: inline-flex; }
-            .sheet-table th { width: 145px; font-size: 0.82rem; padding: 10px; }
+            .modif-filters-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .sheet-table th { width: 170px; font-size: 0.82rem; padding: 10px; }
         }
 
         @media (max-width: 640px) {
-            .kpi-strip { grid-template-columns: 1fr; }
-            .filter-input { width: 100%; }
-            .sheet-table, .sheet-table tbody, .sheet-table tr, .sheet-table th, .sheet-table td {
-                display: block;
-                width: 100%;
-            }
+            .kpi-strip, .modif-filters-grid { grid-template-columns: 1fr; }
+            .sheet-table, .sheet-table tbody, .sheet-table tr, .sheet-table th, .sheet-table td { display: block; width: 100%; }
             .sheet-table th { border-right: none; border-bottom: 1px solid var(--blue-border); }
         }
 
         @media print {
-            .sidebar, .demo-bar, .sheet-toolbar { display: none !important; }
+            .sidebar, .dual-spaces, .sheet-toolbar, .page-header-actions { display: none !important; }
             .main-content { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
         }
     </style>
@@ -855,60 +830,125 @@
 
     <!-- CONTENU PRINCIPAL À DROITE -->
     <main class="main-content">
-        <!-- Barre de test des profils (avant branchement Firebase) -->
-        <div class="demo-bar" role="region" aria-label="Simulation de profil pour test">
-            <div class="demo-bar-left">
-                <button type="button" id="btn-mobile-menu" class="btn btn-sm mobile-menu-btn">☰ Feuilles</button>
-                <span class="demo-tag">Test Feuille 1</span>
-                <span>Simulation locale (avant Firebase) — testez les profils et la visibilité :</span>
-            </div>
-            <div class="demo-controls">
-                <label for="role-switcher">Compte :</label>
-                <select id="role-switcher" class="demo-select" aria-label="Choisir un compte de test">
-                    <option value="RABAT-001">RABAT-001 — Compte contrôleur (Région RABAT)</option>
-                    <option value="RABAT-002">RABAT-002 — Compte contrôleur (Région RABAT)</option>
-                    <option value="CASA-001">CASA-001 — Compte contrôleur (Région CASA)</option>
-                    <option value="MARRAKECH-001">MARRAKECH-001 — Compte contrôleur (Région MARRAKECH)</option>
-                    <option value="chef service-001">chef service-001 — Chef de service 1 (SIÈGE)</option>
-                    <option value="directeur-001">directeur-001 — Directeur (SIÈGE)</option>
-                    <option value="admin-siege">admin-siege — Administrateur (SIÈGE)</option>
-                </select>
-                <button type="button" id="btn-reset-demo" class="btn btn-sm" title="Réinitialiser les alertes d'exemple">Réinitialiser démo</button>
-            </div>
-        </div>
 
-        <!-- Indicateurs rapides -->
-        <section class="kpi-strip" aria-label="Indicateurs des alertes accessibles">
-            <div class="kpi-card highlight">
-                <span class="kpi-label">Nouvelles alertes (Ouvertes)</span>
+        <!-- 1. EN HAUT : NOM DE LA FEUILLE -->
+        <header class="page-header">
+            <div class="page-header-left">
+                <button type="button" id="btn-mobile-menu" class="btn btn-sm mobile-menu-btn">☰ Feuilles</button>
+                <div>
+                    <h1>Feuille 1 : Fiche des alertes</h1>
+                    <p>Gestion des alertes V1 — BARID AL-MAGHRIB | DIVISION CONTRÔLE PERMANENT</p>
+                </div>
+            </div>
+            <div class="page-header-actions">
+                <button type="button" id="btn-refresh-page" class="btn btn-sm">Actualiser</button>
+            </div>
+        </header>
+
+        <!-- 2. EN DESSOUS : LES 4 ONGLETS KPI -->
+        <section class="kpi-strip" aria-label="Indicateurs et filtres rapides des alertes">
+            <button type="button" class="kpi-card active-tab" id="tab-nouvelles" data-tab="NOUVELLES">
+                <span class="kpi-label">Nouvelles alertes</span>
                 <span class="kpi-value" id="kpi-ouvertes">0</span>
-                <span class="kpi-sub">Remontées à la hiérarchie</span>
-            </div>
-            <div class="kpi-card">
-                <span class="kpi-label">En cours de traitement</span>
+                <span class="kpi-sub">Alertes ouvertes en attente de suivi</span>
+            </button>
+            <button type="button" class="kpi-card" id="tab-encours" data-tab="EN_COURS">
+                <span class="kpi-label">En cours</span>
                 <span class="kpi-value" id="kpi-encours">0</span>
-                <span class="kpi-sub">Prises en charge par le Siège</span>
-            </div>
-            <div class="kpi-card">
-                <span class="kpi-label">Mes brouillons</span>
-                <span class="kpi-value" id="kpi-brouillons">0</span>
-                <span class="kpi-sub">Visibles uniquement par vous</span>
-            </div>
-            <div class="kpi-card">
-                <span class="kpi-label">Total visible</span>
+                <span class="kpi-sub">Alertes avec ligne de suivi (FCI)</span>
+            </button>
+            <button type="button" class="kpi-card" id="tab-modifiees" data-tab="MODIFIEES">
+                <span class="kpi-label">Modifiées</span>
+                <span class="kpi-value" id="kpi-modifiees">0</span>
+                <span class="kpi-sub">Alertes mises à jour (✏️)</span>
+            </button>
+            <button type="button" class="kpi-card" id="tab-total" data-tab="TOUTES">
+                <span class="kpi-label">Total alertes</span>
                 <span class="kpi-value" id="kpi-total">0</span>
-                <span class="kpi-sub" id="scope-indicator">Mes alertes + région RABAT</span>
+                <span class="kpi-sub">Ensemble des alertes accessibles</span>
+            </button>
+        </section>
+
+        <!-- 3. EN DESSOUS : DEUX ESPACES CÔTE À CÔTE (GAUCHE : SAISIE | DROITE : MODIFICATION) -->
+        <section class="dual-spaces" aria-label="Espace de saisie et Espace de modification">
+            <!-- ESPACE DE SAISIE (À GAUCHE) -->
+            <div class="space-card">
+                <div class="space-header">
+                    <h2>Espace de saisie</h2>
+                    <span class="space-badge" id="saisie-mode-badge">Nouvelle saisie</span>
+                </div>
+                <div class="space-body">
+                    <div class="saisie-summary" id="saisie-summary-text">
+                        Saisissez les informations dans la <strong>Fiche des alertes</strong> ci-dessous puis cliquez sur <strong>Archiver</strong> (ou <strong>Enregistrer</strong>) pour enregistrer dans la BDD des alertes.
+                    </div>
+                    <div class="space-actions">
+                        <button type="button" id="btn-archiver" class="btn">Archiver</button>
+                        <button type="button" id="btn-vider-saisie" class="btn">Vider</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ESPACE DE MODIFICATION (À DROITE — PRINCIPE FCI) -->
+            <div class="space-card">
+                <div class="space-header">
+                    <h2>Espace de modification</h2>
+                    <span class="space-badge" id="modif-count-badge">0 alerte(s) en BDD</span>
+                </div>
+                <div class="space-body">
+                    <div class="modif-filters-grid">
+                        <div class="modif-field">
+                            <label for="modif-date">Date alerte</label>
+                            <select id="modif-date">
+                                <option value="">-- Toutes --</option>
+                            </select>
+                        </div>
+                        <div class="modif-field">
+                            <label for="modif-objet">Objet</label>
+                            <select id="modif-objet">
+                                <option value="">-- Tous --</option>
+                            </select>
+                        </div>
+                        <div class="modif-field">
+                            <label for="modif-region">Région</label>
+                            <select id="modif-region">
+                                <option value="">-- Toutes --</option>
+                            </select>
+                        </div>
+                        <div class="modif-field">
+                            <label for="modif-centre">Centre</label>
+                            <select id="modif-centre">
+                                <option value="">-- Tous --</option>
+                            </select>
+                        </div>
+                        <div class="modif-field">
+                            <label for="modif-controleur">Contrôleur</label>
+                            <select id="modif-controleur">
+                                <option value="">-- Tous --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="modif-footer-row">
+                        <div class="space-actions">
+                            <button type="button" id="btn-charger-bdd" class="btn btn-sm">Charger</button>
+                            <button type="button" id="btn-suivi" class="btn btn-sm" title="Conserve la ligne initiale intacte et crée une nouvelle ligne de suivi dans la BDD (principe FCI)">Suivi</button>
+                            <button type="button" id="btn-modifier" class="btn btn-sm" title="Met à jour la fiche existante dans la BDD avec marquage stylo ✏️ (principe FCI)">Modifier</button>
+                            <button type="button" id="btn-supprimer-modif" class="btn btn-sm" title="Supprime la fiche sélectionnée de la BDD (principe FCI)">Supprimer</button>
+                        </div>
+                        <span class="modif-status-text" id="modif-status-text">Sélectionnez vos critères puis cliquez sur Charger.</span>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- FEUILLE PRINCIPALE : FICHE DES ALERTES (FORMAT EXACT DE LA PIÈCE JOINTE) -->
+        <!-- 4. FICHE DES ALERTES (FORMAT TABLEAU EXCEL + AVIS DU RESPONSABLE EN DESSOUS DE RECOMMANDATION) -->
         <section class="sheet-card" aria-labelledby="sheet-main-title">
             <div class="sheet-title-bar">
                 <div class="sheet-title-left">
                     <span class="ref-chip" id="ga-reference-display">Nouvelle fiche</span>
-                    <span id="form-status-badge" class="status-badge status-brouillon">Brouillon</span>
+                    <span id="form-status-badge" class="status-badge status-ouverte">Nouvelle alerte</span>
                 </div>
-                <h1 id="sheet-main-title">Fiche des alertes</h1>
+                <h2 id="sheet-main-title">Fiche des alertes</h2>
                 <div class="sheet-title-right">
                     <span id="record-counter" class="record-counter">Nouvelle saisie</span>
                 </div>
@@ -916,9 +956,7 @@
 
             <!-- Rangée des boutons bleus sous « Fiche des alertes » -->
             <div class="sheet-toolbar" role="toolbar" aria-label="Actions de la fiche des alertes">
-                <button type="button" id="btn-save-draft" class="btn btn-sheet">Enregistrer</button>
-                <button type="button" id="btn-submit-alert" class="btn btn-sheet">Soumettre</button>
-                <button type="button" id="btn-find-alert" class="btn btn-sheet">Trouver</button>
+                <button type="button" id="btn-enregistrer" class="btn btn-sheet">Enregistrer</button>
                 <button type="button" id="btn-next-alert" class="btn btn-sheet">Suivant</button>
                 <button type="button" id="btn-prev-alert" class="btn btn-sheet">Précédent</button>
                 <button type="button" id="btn-clear-form" class="btn btn-sheet">Vider</button>
@@ -949,7 +987,7 @@
                                 <select id="ga-region-concernee" required>
                                     <option value="">— Sélectionner une région —</option>
                                 </select>
-                                <span class="cell-sublabel">Tableau Régions identique à FCI (détermine la région concernée par l'alerte)</span>
+                                <span class="cell-sublabel">Liste des régions identique à FCI (détermine la région concernée par l'alerte)</span>
                                 <span class="field-error">Veuillez sélectionner la région concernée.</span>
                             </td>
                         </tr>
@@ -960,23 +998,19 @@
                                 <select id="ga-centre" required>
                                     <option value="">— Sélectionner d'abord une région —</option>
                                 </select>
-                                <span class="cell-sublabel">Liste des centres filtrée automatiquement selon le tableau Régions / Centres de FCI</span>
+                                <span class="cell-sublabel">Liste des centres identique à FCI, filtrée selon la région choisie</span>
                                 <span class="field-error">Veuillez sélectionner le centre concerné.</span>
                             </td>
                         </tr>
 
                         <tr id="row-controleur">
-                            <th><label for="ga-createur">Nom contrôleur</label></th>
+                            <th><label for="ga-controleur">Nom contrôleur <span class="req">*</span></label></th>
                             <td>
-                                <div class="cell-inline-row">
-                                    <div class="grow">
-                                        <input type="text" id="ga-createur" readonly>
-                                    </div>
-                                    <div class="fixed-sm">
-                                        <input type="text" id="ga-region-createur" readonly aria-label="Région d'appartenance du contrôleur">
-                                    </div>
-                                </div>
-                                <span class="cell-sublabel">Identifiant et région d'appartenance du créateur (automatique)</span>
+                                <select id="ga-controleur" required>
+                                    <option value="">— Sélectionner un contrôleur —</option>
+                                </select>
+                                <span class="cell-sublabel">Liste des contrôleurs identique à FCI (34 contrôleurs régionaux + 5 chefs de service)</span>
+                                <span class="field-error">Veuillez sélectionner le contrôleur.</span>
                             </td>
                         </tr>
 
@@ -1007,7 +1041,7 @@
                                             <option value="Élevé">Niveau : Élevé</option>
                                         </select>
                                     </div>
-                                    <span class="field-hint">Saisie libre du risque identifié (sans référentiel)</span>
+                                    <span class="cell-sublabel" style="margin-top:0;">Saisie libre du risque identifié (sans référentiel)</span>
                                 </div>
                                 <textarea id="ga-risque" rows="3" placeholder="Précisez le risque identifié et ses impacts potentiels..." required></textarea>
                                 <span class="field-error">Veuillez préciser le risque identifié.</span>
@@ -1021,88 +1055,20 @@
                                 <span class="field-error">Veuillez saisir une recommandation.</span>
                             </td>
                         </tr>
+
+                        <tr id="row-avis-responsable">
+                            <th class="align-top"><label for="ga-avis-responsable">Avis du responsable de l'entité contrôlée</label></th>
+                            <td>
+                                <textarea id="ga-avis-responsable" rows="3" placeholder="Avis, observations ou plan d'action du responsable de l'entité contrôlée (facultatif à la création)..."></textarea>
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </form>
 
             <div class="sheet-footer-bar">
-                <div id="visibility-banner"><strong>Visibilité après soumission :</strong> sélectionnez une région pour afficher les destinataires.</div>
-                <div id="edit-lock-hint" class="field-hint"></div>
-            </div>
-        </section>
-
-        <!-- Bloc Suivi hiérarchique & Journal de traçabilité -->
-        <section class="two-col-section" id="follow-up-section">
-            <div class="panel">
-                <div class="panel-header">
-                    <h2>Suivi &amp; Réponses hiérarchiques (Siège)</h2>
-                    <span class="field-hint" id="response-access-label">Accessible après soumission</span>
-                </div>
-                <div class="panel-body">
-                    <div id="responses-container" class="response-list">
-                        <div class="empty-state">Soumettez l'alerte pour activer le suivi hiérarchique du Siège.</div>
-                    </div>
-
-                    <div id="siege-response-form" class="response-form" style="display:none;">
-                        <label for="ga-response-text" style="font-size:0.83rem; font-weight:800; color:var(--blue-ink);">Nouvelle réponse / Orientation hiérarchique (Siège)</label>
-                        <textarea id="ga-response-text" rows="3" placeholder="Saisir l'analyse, la décision ou les instructions du Siège..."></textarea>
-                        <div>
-                            <button type="button" id="btn-take-charge" class="btn btn-sm">Enregistrer la réponse &amp; passer « En cours »</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <div class="panel-header">
-                    <h2>Journal de traçabilité de la fiche</h2>
-                    <span class="field-hint">Opérations horodatées</span>
-                </div>
-                <div class="panel-body">
-                    <div id="history-container" class="history-list">
-                        <div class="empty-state">Aucune opération enregistrée sur cette nouvelle fiche.</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Zone « Trouver » : Recherche et chargement rapide des alertes accessibles -->
-        <section class="panel" id="search-section" aria-labelledby="list-section-title">
-            <div class="panel-header">
-                <h2 id="list-section-title">Trouver une alerte — Fiches accessibles</h2>
-                <div class="filter-row">
-                    <input type="text" id="filter-search" class="filter-input" placeholder="Rechercher (réf., objet, centre, contrôleur)...">
-                    <select id="filter-status" class="filter-select" aria-label="Filtrer par statut">
-                        <option value="">Tous les statuts</option>
-                        <option value="BROUILLON">Brouillon</option>
-                        <option value="OUVERTE">Ouverte</option>
-                        <option value="EN_COURS">En cours de traitement</option>
-                    </select>
-                    <select id="filter-region" class="filter-select" aria-label="Filtrer par région">
-                        <option value="">Toutes les régions</option>
-                    </select>
-                </div>
-            </div>
-            <div class="panel-body" style="padding:0;">
-                <div class="table-wrap">
-                    <table class="list-table">
-                        <thead>
-                            <tr>
-                                <th>Référence</th>
-                                <th>Date</th>
-                                <th>Région</th>
-                                <th>Centre</th>
-                                <th>Objet de l'alerte</th>
-                                <th>Risque</th>
-                                <th>Nom contrôleur</th>
-                                <th>Statut</th>
-                            </tr>
-                        </thead>
-                        <tbody id="alerts-tbody">
-                            <tr><td colspan="8" style="text-align:center; padding:24px;">Chargement...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+                <div id="visibility-banner">Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).</div>
+                <div id="edit-lock-hint"></div>
             </div>
         </section>
     </main>
@@ -1114,7 +1080,8 @@
             'use strict';
 
             // =========================================================================
-            // 1. TABLEAU RÉGIONS & CENTRES — IDENTIQUE À FCI (FicheControle.html)
+            // 1. RÉFÉRENTIEL RÉGIONS, CENTRES & CONTRÔLEURS — TÉLÉCHARGÉ IDENTIQUE À FCI
+            //    (Sources : FCI-APP/FCI-audit/FicheControle.html & fci-auth.js)
             // =========================================================================
             const CENTRES_PAR_REGION = {
                 "CASA": [
@@ -1180,6 +1147,21 @@
                 ]
             };
 
+            // Liste complète des contrôleurs FCI (34 contrôleurs régionaux + 5 chefs de service)
+            const CONTROLEURS_PAR_REGION = {
+                "CASA":      ["CASA-001", "CASA-002", "CASA-003", "CASA-004", "CASA-005"],
+                "RABAT":     ["RABAT-001", "RABAT-002", "RABAT-003", "RABAT-004", "RABAT-005"],
+                "SETTAT":    ["SETTAT-001", "SETTAT-002", "SETTAT-003"],
+                "MARRAKECH": ["MARRAKECH-001", "MARRAKECH-002", "MARRAKECH-003"],
+                "AGADIR":    ["AGADIR-001", "AGADIR-002", "AGADIR-003"],
+                "TANGER":    ["TANGER-001", "TANGER-002", "TANGER-003"],
+                "FES":       ["FES-001", "FES-002", "FES-003"],
+                "MEKNES":    ["MEKNES-001", "MEKNES-002", "MEKNES-003"],
+                "LAAYOUNE":  ["LAYOUNE-001", "LAYOUNE-002", "LAYOUNE-003"],
+                "OUEJDA":    ["OUJDA-001", "OUJDA-002", "OUJDA-003"],
+                "SIEGE":     ["chef service-001", "chef service-002", "chef service-003", "chef service-004", "chef service-005"]
+            };
+
             const REGION_LABELS = {
                 CASA: 'CASA (Casablanca)', RABAT: 'RABAT', SETTAT: 'SETTAT',
                 MARRAKECH: 'MARRAKECH', AGADIR: 'AGADIR', TANGER: 'TANGER',
@@ -1187,24 +1169,25 @@
                 LAAYOUNE: 'LAAYOUNE (Laâyoune)', OUEJDA: 'OUEJDA (Oujda)', SIEGE: 'SIEGE (Siège)'
             };
 
-            // Comptes de simulation GA (nomenclature alignée sur FCI, base GA indépendante)
-            const DEMO_USERS = {
-                'RABAT-001':        { username: 'RABAT-001',        accountLabel: 'Compte contrôleur', role: 'CONTROLEUR',   region: 'RABAT' },
-                'RABAT-002':        { username: 'RABAT-002',        accountLabel: 'Compte contrôleur', role: 'CONTROLEUR',   region: 'RABAT' },
-                'CASA-001':         { username: 'CASA-001',         accountLabel: 'Compte contrôleur', role: 'CONTROLEUR',   region: 'CASA' },
-                'MARRAKECH-001':    { username: 'MARRAKECH-001',    accountLabel: 'Compte contrôleur', role: 'CONTROLEUR',   region: 'MARRAKECH' },
-                'chef service-001': { username: 'chef service-001', accountLabel: 'Compte Siège · Chef de service', role: 'CHEF_SERVICE', region: 'SIEGE' },
-                'directeur-001':    { username: 'directeur-001',    accountLabel: 'Compte Siège · Directeur',       role: 'DIRECTEUR',    region: 'SIEGE' },
-                'admin-siege':      { username: 'admin-siege',      accountLabel: 'Compte Administrateur',          role: 'ADMIN',        region: 'SIEGE' }
+            // Compte connecté par défaut (en attendant la page Login & Firebase Auth)
+            const currentUser = {
+                username: 'RABAT-001',
+                accountLabel: 'Compte contrôleur',
+                role: 'CONTROLEUR',
+                region: 'RABAT'
             };
 
             const SIEGE_ROLES = new Set(['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE']);
-            const STORAGE_KEY = 'ga_v1_alertes_demo_store_v2';
+            const STORAGE_KEY = 'ga_v1_bdd_alertes_store';
 
-            let currentUser = DEMO_USERS['RABAT-001'];
             let alerts = [];
             let selectedAlertId = null;
+            let loadedSnapshot = null;
+            let activeTabFilter = 'TOUTES';
 
+            // =========================================================================
+            // 2. UTILITAIRES & RÈGLE DE VISIBILITÉ GA
+            // =========================================================================
             function normaliserRegion(val) {
                 let reg = String(val || '').toUpperCase().trim();
                 if (reg === 'OUJDA' || reg === 'OUJEDA') reg = 'OUEJDA';
@@ -1218,6 +1201,14 @@
             }
 
             function isAdmin(user) { return Boolean(user && user.role === 'ADMIN'); }
+
+            function getControllerRegion(username) {
+                const target = String(username || '').trim().toLowerCase();
+                for (const [reg, list] of Object.entries(CONTROLEURS_PAR_REGION)) {
+                    if (list.some(u => u.toLowerCase() === target)) return reg;
+                }
+                return normaliserRegion(currentUser.region);
+            }
 
             function escapeHtml(str) {
                 return String(str ?? '')
@@ -1236,107 +1227,41 @@
                 return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
             }
 
-            function formatDateTimeFR(isoString) {
-                if (!isoString) return '—';
-                const d = new Date(isoString);
-                return Number.isNaN(d.getTime()) ? isoString : d.toLocaleString('fr-FR', {
-                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                });
-            }
-
             function canAccessAlert(alerte, user) {
                 if (!alerte || !user) return false;
-                if (alerte.statut === 'BROUILLON') return alerte.creePar === user.username;
                 if (isSiegeUser(user)) return true;
                 if (alerte.espaceSaisie === 'SIEGE') return false;
                 const userReg = normaliserRegion(user.region);
                 const targetReg = normaliserRegion(alerte.regionConcernee);
-                return alerte.creePar === user.username || (Boolean(targetReg) && targetReg === userReg);
-            }
-
-            function canEditAlertFields(alerte, user) {
-                if (!user) return false;
-                if (!alerte) return true;
-                if (alerte.statut === 'BROUILLON') return alerte.creePar === user.username;
-                return isAdmin(user);
-            }
-
-            function canDeleteAlert(alerte, user) {
-                if (!alerte || !user) return false;
-                if (alerte.statut === 'BROUILLON' && alerte.creePar === user.username) return true;
-                return isAdmin(user);
-            }
-
-            function getStatusLabel(statut) {
-                if (statut === 'BROUILLON') return 'Brouillon';
-                if (statut === 'OUVERTE') return 'Ouverte';
-                if (statut === 'EN_COURS') return 'En cours de traitement';
-                return statut || '—';
-            }
-
-            function getStatusClass(statut) {
-                if (statut === 'BROUILLON') return 'status-brouillon';
-                if (statut === 'OUVERTE') return 'status-ouverte';
-                if (statut === 'EN_COURS') return 'status-en_cours';
-                return '';
+                return alerte.creePar === user.username ||
+                       alerte.controleur === user.username ||
+                       (Boolean(targetReg) && targetReg === userReg);
             }
 
             function createSeedAlerts() {
-                const now = new Date();
-                const d1 = new Date(now.getTime() - 1000 * 60 * 60 * 5).toISOString();
-                const d2 = new Date(now.getTime() - 1000 * 60 * 60 * 2).toISOString();
-                const d3 = new Date(now.getTime() - 1000 * 60 * 40).toISOString();
+                const now = new Date().toISOString();
                 return [
                     {
                         id: 'al-seed-1',
                         reference: 'GA-2026-0001',
                         dateAlerte: todayISO(),
                         creePar: 'RABAT-001',
-                        creeParRole: 'CONTROLEUR',
+                        controleur: 'RABAT-001',
                         regionCreateur: 'RABAT',
                         regionConcernee: 'CASA',
                         centreConcerne: 'CASA COMPLEXE MOHAMMED 5 CD',
                         espaceSaisie: 'REGIONAL',
-                        objet: 'Écart critique d\'encaisse constaté lors d\'un contrôle inopiné inter-régional',
-                        risqueIdentifie: 'Risque élevé de détournement de fonds et rupture de la piste d\'audit de caisse.',
-                        niveauRisque: 'Critique',
+                        objet: 'Écart critique d\'encaisse constaté lors d\'un contrôle inopiné',
                         description: 'Lors d\'une intervention de contrôle permanent effectuée au centre CASA COMPLEXE MOHAMMED 5 CD, un écart significatif non justifié a été relevé entre le solde comptable journalier et l\'encaisse physique inventoriée.',
-                        recommandation: 'Geler immédiatement les opérations de la caisse concernée, diligenter un inventaire contradictoire sous 24h et informer la Direction Régionale CASA ainsi que le Siège.',
+                        niveauRisque: 'Critique',
+                        risqueIdentifie: 'Risque élevé de détournement de fonds et rupture de la piste d\'audit de caisse.',
+                        recommandation: 'Geler immédiatement les opérations de la caisse concernée et diligenter un inventaire contradictoire sous 24h.',
+                        avisResponsable: '',
                         statut: 'OUVERTE',
-                        reponses: [],
-                        historique: [
-                            { date: d1, auteur: 'RABAT-001', role: 'CONTROLEUR', action: 'Enregistrement de la fiche (Brouillon)' },
-                            { date: d2, auteur: 'RABAT-001', role: 'CONTROLEUR', action: 'Soumission de l\'alerte (Statut : Ouverte → visible par RABAT-001, Région CASA et Siège)' }
-                        ]
-                    },
-                    {
-                        id: 'al-seed-2',
-                        reference: 'GA-2026-0002',
-                        dateAlerte: todayISO(),
-                        creePar: 'MARRAKECH-001',
-                        creeParRole: 'CONTROLEUR',
-                        regionCreateur: 'MARRAKECH',
-                        regionConcernee: 'MARRAKECH',
-                        centreConcerne: 'MARRAKECH CTD',
-                        espaceSaisie: 'REGIONAL',
-                        objet: 'Défaillance répétée de sécurisation des plis recommandés de valeur',
-                        risqueIdentifie: 'Risque de perte ou spoliation d\'envois sensibles et atteinte à l\'image institutionnelle.',
-                        niveauRisque: 'Très élevé',
-                        description: 'Constat de stockage temporaire d\'envois sensibles hors local sécurisé sans double signature lors du changement d\'équipe.',
-                        recommandation: 'Rétablir immédiatement le contrôle à double clé et exiger une consignation systématique sur le registre dédié.',
-                        statut: 'EN_COURS',
-                        reponses: [
-                            {
-                                date: d3,
-                                auteur: 'chef service-001',
-                                role: 'CHEF_SERVICE',
-                                commentaire: 'Alerte prise en charge par le Siège. Mission de vérification complémentaire programmée avec le Service Opération Régional Marrakech.'
-                            }
-                        ],
-                        historique: [
-                            { date: d1, auteur: 'MARRAKECH-001', role: 'CONTROLEUR', action: 'Création et soumission de l\'alerte (Statut : Ouverte)' },
-                            { date: d3, auteur: 'chef service-001', role: 'CHEF_SERVICE', action: 'Prise en charge et réponse hiérarchique (Statut : En cours de traitement)' }
-                        ]
+                        estModifiee: false,
+                        estSuivi: false,
+                        dateCreation: now,
+                        dateMaj: now
                     }
                 ];
             }
@@ -1362,41 +1287,74 @@
                 const prefix = `GA-${year}-`;
                 let maxNum = 0;
                 alerts.forEach(a => {
-                    if (a.reference && a.reference.startsWith(prefix)) {
-                        const num = parseInt(a.reference.slice(prefix.length), 10);
+                    const baseRef = String(a.reference || '').split('-S')[0];
+                    if (baseRef.startsWith(prefix)) {
+                        const num = parseInt(baseRef.slice(prefix.length), 10);
                         if (!Number.isNaN(num) && num > maxNum) maxNum = num;
                     }
                 });
                 return `${prefix}${String(maxNum + 1).padStart(4, '0')}`;
             }
 
+            function generateSuiviReference(parentRef) {
+                const root = String(parentRef || generateNextReference()).split('-S')[0];
+                let maxSuivi = 0;
+                alerts.forEach(a => {
+                    const m = String(a.reference || '').match(new RegExp(`^${root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-S(\\d+)$`));
+                    if (m) {
+                        const n = parseInt(m[1], 10);
+                        if (!Number.isNaN(n) && n > maxSuivi) maxSuivi = n;
+                    }
+                });
+                return `${root}-S${maxSuivi + 1}`;
+            }
+
+            // =========================================================================
+            // 3. RÉFÉRENCES DOM
+            // =========================================================================
             const el = {
                 sidebar: document.getElementById('app-sidebar'),
                 btnMobileMenu: document.getElementById('btn-mobile-menu'),
-                roleSwitcher: document.getElementById('role-switcher'),
-                btnResetDemo: document.getElementById('btn-reset-demo'),
+                btnRefreshPage: document.getElementById('btn-refresh-page'),
                 sidebarAccountType: document.getElementById('sidebar-account-type'),
                 sidebarUserName: document.getElementById('sidebar-user-name'),
                 sidebarUserRegion: document.getElementById('sidebar-user-region'),
-                scopeIndicator: document.getElementById('scope-indicator'),
                 navFiches: document.getElementById('nav-fiches'),
                 navBdd: document.getElementById('nav-bdd'),
                 navAccesItem: document.getElementById('nav-acces-item'),
                 navAcces: document.getElementById('nav-acces'),
                 btnLogout: document.getElementById('btn-logout'),
 
+                tabNouvelles: document.getElementById('tab-nouvelles'),
+                tabEnCours: document.getElementById('tab-encours'),
+                tabModifiees: document.getElementById('tab-modifiees'),
+                tabTotal: document.getElementById('tab-total'),
                 kpiOuvertes: document.getElementById('kpi-ouvertes'),
                 kpiEnCours: document.getElementById('kpi-encours'),
-                kpiBrouillons: document.getElementById('kpi-brouillons'),
+                kpiModifiees: document.getElementById('kpi-modifiees'),
                 kpiTotal: document.getElementById('kpi-total'),
+
+                saisieModeBadge: document.getElementById('saisie-mode-badge'),
+                saisieSummaryText: document.getElementById('saisie-summary-text'),
+                btnArchiver: document.getElementById('btn-archiver'),
+                btnViderSaisie: document.getElementById('btn-vider-saisie'),
+
+                modifCountBadge: document.getElementById('modif-count-badge'),
+                modifDate: document.getElementById('modif-date'),
+                modifObjet: document.getElementById('modif-objet'),
+                modifRegion: document.getElementById('modif-region'),
+                modifCentre: document.getElementById('modif-centre'),
+                modifControleur: document.getElementById('modif-controleur'),
+                modifStatusText: document.getElementById('modif-status-text'),
+                btnChargerBdd: document.getElementById('btn-charger-bdd'),
+                btnSuivi: document.getElementById('btn-suivi'),
+                btnModifier: document.getElementById('btn-modifier'),
+                btnSupprimerModif: document.getElementById('btn-supprimer-modif'),
 
                 refDisplay: document.getElementById('ga-reference-display'),
                 formStatusBadge: document.getElementById('form-status-badge'),
                 recordCounter: document.getElementById('record-counter'),
-
-                btnSaveDraft: document.getElementById('btn-save-draft'),
-                btnSubmitAlert: document.getElementById('btn-submit-alert'),
-                btnFindAlert: document.getElementById('btn-find-alert'),
+                btnEnregistrer: document.getElementById('btn-enregistrer'),
                 btnNext: document.getElementById('btn-next-alert'),
                 btnPrev: document.getElementById('btn-prev-alert'),
                 btnClear: document.getElementById('btn-clear-form'),
@@ -1404,31 +1362,18 @@
 
                 reference: document.getElementById('ga-reference'),
                 date: document.getElementById('ga-date'),
-                createur: document.getElementById('ga-createur'),
-                regionCreateur: document.getElementById('ga-region-createur'),
                 regionConcernee: document.getElementById('ga-region-concernee'),
                 centre: document.getElementById('ga-centre'),
+                controleur: document.getElementById('ga-controleur'),
                 objet: document.getElementById('ga-objet'),
                 description: document.getElementById('ga-description'),
                 niveauRisque: document.getElementById('ga-niveau-risque'),
                 risque: document.getElementById('ga-risque'),
                 recommandation: document.getElementById('ga-recommandation'),
+                avisResponsable: document.getElementById('ga-avis-responsable'),
 
                 visibilityBanner: document.getElementById('visibility-banner'),
                 editLockHint: document.getElementById('edit-lock-hint'),
-
-                responsesContainer: document.getElementById('responses-container'),
-                responseAccessLabel: document.getElementById('response-access-label'),
-                siegeResponseForm: document.getElementById('siege-response-form'),
-                responseText: document.getElementById('ga-response-text'),
-                btnTakeCharge: document.getElementById('btn-take-charge'),
-                historyContainer: document.getElementById('history-container'),
-
-                searchSection: document.getElementById('search-section'),
-                filterSearch: document.getElementById('filter-search'),
-                filterStatus: document.getElementById('filter-status'),
-                filterRegion: document.getElementById('filter-region'),
-                alertsTbody: document.getElementById('alerts-tbody'),
                 toast: document.getElementById('toast')
             };
 
@@ -1437,23 +1382,21 @@
                 el.toast.textContent = msg;
                 el.toast.classList.add('visible');
                 clearTimeout(toastTimer);
-                toastTimer = setTimeout(() => el.toast.classList.remove('visible'), 3600);
+                toastTimer = setTimeout(() => el.toast.classList.remove('visible'), 4000);
             }
 
-            function populateRegionSelects() {
-                const regions = Object.keys(CENTRES_PAR_REGION);
-                const formOpts = ['<option value="">— Sélectionner une région —</option>'];
-                const filterOpts = ['<option value="">Toutes les régions</option>'];
-                regions.forEach(reg => {
-                    const label = REGION_LABELS[reg] || reg;
-                    formOpts.push(`<option value="${escapeHtml(reg)}">${escapeHtml(label)}</option>`);
-                    filterOpts.push(`<option value="${escapeHtml(reg)}">${escapeHtml(label)}</option>`);
+            // =========================================================================
+            // 4. ALIMENTATION DES LISTES DÉROULANTES FCI (RÉGIONS, CENTRES, CONTRÔLEURS)
+            // =========================================================================
+            function populateFormRegions() {
+                const opts = ['<option value="">— Sélectionner une région —</option>'];
+                Object.keys(CENTRES_PAR_REGION).forEach(reg => {
+                    opts.push(`<option value="${escapeHtml(reg)}">${escapeHtml(REGION_LABELS[reg] || reg)}</option>`);
                 });
-                el.regionConcernee.innerHTML = formOpts.join('');
-                el.filterRegion.innerHTML = filterOpts.join('');
+                el.regionConcernee.innerHTML = opts.join('');
             }
 
-            function populateCentresForRegion(regionKey, selectedCentre = '') {
+            function populateFormCentres(regionKey, selectedCentre = '') {
                 const reg = normaliserRegion(regionKey);
                 const list = CENTRES_PAR_REGION[reg] || [];
                 if (!reg || list.length === 0) {
@@ -1468,50 +1411,124 @@
                 el.centre.innerHTML = opts.join('');
             }
 
-            function updateVisibilityBanner() {
-                const regX = normaliserRegion(el.regionConcernee.value);
-                const creatorName = el.createur.value || currentUser.username;
-                const creatorReg = normaliserRegion(el.regionCreateur.value.replace(/^Région\s+/i, '') || currentUser.region);
-                const current = getSelectedAlert();
-                const isSiegeEntry = current ? current.espaceSaisie === 'SIEGE' : isSiegeUser(currentUser);
-
-                if (isSiegeEntry) {
-                    el.visibilityBanner.innerHTML =
-                        `<strong>Visibilité (Alerte Siège) :</strong> confidentielle à l'<strong>Espace Siège</strong> (Admin + Directeur + 5 Chefs de service).`;
-                    return;
-                }
-                if (!regX) {
-                    el.visibilityBanner.innerHTML =
-                        `<strong>Visibilité après soumission :</strong> sélectionnez une région (Région X) pour prévisualiser les destinataires.`;
-                    return;
-                }
-                const interNote = (creatorReg && creatorReg !== regX)
-                    ? ` <em>(Inter-régions : les autres contrôleurs de ${escapeHtml(creatorReg)} ne la voient pas.)</em>`
-                    : '';
-                el.visibilityBanner.innerHTML =
-                    `<strong>Visibilité :</strong> <strong>${escapeHtml(creatorName)}</strong> + <strong>Région ${escapeHtml(regX)}</strong> + <strong>Siège</strong> (Admin + Directeur + 5 Chefs de service).${interNote}`;
-            }
-
-            function getVisibleAlerts() { return alerts.filter(a => canAccessAlert(a, currentUser)); }
-
-            function getFilteredVisibleAlerts() {
-                const visible = getVisibleAlerts();
-                const q = el.filterSearch.value.trim().toLowerCase();
-                const st = el.filterStatus.value;
-                const reg = normaliserRegion(el.filterRegion.value);
-                return visible.filter(a => {
-                    if (st && a.statut !== st) return false;
-                    if (reg && normaliserRegion(a.regionConcernee) !== reg) return false;
-                    if (q) {
-                        const hay = `${a.reference} ${a.objet} ${a.centreConcerne} ${a.regionConcernee} ${a.creePar} ${a.risqueIdentifie} ${a.description}`.toLowerCase();
-                        if (!hay.includes(q)) return false;
-                    }
-                    return true;
+            function populateFormControleurs(selectedUser = currentUser.username) {
+                const groups = ['<option value="">— Sélectionner un contrôleur —</option>'];
+                Object.entries(CONTROLEURS_PAR_REGION).forEach(([reg, list]) => {
+                    const label = REGION_LABELS[reg] || reg;
+                    const items = list.map(u => {
+                        const sel = u === selectedUser ? ' selected' : '';
+                        return `<option value="${escapeHtml(u)}"${sel}>${escapeHtml(u)}</option>`;
+                    }).join('');
+                    groups.push(`<optgroup label="${escapeHtml(label)}">${items}</optgroup>`);
                 });
+                el.controleur.innerHTML = groups.join('');
             }
 
-            function getSelectedAlert() {
-                return selectedAlertId ? (getVisibleAlerts().find(a => a.id === selectedAlertId) || null) : null;
+            // Listes déroulantes en cascade de l'Espace de modification (principe FCI)
+            function getVisibleAlerts() {
+                return alerts.filter(a => canAccessAlert(a, currentUser));
+            }
+
+            function getTabFilteredAlerts() {
+                const visible = getVisibleAlerts();
+                if (activeTabFilter === 'NOUVELLES') return visible.filter(a => a.statut === 'OUVERTE' && !a.estSuivi);
+                if (activeTabFilter === 'EN_COURS') return visible.filter(a => a.statut === 'EN_COURS' || a.estSuivi);
+                if (activeTabFilter === 'MODIFIEES') return visible.filter(a => Boolean(a.estModifiee));
+                return visible;
+            }
+
+            function populateModifDropdowns() {
+                const visible = getVisibleAlerts();
+                const selDate = el.modifDate.value;
+                const selObjet = el.modifObjet.value;
+                const selRegion = el.modifRegion.value;
+                const selCentre = el.modifCentre.value;
+                const selCtrl = el.modifControleur.value;
+
+                // 1. Dates issues de la BDD
+                const dates = [...new Set(visible.map(a => a.dateAlerte).filter(Boolean))].sort().reverse();
+                el.modifDate.innerHTML = ['<option value="">-- Toutes --</option>']
+                    .concat(dates.map(d => `<option value="${escapeHtml(d)}"${d === selDate ? ' selected' : ''}>${escapeHtml(formatDateFR(d))}</option>`))
+                    .join('');
+
+                // 2. Objets filtrés selon les autres critères
+                const objSource = visible.filter(a =>
+                    (!selDate || a.dateAlerte === selDate) &&
+                    (!selRegion || normaliserRegion(a.regionConcernee) === normaliserRegion(selRegion)) &&
+                    (!selCentre || a.centreConcerne === selCentre) &&
+                    (!selCtrl || a.controleur === selCtrl)
+                );
+                const objets = [...new Set(objSource.map(a => a.objet).filter(Boolean))];
+                el.modifObjet.innerHTML = ['<option value="">-- Tous --</option>']
+                    .concat(objets.map(o => `<option value="${escapeHtml(o)}"${o === selObjet ? ' selected' : ''}>${escapeHtml(o)}</option>`))
+                    .join('');
+
+                // 3. Régions (liste complète FCI)
+                el.modifRegion.innerHTML = ['<option value="">-- Toutes --</option>']
+                    .concat(Object.keys(CENTRES_PAR_REGION).map(r => `<option value="${escapeHtml(r)}"${r === selRegion ? ' selected' : ''}>${escapeHtml(r)}</option>`))
+                    .join('');
+
+                // 4. Centres (filtrés par la région FCI choisie, sinon tous les centres FCI)
+                const centresList = selRegion && CENTRES_PAR_REGION[normaliserRegion(selRegion)]
+                    ? CENTRES_PAR_REGION[normaliserRegion(selRegion)]
+                    : [...new Set(Object.values(CENTRES_PAR_REGION).flat())];
+                el.modifCentre.innerHTML = ['<option value="">-- Tous --</option>']
+                    .concat(centresList.map(c => `<option value="${escapeHtml(c)}"${c === selCentre ? ' selected' : ''}>${escapeHtml(c)}</option>`))
+                    .join('');
+
+                // 5. Contrôleurs (liste complète FCI)
+                const allCtrls = Object.values(CONTROLEURS_PAR_REGION).flat();
+                el.modifControleur.innerHTML = ['<option value="">-- Tous --</option>']
+                    .concat(allCtrls.map(u => `<option value="${escapeHtml(u)}"${u === selCtrl ? ' selected' : ''}>${escapeHtml(u)}</option>`))
+                    .join('');
+
+                const matches = getModifMatches();
+                el.modifCountBadge.textContent = `${visible.length} alerte(s) en BDD`;
+                el.modifStatusText.textContent = matches.length > 0
+                    ? `${matches.length} fiche(s) correspondante(s) — cliquez sur Charger.`
+                    : 'Aucune alerte ne correspond aux filtres sélectionnés.';
+            }
+
+            function getModifMatches() {
+                const d = el.modifDate.value;
+                const o = el.modifObjet.value;
+                const r = normaliserRegion(el.modifRegion.value);
+                const c = el.modifCentre.value;
+                const u = el.modifControleur.value;
+
+                return getVisibleAlerts().filter(a =>
+                    (!d || a.dateAlerte === d) &&
+                    (!o || a.objet === o) &&
+                    (!r || normaliserRegion(a.regionConcernee) === r) &&
+                    (!c || a.centreConcerne === c) &&
+                    (!u || a.controleur === u || a.creePar === u)
+                );
+            }
+
+            // =========================================================================
+            // 5. SNAPSHOT & LOGIQUE MÉTIER FCI (ARCHIVER / ENREGISTRER / MODIFIER / SUIVI / SUPPRIMER)
+            // =========================================================================
+            function collectFormValues() {
+                return {
+                    dateAlerte: el.date.value.trim(),
+                    regionConcernee: normaliserRegion(el.regionConcernee.value),
+                    centreConcerne: el.centre.value.trim(),
+                    controleur: el.controleur.value.trim(),
+                    objet: el.objet.value.trim(),
+                    description: el.description.value.trim(),
+                    niveauRisque: el.niveauRisque.value.trim(),
+                    risqueIdentifie: el.risque.value.trim(),
+                    recommandation: el.recommandation.value.trim(),
+                    avisResponsable: el.avisResponsable.value.trim()
+                };
+            }
+
+            function getSnapshotFromValues(v) {
+                return JSON.stringify([
+                    v.dateAlerte, v.regionConcernee, v.centreConcerne, v.controleur,
+                    v.objet, v.description, v.niveauRisque, v.risqueIdentifie,
+                    v.recommandation, v.avisResponsable
+                ]);
             }
 
             function clearValidationErrors() {
@@ -1525,6 +1542,7 @@
                     { row: 'row-date', val: el.date.value.trim() },
                     { row: 'row-region', val: el.regionConcernee.value.trim() },
                     { row: 'row-centre', val: el.centre.value.trim() },
+                    { row: 'row-controleur', val: el.controleur.value.trim() },
                     { row: 'row-objet', val: el.objet.value.trim() },
                     { row: 'row-alerte', val: el.description.value.trim() },
                     { row: 'row-risque', val: el.risque.value.trim() },
@@ -1535,50 +1553,58 @@
                 return ok;
             }
 
-            function setFormFieldsDisabled(disabled) {
-                el.date.readOnly = disabled;
-                el.regionConcernee.disabled = disabled;
-                el.centre.disabled = disabled;
-                el.objet.readOnly = disabled;
-                el.description.readOnly = disabled;
-                el.niveauRisque.disabled = disabled;
-                el.risque.readOnly = disabled;
-                el.recommandation.readOnly = disabled;
+            function updateVisibilityBanner() {
+                const regX = normaliserRegion(el.regionConcernee.value);
+                const ctrl = el.controleur.value || currentUser.username;
+                const ctrlReg = getControllerRegion(ctrl);
+                if (!regX) {
+                    el.visibilityBanner.textContent = 'Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).';
+                    return;
+                }
+                const inter = (ctrlReg && ctrlReg !== regX)
+                    ? ` (Inter-régions : les autres contrôleurs de ${ctrlReg} ne la voient pas.)`
+                    : '';
+                el.visibilityBanner.textContent = `Visibilité : ${ctrl} + Région ${regX} + Siège (Admin + Directeur + 5 Chefs de service).${inter}`;
+            }
+
+            function getSelectedAlert() {
+                return selectedAlertId ? (getVisibleAlerts().find(a => a.id === selectedAlertId) || null) : null;
             }
 
             function loadNewAlertForm() {
                 selectedAlertId = null;
+                loadedSnapshot = null;
                 clearValidationErrors();
+
+                el.saisieModeBadge.textContent = 'Nouvelle saisie';
+                el.saisieSummaryText.innerHTML = 'Saisissez les champs dans la <strong>Fiche des alertes</strong> ci-dessous puis cliquez sur <strong>Archiver</strong> ou <strong>Enregistrer</strong> pour sauvegarder dans la BDD.';
+
                 el.refDisplay.textContent = 'Nouvelle fiche';
-                el.formStatusBadge.textContent = 'Brouillon';
-                el.formStatusBadge.className = 'status-badge status-brouillon';
+                el.formStatusBadge.textContent = 'Nouvelle alerte';
+                el.formStatusBadge.className = 'status-badge status-ouverte';
 
                 el.reference.value = '';
                 el.date.value = todayISO();
-                el.createur.value = currentUser.username;
-                el.regionCreateur.value = isSiegeUser(currentUser) ? 'Espace Siège' : `Région ${currentUser.region}`;
-
-                const defaultReg = isSiegeUser(currentUser) ? '' : normaliserRegion(currentUser.region);
+                const defaultReg = normaliserRegion(currentUser.region);
                 el.regionConcernee.value = defaultReg;
-                populateCentresForRegion(defaultReg);
+                populateFormCentres(defaultReg);
+                populateFormControleurs(currentUser.username);
 
                 el.objet.value = '';
                 el.description.value = '';
                 el.niveauRisque.value = 'Très élevé';
                 el.risque.value = '';
                 el.recommandation.value = '';
+                el.avisResponsable.value = '';
 
-                setFormFieldsDisabled(false);
-                el.btnSaveDraft.disabled = false;
-                el.btnSaveDraft.textContent = 'Enregistrer';
-                el.btnSubmitAlert.disabled = false;
+                el.btnSuivi.disabled = true;
+                el.btnModifier.disabled = true;
+                el.btnSupprimerModif.disabled = true;
                 el.btnDelete.disabled = true;
-                el.editLockHint.textContent = '« Enregistrer » sauvegarde en brouillon · « Soumettre » remonte l\'alerte.';
+                el.editLockHint.textContent = 'Mode saisie : cliquez sur « Enregistrer » ou « Archiver ».';
 
                 updateVisibilityBanner();
-                renderFollowUpAndHistory(null);
                 updateNavigationButtons();
-                renderTable();
             }
 
             function loadAlertIntoForm(alerte) {
@@ -1586,324 +1612,277 @@
                 selectedAlertId = alerte.id;
                 clearValidationErrors();
 
+                el.saisieModeBadge.textContent = `Fiche ${alerte.reference}`;
+                el.saisieSummaryText.innerHTML = `Fiche <strong>${escapeHtml(alerte.reference)}</strong> chargée depuis la BDD. Modifiez un champ puis utilisez <strong>Modifier</strong> (mise à jour) ou <strong>Suivi</strong> (nouvelle ligne de suivi) dans l'Espace de modification.`;
+
                 el.refDisplay.textContent = alerte.reference;
-                el.formStatusBadge.textContent = getStatusLabel(alerte.statut);
-                el.formStatusBadge.className = `status-badge ${getStatusClass(alerte.statut)}`;
+                let badgeLabel = alerte.statut === 'EN_COURS' ? 'En cours' : 'Ouverte';
+                if (alerte.estSuivi) badgeLabel = '🔀 Suivi · En cours';
+                else if (alerte.estModifiee) badgeLabel = `✏️ Modifiée · ${badgeLabel}`;
+                el.formStatusBadge.textContent = badgeLabel;
+                el.formStatusBadge.className = `status-badge ${alerte.statut === 'EN_COURS' || alerte.estSuivi ? 'status-en_cours' : 'status-ouverte'}`;
 
                 el.reference.value = alerte.reference;
                 el.date.value = alerte.dateAlerte;
-                el.createur.value = alerte.creePar;
-                el.regionCreateur.value = alerte.regionCreateur === 'SIEGE' ? 'Espace Siège' : `Région ${alerte.regionCreateur}`;
                 el.regionConcernee.value = normaliserRegion(alerte.regionConcernee);
-                populateCentresForRegion(alerte.regionConcernee, alerte.centreConcerne);
+                populateFormCentres(alerte.regionConcernee, alerte.centreConcerne);
+                populateFormControleurs(alerte.controleur || alerte.creePar);
+
                 el.objet.value = alerte.objet;
                 el.description.value = alerte.description;
                 el.niveauRisque.value = alerte.niveauRisque || 'Très élevé';
                 el.risque.value = alerte.risqueIdentifie;
                 el.recommandation.value = alerte.recommandation;
+                el.avisResponsable.value = alerte.avisResponsable || '';
 
-                const editable = canEditAlertFields(alerte, currentUser);
-                setFormFieldsDisabled(!editable);
+                loadedSnapshot = getSnapshotFromValues(collectFormValues());
 
-                el.btnSaveDraft.disabled = !editable;
-                el.btnSaveDraft.textContent = alerte.statut === 'BROUILLON' ? 'Enregistrer' : 'Enregistrer modif.';
-                el.btnSubmitAlert.disabled = !(alerte.statut === 'BROUILLON' && editable);
-                el.btnDelete.disabled = !canDeleteAlert(alerte, currentUser);
-
-                if (alerte.statut === 'BROUILLON' && editable) {
-                    el.editLockHint.textContent = 'Brouillon modifiable. Cliquez sur « Soumettre » pour remonter l\'alerte.';
-                } else if (editable && isAdmin(currentUser)) {
-                    el.editLockHint.textContent = 'Mode Administrateur : modification et suppression encadrées et tracées.';
-                } else {
-                    el.editLockHint.textContent = isSiegeUser(currentUser)
-                        ? 'Fiche soumise en lecture seule. Ajoutez votre réponse hiérarchique ci-dessous.'
-                        : 'Fiche soumise : verrouillée en lecture seule (traçabilité garantie).';
-                }
+                el.btnSuivi.disabled = false;
+                el.btnModifier.disabled = false;
+                el.btnSupprimerModif.disabled = false;
+                el.btnDelete.disabled = false;
+                el.editLockHint.textContent = 'Principe FCI : modifiez la fiche puis cliquez sur « Modifier » ou « Suivi ».';
 
                 updateVisibilityBanner();
-                renderFollowUpAndHistory(alerte);
                 updateNavigationButtons();
-                renderTable();
             }
 
-            function renderFollowUpAndHistory(alerte) {
-                if (!alerte) {
-                    el.responseAccessLabel.textContent = 'Accessible après soumission';
-                    el.responsesContainer.innerHTML = '<div class="empty-state">Soumettez l\'alerte pour activer le suivi hiérarchique du Siège.</div>';
-                    el.siegeResponseForm.style.display = 'none';
-                    el.historyContainer.innerHTML = '<div class="empty-state">Aucune opération enregistrée sur cette nouvelle fiche.</div>';
+            // Enregistrer / Archiver une nouvelle alerte dans la BDD
+            function enregistrerNouvelleAlerte() {
+                if (selectedAlertId) {
+                    showToast('Cette fiche est déjà enregistrée en BDD. Utilisez « Modifier » ou « Suivi » dans l\'Espace de modification, ou cliquez sur « Vider » pour une nouvelle alerte.');
                     return;
                 }
-                if (alerte.statut === 'BROUILLON') {
-                    el.responseAccessLabel.textContent = 'En attente de soumission';
-                    el.responsesContainer.innerHTML = '<div class="empty-state">Cette alerte est encore en brouillon. Cliquez sur « Soumettre » pour la remonter au Siège.</div>';
-                    el.siegeResponseForm.style.display = 'none';
-                } else {
-                    const siegeCanRespond = isSiegeUser(currentUser);
-                    el.responseAccessLabel.textContent = siegeCanRespond ? 'Vous pouvez répondre et prendre en charge' : 'Lecture seule (réponses du Siège)';
-                    const reps = Array.isArray(alerte.reponses) ? alerte.reponses : [];
-                    el.responsesContainer.innerHTML = reps.length === 0
-                        ? '<div class="empty-state">Aucune réponse hiérarchique enregistrée pour le moment.</div>'
-                        : reps.map(r => `
-                            <div class="response-item">
-                                <div class="response-meta">
-                                    <span class="response-author">${escapeHtml(r.auteur)} (${escapeHtml(r.role)})</span>
-                                    <span>${escapeHtml(formatDateTimeFR(r.date))}</span>
-                                </div>
-                                <div class="response-text">${escapeHtml(r.commentaire)}</div>
-                            </div>`).join('');
-                    el.siegeResponseForm.style.display = siegeCanRespond ? 'flex' : 'none';
-                    el.responseText.value = '';
-                }
-                const hist = Array.isArray(alerte.historique) ? alerte.historique : [];
-                el.historyContainer.innerHTML = hist.length === 0
-                    ? '<div class="empty-state">Aucun événement dans l\'historique.</div>'
-                    : [...hist].reverse().map(h => `
-                        <div class="history-item">
-                            <div class="history-time">${escapeHtml(formatDateTimeFR(h.date))} · ${escapeHtml(h.auteur)} (${escapeHtml(h.role)})</div>
-                            <div>${escapeHtml(h.action)}</div>
-                        </div>`).join('');
-            }
-
-            function updateNavigationButtons() {
-                const visible = getVisibleAlerts();
-                if (!selectedAlertId || visible.length === 0) {
-                    el.recordCounter.textContent = visible.length > 0 ? `Nouvelle saisie (${visible.length} visibles)` : 'Nouvelle saisie';
-                    el.btnPrev.disabled = visible.length === 0;
-                    el.btnNext.disabled = visible.length === 0;
+                if (!validateForm()) {
+                    showToast('Veuillez remplir tous les champs obligatoires signalés.');
                     return;
                 }
-                const idx = visible.findIndex(a => a.id === selectedAlertId);
-                el.recordCounter.textContent = `Fiche ${idx + 1} / ${visible.length}`;
-                el.btnPrev.disabled = idx <= 0;
-                el.btnNext.disabled = idx === -1 || idx >= visible.length - 1;
-            }
-
-            function collectFormValues() {
-                return {
-                    dateAlerte: el.date.value.trim(),
-                    regionConcernee: normaliserRegion(el.regionConcernee.value),
-                    centreConcerne: el.centre.value.trim(),
-                    objet: el.objet.value.trim(),
-                    description: el.description.value.trim(),
-                    niveauRisque: el.niveauRisque.value.trim(),
-                    risqueIdentifie: el.risque.value.trim(),
-                    recommandation: el.recommandation.value.trim()
+                const v = collectFormValues();
+                const nowIso = new Date().toISOString();
+                const ref = generateNextReference();
+                const newAlert = {
+                    id: 'al-' + Date.now(),
+                    reference: ref,
+                    ...v,
+                    creePar: v.controleur || currentUser.username,
+                    regionCreateur: getControllerRegion(v.controleur || currentUser.username),
+                    espaceSaisie: getControllerRegion(v.controleur) === 'SIEGE' ? 'SIEGE' : 'REGIONAL',
+                    statut: 'OUVERTE',
+                    estModifiee: false,
+                    estSuivi: false,
+                    dateCreation: nowIso,
+                    dateMaj: nowIso
                 };
-            }
-
-            function saveAlert(targetStatus) {
-                if (!validateForm()) { showToast('Veuillez remplir tous les champs obligatoires.'); return; }
-                const values = collectFormValues();
-                const nowIso = new Date().toISOString();
-                let current = getSelectedAlert();
-
-                if (!current) {
-                    const ref = generateNextReference();
-                    const newAlert = {
-                        id: 'al-' + Date.now(),
-                        reference: ref,
-                        ...values,
-                        creePar: currentUser.username,
-                        creeParRole: currentUser.role,
-                        regionCreateur: normaliserRegion(currentUser.region),
-                        espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
-                        statut: targetStatus,
-                        reponses: [],
-                        historique: [{
-                            date: nowIso,
-                            auteur: currentUser.username,
-                            role: currentUser.role,
-                            action: targetStatus === 'OUVERTE'
-                                ? `Création et soumission de l'alerte (${values.regionConcernee} — ${values.centreConcerne})`
-                                : `Enregistrement en brouillon (${values.regionConcernee} — ${values.centreConcerne})`
-                        }]
-                    };
-                    alerts.unshift(newAlert);
-                    saveStore();
-                    renderAll(newAlert.id);
-                    showToast(targetStatus === 'OUVERTE'
-                        ? `Alerte ${ref} soumise vers la région ${values.regionConcernee} et le Siège.`
-                        : `Fiche ${ref} enregistrée en brouillon.`);
-                    return;
-                }
-
-                Object.assign(current, values);
-                if (targetStatus === 'OUVERTE' && current.statut === 'BROUILLON') {
-                    current.statut = 'OUVERTE';
-                    current.historique.push({
-                        date: nowIso, auteur: currentUser.username, role: currentUser.role,
-                        action: `Soumission de l'alerte (Statut : Ouverte → Région ${values.regionConcernee} + Siège)`
-                    });
-                    saveStore();
-                    renderAll(current.id);
-                    showToast(`Alerte ${current.reference} soumise avec succès.`);
-                } else {
-                    current.historique.push({
-                        date: nowIso, auteur: currentUser.username, role: currentUser.role,
-                        action: current.statut === 'BROUILLON' ? 'Enregistrement des modifications du brouillon' : 'Modification administrative (tracée)'
-                    });
-                    saveStore();
-                    renderAll(current.id);
-                    showToast(`Modifications enregistrées sur ${current.reference}.`);
-                }
-            }
-
-            function deleteCurrentAlert() {
-                const current = getSelectedAlert();
-                if (!current) return;
-                if (!canDeleteAlert(current, currentUser)) {
-                    showToast('Suppression refusée : seul l\'Administrateur peut supprimer une alerte soumise.');
-                    return;
-                }
-                const confirmed = window.confirm(`Confirmez-vous la suppression de la fiche ${current.reference} ?`);
-                if (!confirmed) return;
-                alerts = alerts.filter(a => a.id !== current.id);
+                alerts.unshift(newAlert);
                 saveStore();
-                const visible = getVisibleAlerts();
-                renderAll(visible[0] ? visible[0].id : null);
-                showToast(`Fiche ${current.reference} supprimée.`);
+                renderAll(newAlert.id);
+                showToast(`Alerte ${ref} enregistrée dans la BDD des alertes.`);
             }
 
-            function addSiegeResponse() {
+            // Principe FCI — MODIFIER : met à jour la ligne existante avec marquage ✏️
+            function modifierAlerteFCI() {
                 const current = getSelectedAlert();
-                if (!current || !isSiegeUser(currentUser) || current.statut === 'BROUILLON') return;
-                const text = el.responseText.value.trim();
-                if (!text) { showToast('Veuillez saisir une réponse hiérarchique.'); el.responseText.focus(); return; }
-                const nowIso = new Date().toISOString();
-                current.reponses = Array.isArray(current.reponses) ? current.reponses : [];
-                current.reponses.push({ date: nowIso, auteur: currentUser.username, role: currentUser.role, commentaire: text });
-                const prev = current.statut;
-                current.statut = 'EN_COURS';
-                current.historique.push({
-                    date: nowIso, auteur: currentUser.username, role: currentUser.role,
-                    action: prev === 'OUVERTE'
-                        ? 'Prise en charge et réponse hiérarchique (Statut : En cours de traitement)'
-                        : 'Ajout d\'une réponse / orientation hiérarchique'
+                if (!current) {
+                    showToast('Chargez d\'abord une alerte depuis l\'Espace de modification avant de cliquer sur Modifier.');
+                    return;
+                }
+                if (!validateForm()) {
+                    showToast('Veuillez remplir tous les champs obligatoires avant de modifier.');
+                    return;
+                }
+                const v = collectFormValues();
+                const currentSnap = getSnapshotFromValues(v);
+                if (loadedSnapshot && loadedSnapshot === currentSnap) {
+                    showToast('Aucune modification détectée : modifiez d\'abord au moins un champ avant de cliquer sur Modifier.');
+                    return;
+                }
+                Object.assign(current, v, {
+                    regionCreateur: getControllerRegion(v.controleur),
+                    estModifiee: true,
+                    dateMaj: new Date().toISOString()
                 });
                 saveStore();
                 renderAll(current.id);
-                showToast(`Réponse hiérarchique ajoutée à ${current.reference}.`);
+                showToast(`✏️ Alerte ${current.reference} mise à jour dans la BDD des alertes.`);
             }
 
-            function renderHeaderAndKpis() {
-                const siege = isSiegeUser(currentUser);
-                el.sidebarAccountType.textContent = currentUser.accountLabel;
-                el.sidebarUserName.textContent = currentUser.username;
-                el.sidebarUserRegion.textContent = siege ? 'Espace Siège' : `Région ${currentUser.region}`;
-                el.navAccesItem.style.display = isAdmin(currentUser) ? 'block' : 'none';
-                el.scopeIndicator.textContent = siege
-                    ? 'Visibilité globale (Siège)'
-                    : `Mes alertes + Région ${currentUser.region}`;
-
-                const visible = getVisibleAlerts();
-                el.kpiOuvertes.textContent = visible.filter(a => a.statut === 'OUVERTE').length;
-                el.kpiEnCours.textContent = visible.filter(a => a.statut === 'EN_COURS').length;
-                el.kpiBrouillons.textContent = visible.filter(a => a.statut === 'BROUILLON' && a.creePar === currentUser.username).length;
-                el.kpiTotal.textContent = visible.length;
-            }
-
-            function renderTable() {
-                const list = getFilteredVisibleAlerts();
-                if (list.length === 0) {
-                    el.alertsTbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:22px; font-weight:600;">Aucune alerte visible correspondant aux critères.</td></tr>';
+            // Principe FCI — SUIVI : conserve la ligne initiale intacte et crée une nouvelle ligne de suivi
+            function suiviAlerteFCI() {
+                const current = getSelectedAlert();
+                if (!current) {
+                    showToast('Chargez d\'abord une alerte depuis l\'Espace de modification avant de cliquer sur Suivi.');
                     return;
                 }
-                el.alertsTbody.innerHTML = list.map(a => {
-                    const selectedCls = a.id === selectedAlertId ? ' class="selected-row"' : '';
-                    const riskCls = a.niveauRisque === 'Critique' ? 'risk-pill risk-critique' : 'risk-pill';
-                    return `
-                        <tr data-id="${escapeHtml(a.id)}"${selectedCls}>
-                            <td class="ref-code">${escapeHtml(a.reference)}</td>
-                            <td>${escapeHtml(formatDateFR(a.dateAlerte))}</td>
-                            <td><strong>${escapeHtml(a.regionConcernee)}</strong></td>
-                            <td>${escapeHtml(a.centreConcerne)}</td>
-                            <td>${escapeHtml(a.objet)}</td>
-                            <td><span class="${riskCls}">${escapeHtml(a.niveauRisque)}</span></td>
-                            <td>${escapeHtml(a.creePar)} <span style="opacity:0.78;">(${escapeHtml(a.regionCreateur)})</span></td>
-                            <td><span class="status-badge ${getStatusClass(a.statut)}">${escapeHtml(getStatusLabel(a.statut))}</span></td>
-                        </tr>`;
-                }).join('');
+                if (!validateForm()) {
+                    showToast('Veuillez remplir tous les champs obligatoires avant de créer un suivi.');
+                    return;
+                }
+                const v = collectFormValues();
+                const currentSnap = getSnapshotFromValues(v);
+                if (loadedSnapshot && loadedSnapshot === currentSnap) {
+                    showToast('Aucune évolution détectée : mettez d\'abord à jour la fiche (ex. Avis du responsable ou Recommandation) avant de cliquer sur Suivi.');
+                    return;
+                }
+                const nowIso = new Date().toISOString();
+                const suiviRef = generateSuiviReference(current.reference);
+                const suiviRecord = {
+                    id: 'al-suivi-' + Date.now(),
+                    reference: suiviRef,
+                    alerteParentRef: current.reference,
+                    ...v,
+                    creePar: current.creePar,
+                    regionCreateur: getControllerRegion(v.controleur),
+                    espaceSaisie: current.espaceSaisie,
+                    statut: 'EN_COURS',
+                    estModifiee: false,
+                    estSuivi: true,
+                    dateCreation: nowIso,
+                    dateMaj: nowIso
+                };
+                alerts.unshift(suiviRecord);
+                saveStore();
+                renderAll(suiviRecord.id);
+                showToast(`🔀 Suivi ${suiviRef} créé ! L'alerte initiale ${current.reference} a été conservée intacte dans la BDD.`);
+            }
+
+            // Principe FCI — SUPPRIMER : confirmation puis suppression de la fiche sélectionnée
+            function supprimerAlerteFCI() {
+                const current = getSelectedAlert();
+                if (!current) {
+                    showToast('Aucune fiche chargée à supprimer.');
+                    return;
+                }
+                const ok = window.confirm(`Voulez-vous vraiment supprimer cette alerte de la fiche et de la BDD ?\n\n• Référence : ${current.reference}\n• Objet : ${current.objet}`);
+                if (!ok) return;
+                alerts = alerts.filter(a => a.id !== current.id);
+                saveStore();
+                const list = getTabFilteredAlerts();
+                renderAll(list[0] ? list[0].id : null);
+                showToast(`Alerte ${current.reference} supprimée.`);
+            }
+
+            // =========================================================================
+            // 6. RENDU KPI, NAVIGATION & ÉVÉNEMENTS
+            // =========================================================================
+            function renderKpisAndSidebar() {
+                el.sidebarAccountType.textContent = currentUser.accountLabel;
+                el.sidebarUserName.textContent = currentUser.username;
+                el.sidebarUserRegion.textContent = isSiegeUser(currentUser) ? 'Espace Siège' : `Région ${currentUser.region}`;
+                el.navAccesItem.style.display = isAdmin(currentUser) ? 'block' : 'none';
+
+                const visible = getVisibleAlerts();
+                el.kpiOuvertes.textContent = visible.filter(a => a.statut === 'OUVERTE' && !a.estSuivi).length;
+                el.kpiEnCours.textContent = visible.filter(a => a.statut === 'EN_COURS' || a.estSuivi).length;
+                el.kpiModifiees.textContent = visible.filter(a => Boolean(a.estModifiee)).length;
+                el.kpiTotal.textContent = visible.length;
+
+                [el.tabNouvelles, el.tabEnCours, el.tabModifiees, el.tabTotal].forEach(btn => {
+                    btn.classList.toggle('active-tab', btn.dataset.tab === activeTabFilter);
+                });
+            }
+
+            function updateNavigationButtons() {
+                const list = getTabFilteredAlerts();
+                if (!selectedAlertId || list.length === 0) {
+                    el.recordCounter.textContent = list.length > 0 ? `Nouvelle saisie (${list.length} en BDD)` : 'Nouvelle saisie';
+                    el.btnPrev.disabled = list.length === 0;
+                    el.btnNext.disabled = list.length === 0;
+                    return;
+                }
+                const idx = list.findIndex(a => a.id === selectedAlertId);
+                if (idx === -1) {
+                    el.recordCounter.textContent = `Fiche hors filtre (${list.length})`;
+                    el.btnPrev.disabled = list.length === 0;
+                    el.btnNext.disabled = list.length === 0;
+                } else {
+                    el.recordCounter.textContent = `Fiche ${idx + 1} / ${list.length}`;
+                    el.btnPrev.disabled = idx <= 0;
+                    el.btnNext.disabled = idx >= list.length - 1;
+                }
             }
 
             function renderAll(selectId = selectedAlertId) {
-                renderHeaderAndKpis();
+                renderKpisAndSidebar();
+                populateModifDropdowns();
                 const visible = getVisibleAlerts();
                 const target = selectId ? visible.find(a => a.id === selectId) : null;
                 if (target) loadAlertIntoForm(target);
                 else loadNewAlertForm();
             }
 
+            // Événements
             el.btnMobileMenu.addEventListener('click', () => el.sidebar.classList.toggle('open'));
+            el.btnRefreshPage.addEventListener('click', () => { renderAll(selectedAlertId); showToast('Feuille actualisée.'); });
 
-            el.roleSwitcher.addEventListener('change', () => {
-                const key = el.roleSwitcher.value;
-                if (DEMO_USERS[key]) {
-                    currentUser = DEMO_USERS[key];
-                    const visible = getVisibleAlerts();
-                    const stillVisible = visible.some(a => a.id === selectedAlertId);
-                    renderAll(stillVisible ? selectedAlertId : (visible[0] ? visible[0].id : null));
-                    showToast(`Compte actif : ${currentUser.username}`);
-                }
-            });
-
-            el.btnResetDemo.addEventListener('click', () => {
-                alerts = createSeedAlerts();
-                saveStore();
-                const visible = getVisibleAlerts();
-                renderAll(visible[0] ? visible[0].id : null);
-                showToast('Données de démonstration réinitialisées.');
+            [el.tabNouvelles, el.tabEnCours, el.tabModifiees, el.tabTotal].forEach(tabBtn => {
+                tabBtn.addEventListener('click', () => {
+                    activeTabFilter = tabBtn.dataset.tab;
+                    renderKpisAndSidebar();
+                    const list = getTabFilteredAlerts();
+                    if (list.length > 0) {
+                        loadAlertIntoForm(list[0]);
+                        showToast(`Filtre actif : ${tabBtn.querySelector('.kpi-label').textContent} (${list.length} fiche(s)).`);
+                    } else {
+                        loadNewAlertForm();
+                        showToast(`Aucune fiche dans « ${tabBtn.querySelector('.kpi-label').textContent} ».`);
+                    }
+                });
             });
 
             el.regionConcernee.addEventListener('change', () => {
-                populateCentresForRegion(el.regionConcernee.value);
+                populateFormCentres(el.regionConcernee.value);
                 updateVisibilityBanner();
             });
+            el.controleur.addEventListener('change', updateVisibilityBanner);
 
-            el.btnSaveDraft.addEventListener('click', () => {
-                const cur = getSelectedAlert();
-                saveAlert(cur ? cur.statut : 'BROUILLON');
+            // Espace de saisie (Gauche)
+            el.btnArchiver.addEventListener('click', enregistrerNouvelleAlerte);
+            el.btnViderSaisie.addEventListener('click', () => { loadNewAlertForm(); el.objet.focus(); showToast('Espace de saisie vidé.'); });
+
+            // Espace de modification (Droite)
+            [el.modifDate, el.modifObjet, el.modifRegion, el.modifCentre, el.modifControleur].forEach(sel => {
+                sel.addEventListener('change', () => {
+                    if (sel === el.modifRegion) el.modifCentre.value = '';
+                    populateModifDropdowns();
+                });
             });
-            el.btnSubmitAlert.addEventListener('click', () => saveAlert('OUVERTE'));
-            el.btnFindAlert.addEventListener('click', () => {
-                el.searchSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                setTimeout(() => el.filterSearch.focus(), 300);
+
+            el.btnChargerBdd.addEventListener('click', () => {
+                const matches = getModifMatches();
+                if (matches.length === 0) {
+                    showToast('Aucune alerte trouvée avec ces critères.');
+                    return;
+                }
+                loadAlertIntoForm(matches[0]);
+                showToast(`Fiche ${matches[0].reference} chargée (${matches.length} résultat(s)).`);
             });
-            el.btnClear.addEventListener('click', () => {
-                loadNewAlertForm();
-                el.objet.focus();
-                showToast('Formulaire vidé pour une nouvelle alerte.');
-            });
-            el.btnDelete.addEventListener('click', deleteCurrentAlert);
-            el.btnTakeCharge.addEventListener('click', addSiegeResponse);
+
+            el.btnSuivi.addEventListener('click', suiviAlerteFCI);
+            el.btnModifier.addEventListener('click', modifierAlerteFCI);
+            el.btnSupprimerModif.addEventListener('click', supprimerAlerteFCI);
+
+            // Barre de boutons de la Fiche des alertes
+            el.btnEnregistrer.addEventListener('click', enregistrerNouvelleAlerte);
+            el.btnClear.addEventListener('click', () => { loadNewAlertForm(); el.objet.focus(); showToast('Formulaire vidé.'); });
+            el.btnDelete.addEventListener('click', supprimerAlerteFCI);
 
             el.btnPrev.addEventListener('click', () => {
-                const visible = getVisibleAlerts();
-                if (!visible.length) return;
-                if (!selectedAlertId) { loadAlertIntoForm(visible[0]); return; }
-                const idx = visible.findIndex(a => a.id === selectedAlertId);
-                if (idx > 0) loadAlertIntoForm(visible[idx - 1]);
+                const list = getTabFilteredAlerts();
+                if (!list.length) return;
+                if (!selectedAlertId) { loadAlertIntoForm(list[0]); return; }
+                const idx = list.findIndex(a => a.id === selectedAlertId);
+                if (idx > 0) loadAlertIntoForm(list[idx - 1]);
             });
 
             el.btnNext.addEventListener('click', () => {
-                const visible = getVisibleAlerts();
-                if (!visible.length) return;
-                if (!selectedAlertId) { loadAlertIntoForm(visible[0]); return; }
-                const idx = visible.findIndex(a => a.id === selectedAlertId);
-                if (idx >= 0 && idx < visible.length - 1) loadAlertIntoForm(visible[idx + 1]);
+                const list = getTabFilteredAlerts();
+                if (!list.length) return;
+                if (!selectedAlertId) { loadAlertIntoForm(list[0]); return; }
+                const idx = list.findIndex(a => a.id === selectedAlertId);
+                if (idx >= 0 && idx < list.length - 1) loadAlertIntoForm(list[idx + 1]);
             });
 
-            el.alertsTbody.addEventListener('click', (evt) => {
-                const row = evt.target.closest('tr[data-id]');
-                if (!row) return;
-                const found = getVisibleAlerts().find(a => a.id === row.dataset.id);
-                if (found) { loadAlertIntoForm(found); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-            });
-
-            el.filterSearch.addEventListener('input', renderTable);
-            el.filterStatus.addEventListener('change', renderTable);
-            el.filterRegion.addEventListener('change', renderTable);
-
+            // Navigation latérale
             el.navFiches.addEventListener('click', (e) => { e.preventDefault(); el.sidebar.classList.remove('open'); });
             el.navBdd.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -1913,14 +1892,15 @@
             el.navAcces.addEventListener('click', (e) => {
                 e.preventDefault();
                 el.sidebar.classList.remove('open');
-                showToast('La feuille « 3. Gestion des accès » (Admin, inspirée de FCI) sera créée lors du branchement Firebase.');
+                showToast('La feuille « 3. Gestion des accès » (Admin) sera créée lors du branchement Firebase.');
             });
-            el.btnLogout.addEventListener('click', () => showToast('En mode test local, utilisez le sélecteur « Compte » en haut pour changer de profil.'));
+            el.btnLogout.addEventListener('click', () => showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.'));
 
-            populateRegionSelects();
+            // Initialisation
+            populateFormRegions();
+            populateFormControleurs(currentUser.username);
             loadStore();
-            const initialVisible = getVisibleAlerts();
-            renderAll(initialVisible[0] ? initialVisible[0].id : null);
+            renderAll(null);
         })();
     </script>
 </body>
