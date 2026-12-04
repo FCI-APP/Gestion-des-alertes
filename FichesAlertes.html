@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light">
+    <title>Gestion des alertes V1 — Feuille 1 : Fiches des alertes</title>
+    <meta name="description" content="Gestion des alertes V1 — Saisie, remontée hiérarchique et suivi des alertes du contrôle permanent (Barid Al-Maghrib).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html, :root, body {
+            color-scheme: light only !important;
+            forced-color-adjust: none !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            forced-color-adjust: none !important;
+        }
+
+        :root {
+            /* Palette validée : 90 % Jaune institutionnel & Écritures en Bleu */
+            --yellow-canvas: #FFF3B0;
+            --yellow-surface: #FFF9D2;
+            --yellow-surface-elevated: #FFFBE0;
+            --yellow-band: #FFE45E;
+            --yellow-sidebar-top: #F2C000;
+            --yellow-sidebar: #FFD60A;
+            --yellow-sidebar-end: #F8CA00;
+            --yellow-input: #FFFDF2;
+            --yellow-hover: #FFEC85;
+            --yellow-chip: #FFE97F;
+
+            --blue-ink: #082567;
+            --blue-strong: #0D3B8E;
+            --blue-accent: #1554C4;
+            --blue-muted: #244B8F;
+            --blue-border: rgba(8, 37, 103, 0.24);
+            --blue-border-strong: rgba(8, 37, 103, 0.52);
+
+            --sidebar-width: 264px;
+            --shadow-sm: 0 2px 8px rgba(8, 37, 103, 0.08);
+            --shadow-md: 0 8px 24px rgba(8, 37, 103, 0.12);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            background-color: var(--yellow-canvas);
+            background-image: linear-gradient(180deg, #FFEA85 0%, #FFF3B0 280px, #FFF6C2 100%);
+            color: var(--blue-ink);
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ==================== SIDEBAR FIXE À GAUCHE (ORGANISATION FCI) ==================== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--yellow-sidebar) 0%, var(--yellow-sidebar-end) 100%);
+            color: var(--blue-ink);
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 100;
+            border-right: 2.5px solid var(--blue-ink);
+            box-shadow: 3px 0 14px rgba(8, 37, 103, 0.14);
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 20px 16px;
+            border-bottom: 2px solid var(--blue-ink);
+            background-color: var(--yellow-sidebar-top);
+            text-align: center;
+        }
+
+        .sidebar-emblem {
+            width: 44px;
+            height: 44px;
+            margin: 0 auto 10px;
+            border-radius: 12px;
+            background: var(--blue-ink);
+            color: var(--yellow-sidebar);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: -0.02em;
+            box-shadow: 0 3px 10px rgba(8, 37, 103, 0.22);
+        }
+
+        .sidebar-header h2 {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--blue-ink);
+            line-height: 1.45;
+            letter-spacing: 0.03em;
+        }
+
+        .sidebar-nav-title {
+            padding: 16px 18px 6px;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--blue-strong);
+            font-weight: 800;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 6px 0 12px;
+        }
+
+        .sidebar-nav li a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 12px 18px;
+            color: var(--blue-ink);
+            text-decoration: none;
+            font-size: 0.87rem;
+            font-weight: 700;
+            border-left: 4px solid transparent;
+            transition: background 0.18s ease, border-color 0.18s ease, padding-left 0.18s ease;
+        }
+
+        .sidebar-nav li a:hover {
+            background: rgba(255, 251, 224, 0.65);
+            border-left-color: var(--blue-strong);
+        }
+
+        .sidebar-nav li.active a {
+            background: var(--yellow-surface);
+            color: var(--blue-ink);
+            border-left: 4px solid var(--blue-ink);
+            box-shadow: inset 0 1px 0 var(--blue-border), inset 0 -1px 0 var(--blue-border);
+        }
+
+        .badge-status {
+            font-size: 0.64rem;
+            padding: 3px 7px;
+            border-radius: 5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
+        .badge-active {
+            background: var(--blue-ink);
+            color: var(--yellow-sidebar);
+        }
+
+        .badge-soon {
+            background: var(--yellow-surface-elevated);
+            color: var(--blue-strong);
+            border: 1px solid var(--blue-border-strong);
+        }
+
+        .badge-admin {
+            background: var(--blue-strong);
+            color: var(--yellow-sidebar);
+        }
+
+        /* Bloc session utilisateur dans la sidebar (comme FCI) */
+        .sidebar-bottom {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-user-box {
+            margin: 10px 14px 12px;
+            padding: 12px;
+            background: var(--yellow-surface);
+            border: 1.5px solid var(--blue-strong);
+            border-radius: var(--radius-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .sidebar-user-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .sidebar-user-name {
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+        }
+
+        .sidebar-space-pill {
+            font-size: 0.64rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--yellow-band);
+            color: var(--blue-ink);
+            border: 1px solid var(--blue-strong);
+        }
+
+        .sidebar-user-role {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--blue-muted);
+        }
+
+        .btn-sidebar-logout {
+            margin-top: 4px;
+            width: 100%;
+            background: var(--yellow-band);
+            color: var(--blue-ink);
+            border: 1.5px solid var(--blue-ink);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .btn-sidebar-logout:hover {
+            background: var(--blue-ink);
+            color: var(--yellow-sidebar);
+        }
+
+        .sidebar-footer {
+            padding: 13px 14px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-align: center;
+            border-top: 1.5px solid var(--blue-border-strong);
+            background: var(--yellow-sidebar-top);
+            color: var(--blue-ink);
+            line-height: 1.45;
+        }
+
+        /* ==================== CONTENU PRINCIPAL À DROITE (ORGANISATION FCI) ==================== */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            width: calc(100% - var(--sidebar-width));
+            padding: 22px 28px 44px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* Barre discrète de simulation de compte (avant branchement Firebase) */
+        .demo-bar {
+            background: var(--yellow-band);
+            border: 1.5px solid var(--blue-border-strong);
+            border-radius: var(--radius-md);
+            padding: 9px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.82rem;
+            color: var(--blue-ink);
+        }
+
+        .demo-bar-left, .demo-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .demo-tag {
+            background: var(--blue-ink);
+            color: var(--yellow-sidebar);
+            font-weight: 800;
+            font-size: 0.68rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+
+        .demo-controls label { font-weight: 700; color: var(--blue-ink); }
+
+        .demo-select {
+            background: var(--yellow-input);
+            color: var(--blue-ink);
+            border: 1.5px solid var(--blue-strong);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-demo-reset {
+            background: var(--yellow-surface);
+            color: var(--blue-strong);
+            border: 1.5px solid var(--blue-border-strong);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s ease;
+        }
+
+        .btn-demo-reset:hover { background: var(--yellow-hover); }
+
+        /* En-tête de feuille (comme .page-header dans FCI) */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid var(--blue-border);
+        }
+
+        .page-header-title {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .page-header h1 {
+            font-size: 1.48rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            letter-spacing: -0.02em;
+        }
+
+        .page-header p {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--blue-muted);
+        }
+
+        .page-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .scope-pill {
+            background: var(--yellow-band);
+            color: var(--blue-ink);
+            border: 1.5px solid var(--blue-strong);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        /* Bandeau KPI compact */
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 14px;
+        }
+
+        .kpi-card {
+            background: var(--yellow-surface);
+            border: 1.5px solid var(--blue-border);
+            border-radius: var(--radius-md);
+            padding: 13px 16px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .kpi-card.highlight { background: var(--yellow-band); border-color: var(--blue-strong); }
+        .kpi-label { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--blue-muted); }
+        .kpi-value { font-size: 1.65rem; font-weight: 800; color: var(--blue-ink); line-height: 1.15; }
+        .kpi-sub { font-size: 0.74rem; color: var(--blue-muted); font-weight: 500; }
+
+        /* Cartes / Panneaux (structure verticale claire comme FCI) */
+        .panel {
+            background: var(--yellow-surface);
+            border: 1.5px solid var(--blue-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            background: var(--yellow-band);
+            border-bottom: 1.5px solid var(--blue-border);
+            padding: 13px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .panel-title-group, .record-nav, .action-group, .filter-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap;
+        }
+
+        .panel-header h2 { font-size: 1.02rem; font-weight: 800; color: var(--blue-ink); }
+        .panel-body { padding: 20px; }
+        .record-counter { font-size: 0.8rem; font-weight: 700; color: var(--blue-strong); padding: 0 4px; }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 11px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            border: 1.5px solid var(--blue-strong);
+            background: var(--yellow-surface-elevated);
+            color: var(--blue-ink);
+        }
+
+        .status-badge.status-brouillon { border-style: dashed; background: var(--yellow-input); color: var(--blue-muted); }
+        .status-badge.status-ouverte { background: var(--yellow-sidebar); border-color: var(--blue-ink); color: var(--blue-ink); }
+        .status-badge.status-en_cours { background: var(--blue-ink); border-color: var(--blue-ink); color: var(--yellow-sidebar); }
+
+        .risk-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            border: 1.5px solid var(--blue-strong);
+            background: var(--yellow-chip);
+            color: var(--blue-ink);
+        }
+
+        .risk-pill.risk-critique { background: var(--blue-ink); color: var(--yellow-sidebar); }
+
+        /* Formulaire */
+        .form-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 15px; }
+        .col-3 { grid-column: span 3; }
+        .col-4 { grid-column: span 4; }
+        .col-6 { grid-column: span 6; }
+        .col-8 { grid-column: span 8; }
+        .col-12 { grid-column: span 12; }
+
+        .field { display: flex; flex-direction: column; gap: 5px; }
+        .field label { font-size: 0.82rem; font-weight: 700; color: var(--blue-ink); display: flex; align-items: center; gap: 4px; }
+        .req { color: var(--blue-accent); font-weight: 800; }
+        .field-hint { font-size: 0.73rem; color: var(--blue-muted); font-weight: 500; }
+
+        .field-error {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--blue-ink);
+            background: var(--yellow-band);
+            border-left: 3px solid var(--blue-ink);
+            padding: 3px 8px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .field.has-error .field-error { display: block; }
+        .field.has-error input, .field.has-error select, .field.has-error textarea {
+            border-color: var(--blue-ink);
+            box-shadow: 0 0 0 3px rgba(8, 37, 103, 0.16);
+        }
+
+        input[type="text"], input[type="date"], select, textarea {
+            width: 100%;
+            background: var(--yellow-input);
+            color: var(--blue-ink);
+            border: 1.5px solid var(--blue-border-strong);
+            border-radius: var(--radius-sm);
+            padding: 9px 11px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        textarea { resize: vertical; min-height: 88px; line-height: 1.5; }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--blue-ink);
+            box-shadow: 0 0 0 3px rgba(21, 84, 196, 0.18);
+            background: #FFFFF6;
+        }
+
+        input[readonly], select:disabled, textarea[readonly] {
+            background: var(--yellow-hover);
+            color: var(--blue-strong);
+            border-color: var(--blue-border);
+            cursor: not-allowed;
+        }
+
+        ::placeholder { color: rgba(36, 75, 143, 0.62); }
+
+        .visibility-banner {
+            grid-column: span 12;
+            background: var(--yellow-surface-elevated);
+            border: 1.5px dashed var(--blue-strong);
+            border-radius: var(--radius-sm);
+            padding: 9px 13px;
+            font-size: 0.83rem;
+            color: var(--blue-ink);
+        }
+
+        .action-bar {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1.5px solid var(--blue-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 9px 16px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--blue-ink);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: all 0.18s ease;
+        }
+
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+        .btn-primary { background: var(--blue-ink); color: var(--yellow-sidebar); box-shadow: 0 3px 10px rgba(8, 37, 103, 0.20); }
+        .btn-primary:hover:not(:disabled) { background: var(--blue-strong); transform: translateY(-1px); }
+        .btn-secondary { background: var(--yellow-band); color: var(--blue-ink); }
+        .btn-secondary:hover:not(:disabled) { background: var(--yellow-sidebar); transform: translateY(-1px); }
+        .btn-ghost { background: var(--yellow-input); color: var(--blue-strong); border-color: var(--blue-border-strong); }
+        .btn-ghost:hover:not(:disabled) { background: var(--yellow-hover); }
+        .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
+
+        /* Suivi & Historique */
+        .two-col-section { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+        .response-list, .history-list { display: flex; flex-direction: column; gap: 10px; }
+
+        .response-item {
+            background: var(--yellow-input);
+            border: 1.5px solid var(--blue-border);
+            border-left: 4px solid var(--blue-ink);
+            border-radius: var(--radius-sm);
+            padding: 11px 13px;
+        }
+
+        .response-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 5px;
+            font-size: 0.78rem;
+            color: var(--blue-muted);
+        }
+
+        .response-author { font-weight: 800; color: var(--blue-ink); }
+        .response-text { font-size: 0.88rem; color: var(--blue-ink); white-space: pre-wrap; }
+
+        .response-form {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1.5px dashed var(--blue-border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            background: var(--yellow-input);
+            border: 1px solid var(--blue-border);
+            border-radius: var(--radius-sm);
+            padding: 8px 11px;
+            font-size: 0.81rem;
+            color: var(--blue-ink);
+        }
+
+        .history-time { font-size: 0.73rem; font-weight: 700; color: var(--blue-muted); margin-bottom: 2px; }
+
+        .empty-state {
+            background: var(--yellow-input);
+            border: 1.5px dashed var(--blue-border);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            text-align: center;
+            color: var(--blue-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Tableau */
+        .filter-input { width: 225px !important; padding: 7px 10px !important; font-size: 0.83rem !important; }
+        .filter-select { width: auto !important; min-width: 155px; padding: 7px 10px !important; font-size: 0.83rem !important; }
+        .table-wrap { width: 100%; overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+        thead th {
+            background: var(--yellow-band);
+            color: var(--blue-ink);
+            font-weight: 800;
+            text-align: left;
+            padding: 11px 12px;
+            border-bottom: 2px solid var(--blue-ink);
+            white-space: nowrap;
+        }
+        tbody td { padding: 10px 12px; border-bottom: 1px solid var(--blue-border); color: var(--blue-ink); vertical-align: middle; }
+        tbody tr { background: var(--yellow-input); transition: background 0.15s ease; cursor: pointer; }
+        tbody tr:nth-child(even) { background: var(--yellow-surface-elevated); }
+        tbody tr:hover { background: var(--yellow-hover); }
+        tbody tr.selected-row { background: var(--yellow-band); font-weight: 600; }
+        .ref-code { font-weight: 800; color: var(--blue-strong); white-space: nowrap; }
+
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            max-width: 430px;
+            background: var(--blue-ink);
+            color: var(--yellow-sidebar);
+            border: 2px solid var(--yellow-sidebar);
+            border-radius: var(--radius-md);
+            padding: 12px 17px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            box-shadow: 0 12px 30px rgba(8, 37, 103, 0.30);
+            opacity: 0;
+            transform: translateY(16px);
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            z-index: 1000;
+        }
+
+        .toast.visible { opacity: 1; transform: translateY(0); }
+
+        /* Bouton menu mobile */
+        .mobile-menu-btn {
+            display: none;
+            background: var(--blue-ink);
+            color: var(--yellow-sidebar);
+            border: none;
+            border-radius: 6px;
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1120px) {
+            .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+            .two-col-section { grid-template-columns: 1fr; }
+            .col-3, .col-4 { grid-column: span 6; }
+        }
+
+        @media (max-width: 860px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.22s ease;
+            }
+            .sidebar.open { transform: translateX(0); }
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 16px;
+            }
+            .mobile-menu-btn { display: inline-flex; align-items: center; gap: 6px; }
+        }
+
+        @media (max-width: 640px) {
+            .kpi-strip { grid-template-columns: 1fr; }
+            .col-3, .col-4, .col-6, .col-8 { grid-column: span 12; }
+            .filter-input { width: 100% !important; }
+        }
+
+        @media print {
+            .sidebar, .demo-bar, .page-header-actions button, .action-bar { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MENU LATÉRAL FIXE À GAUCHE (MÊME ORGANISATION QUE FCI : FEUILLES L'UNE SOUS L'AUTRE) -->
+    <aside class="sidebar" id="app-sidebar" aria-label="Navigation des feuilles Gestion des alertes V1">
+        <div>
+            <div class="sidebar-header">
+                <div class="sidebar-emblem" aria-hidden="true">GA</div>
+                <h2>DIRECTION CONTRÔLE GÉNÉRALE<br>DIVISION CONTRÔLE PERMANENT<br>BARID AL-MAGHRIB</h2>
+            </div>
+
+            <div class="sidebar-nav-title">Navigation Feuilles</div>
+            <ul class="sidebar-nav">
+                <li class="active">
+                    <a href="#fiches-alertes" id="nav-fiches" aria-current="page">
+                        <span>1. Fiches des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#bdd-alertes" id="nav-bdd">
+                        <span>2. BDD des alertes</span>
+                        <span class="badge-status badge-soon">À venir</span>
+                    </a>
+                </li>
+                <li id="nav-acces-item" style="display:none;">
+                    <a href="#gestion-acces" id="nav-acces">
+                        <span>3. Gestion des accès</span>
+                        <span class="badge-status badge-admin">Admin</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-user-box">
+                <div class="sidebar-user-top">
+                    <span class="sidebar-user-name" id="sidebar-user-name">GA-RABAT-001</span>
+                    <span class="sidebar-space-pill" id="sidebar-space-pill">Régional</span>
+                </div>
+                <div class="sidebar-user-role" id="sidebar-user-role">Contrôleur · Région RABAT</div>
+                <button type="button" id="btn-logout" class="btn-sidebar-logout">Déconnexion</button>
+            </div>
+
+            <div class="sidebar-footer">
+                Gestion des alertes V1<br>© 2026 - 2027
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENU PRINCIPAL À DROITE -->
+    <main class="main-content">
+        <!-- Barre de test des profils (mode prévisualisation locale avant Firebase) -->
+        <div class="demo-bar" role="region" aria-label="Simulation de profil pour validation">
+            <div class="demo-bar-left">
+                <button type="button" id="btn-mobile-menu" class="mobile-menu-btn">☰ Feuilles</button>
+                <span class="demo-tag">Test Feuille 1</span>
+                <span>Simulation locale (avant Firebase) — changez de compte pour vérifier la visibilité :</span>
+            </div>
+            <div class="demo-controls">
+                <label for="role-switcher">Compte :</label>
+                <select id="role-switcher" class="demo-select" aria-label="Choisir un compte de test">
+                    <option value="GA-RABAT-001">GA-RABAT-001 — Contrôleur (RABAT)</option>
+                    <option value="GA-RABAT-002">GA-RABAT-002 — Contrôleur (RABAT)</option>
+                    <option value="GA-CASA-001">GA-CASA-001 — Contrôleur (CASA)</option>
+                    <option value="GA-MARRAKECH-001">GA-MARRAKECH-001 — Contrôleur (MARRAKECH)</option>
+                    <option value="GA-CHEF-001">GA-CHEF-001 — Chef de service 1 (SIÈGE)</option>
+                    <option value="GA-DIRECTEUR-001">GA-DIRECTEUR-001 — Directeur (SIÈGE)</option>
+                    <option value="GA-ADMIN-001">GA-ADMIN-001 — Administrateur (SIÈGE)</option>
+                </select>
+                <button type="button" id="btn-reset-demo" class="btn-demo-reset" title="Réinitialiser les alertes d'exemple">Réinitialiser démo</button>
+            </div>
+        </div>
+
+        <!-- En-tête de la feuille (exactement comme FCI) -->
+        <header class="page-header">
+            <div class="page-header-title">
+                <h1>Feuille 1 : Fiches des alertes</h1>
+                <p>Gestion des alertes V1 — BARID AL-MAGHRIB | DIVISION CONTRÔLE PERMANENT</p>
+            </div>
+            <div class="page-header-actions">
+                <span class="scope-pill" id="scope-indicator">Visibilité : mes alertes + région RABAT</span>
+                <button type="button" id="btn-refresh-page" class="btn btn-ghost btn-sm" title="Actualiser l'affichage">Actualiser</button>
+                <button type="button" id="btn-new-alert" class="btn btn-primary btn-sm">+ Nouvelle alerte</button>
+            </div>
+        </header>
+
+        <!-- Indicateurs rapides -->
+        <section class="kpi-strip" aria-label="Indicateurs des alertes accessibles">
+            <div class="kpi-card highlight">
+                <span class="kpi-label">Nouvelles alertes (Ouvertes)</span>
+                <span class="kpi-value" id="kpi-ouvertes">0</span>
+                <span class="kpi-sub">Remontées en attente de prise en charge</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">En cours de traitement</span>
+                <span class="kpi-value" id="kpi-encours">0</span>
+                <span class="kpi-sub">Prises en charge par le Siège</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Mes brouillons</span>
+                <span class="kpi-value" id="kpi-brouillons">0</span>
+                <span class="kpi-sub">Visibles uniquement par vous</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Total visible</span>
+                <span class="kpi-value" id="kpi-total">0</span>
+                <span class="kpi-sub">Selon vos droits d'accès GA</span>
+            </div>
+        </section>
+
+        <!-- Formulaire Fiche d'alerte -->
+        <section class="panel" aria-labelledby="form-section-title">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 id="form-section-title">Fiche d'alerte — Saisie &amp; Consultation</h2>
+                    <span id="form-status-badge" class="status-badge status-brouillon">Nouveau brouillon</span>
+                </div>
+                <div class="record-nav">
+                    <button type="button" id="btn-prev-alert" class="btn btn-ghost btn-sm" title="Alerte précédente">← Précédente</button>
+                    <span id="record-counter" class="record-counter">Nouvelle fiche</span>
+                    <button type="button" id="btn-next-alert" class="btn btn-ghost btn-sm" title="Alerte suivante">Suivante →</button>
+                </div>
+            </div>
+
+            <div class="panel-body">
+                <form id="alert-form" novalidate>
+                    <div class="form-grid">
+                        <div class="field col-3">
+                            <label for="ga-reference">Référence automatique</label>
+                            <input type="text" id="ga-reference" readonly placeholder="Générée à l'enregistrement">
+                            <span class="field-hint">Format : GA-AAAA-NNNN</span>
+                        </div>
+
+                        <div class="field col-3" id="wrap-date">
+                            <label for="ga-date">Date de l'alerte <span class="req">*</span></label>
+                            <input type="date" id="ga-date" required>
+                            <span class="field-error">Veuillez indiquer la date de l'alerte.</span>
+                        </div>
+
+                        <div class="field col-3">
+                            <label for="ga-createur">Contrôleur / Auteur</label>
+                            <input type="text" id="ga-createur" readonly>
+                            <span class="field-hint">Compte connecté (traçabilité)</span>
+                        </div>
+
+                        <div class="field col-3">
+                            <label for="ga-region-createur">Région du créateur</label>
+                            <input type="text" id="ga-region-createur" readonly>
+                            <span class="field-hint">Région d'appartenance (Région Y)</span>
+                        </div>
+
+                        <div class="field col-4" id="wrap-region">
+                            <label for="ga-region-concernee">Région concernée par l'alerte <span class="req">*</span></label>
+                            <select id="ga-region-concernee" required>
+                                <option value="">— Sélectionner une région —</option>
+                            </select>
+                            <span class="field-hint">Tableau Régions identique à FCI (Région X)</span>
+                            <span class="field-error">Veuillez sélectionner la région concernée.</span>
+                        </div>
+
+                        <div class="field col-8" id="wrap-centre">
+                            <label for="ga-centre">Centre / Entité concerné(e) <span class="req">*</span></label>
+                            <select id="ga-centre" required>
+                                <option value="">— Sélectionner d'abord une région —</option>
+                            </select>
+                            <span class="field-hint">Liste filtrée automatiquement selon le tableau Régions / Centres de FCI</span>
+                            <span class="field-error">Veuillez sélectionner le centre ou l'entité concerné(e).</span>
+                        </div>
+
+                        <div class="visibility-banner" id="visibility-banner">
+                            <span><strong>Règle de visibilité après soumission :</strong> sélectionnez une région concernée pour prévisualiser les destinataires autorisés.</span>
+                        </div>
+
+                        <div class="field col-8" id="wrap-objet">
+                            <label for="ga-objet">Objet de l'alerte <span class="req">*</span></label>
+                            <input type="text" id="ga-objet" maxlength="180" placeholder="Ex. : Anomalie critique détectée sur les opérations de caisse" required>
+                            <span class="field-error">Veuillez saisir l'objet de l'alerte.</span>
+                        </div>
+
+                        <div class="field col-4" id="wrap-niveau">
+                            <label for="ga-niveau-risque">Niveau de risque <span class="req">*</span></label>
+                            <select id="ga-niveau-risque" required>
+                                <option value="Très élevé">Très élevé (par défaut)</option>
+                                <option value="Critique">Critique</option>
+                                <option value="Élevé">Élevé</option>
+                            </select>
+                            <span class="field-error">Veuillez sélectionner un niveau de risque.</span>
+                        </div>
+
+                        <div class="field col-12" id="wrap-risque">
+                            <label for="ga-risque">Risque identifié (saisie libre, sans référentiel) <span class="req">*</span></label>
+                            <input type="text" id="ga-risque" maxlength="250" placeholder="Ex. : Risque de perte financière directe et de non-conformité réglementaire" required>
+                            <span class="field-error">Veuillez préciser le risque identifié.</span>
+                        </div>
+
+                        <div class="field col-12" id="wrap-description">
+                            <label for="ga-description">Description de l'alerte et des faits constatés <span class="req">*</span></label>
+                            <textarea id="ga-description" rows="4" placeholder="Décrivez précisément les faits constatés, le contexte, la période concernée et les éléments factuels observés..." required></textarea>
+                            <span class="field-error">Veuillez décrire les faits constatés.</span>
+                        </div>
+
+                        <div class="field col-12" id="wrap-recommandation">
+                            <label for="ga-recommandation">Recommandation ou mesure proposée <span class="req">*</span></label>
+                            <textarea id="ga-recommandation" rows="3" placeholder="Indiquez les mesures conservatoires immédiates et recommandations proposées à la hiérarchie..." required></textarea>
+                            <span class="field-error">Veuillez saisir une recommandation ou mesure proposée.</span>
+                        </div>
+                    </div>
+
+                    <div class="action-bar">
+                        <div class="action-group">
+                            <button type="button" id="btn-save-draft" class="btn btn-secondary">Enregistrer en brouillon</button>
+                            <button type="button" id="btn-submit-alert" class="btn btn-primary">Soumettre l'alerte (Remontée)</button>
+                            <button type="button" id="btn-save-edit" class="btn btn-primary" style="display:none;">Enregistrer les modifications</button>
+                        </div>
+                        <div class="action-group">
+                            <span id="edit-lock-hint" class="field-hint"></span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Suivi hiérarchique & Traçabilité -->
+        <section class="two-col-section" id="follow-up-section">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Suivi &amp; Réponses hiérarchiques (Siège)</h2>
+                    <span class="field-hint" id="response-access-label">Accessible après soumission</span>
+                </div>
+                <div class="panel-body">
+                    <div id="responses-container" class="response-list">
+                        <div class="empty-state">Enregistrez et soumettez l'alerte pour activer le suivi hiérarchique.</div>
+                    </div>
+
+                    <div id="siege-response-form" class="response-form" style="display:none;">
+                        <div class="field">
+                            <label for="ga-response-text">Nouvelle réponse / Orientation hiérarchique (Siège)</label>
+                            <textarea id="ga-response-text" rows="3" placeholder="Saisir l'analyse, la décision ou les instructions du Siège..."></textarea>
+                        </div>
+                        <div class="action-group">
+                            <button type="button" id="btn-take-charge" class="btn btn-primary btn-sm">Enregistrer la réponse &amp; passer « En cours »</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Journal de traçabilité de la fiche</h2>
+                    <span class="field-hint">Opérations horodatées</span>
+                </div>
+                <div class="panel-body">
+                    <div id="history-container" class="history-list">
+                        <div class="empty-state">Aucune opération enregistrée sur cette nouvelle fiche.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Liste rapide des alertes accessibles -->
+        <section class="panel" aria-labelledby="list-section-title">
+            <div class="panel-header">
+                <h2 id="list-section-title">Alertes accessibles — Chargement rapide</h2>
+                <div class="filter-row">
+                    <input type="text" id="filter-search" class="filter-input" placeholder="Rechercher (réf., objet, centre, auteur)...">
+                    <select id="filter-status" class="filter-select" aria-label="Filtrer par statut">
+                        <option value="">Tous les statuts</option>
+                        <option value="BROUILLON">Brouillon</option>
+                        <option value="OUVERTE">Ouverte</option>
+                        <option value="EN_COURS">En cours de traitement</option>
+                    </select>
+                    <select id="filter-region" class="filter-select" aria-label="Filtrer par région concernée">
+                        <option value="">Toutes les régions</option>
+                    </select>
+                </div>
+            </div>
+            <div class="panel-body" style="padding:0;">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Référence</th>
+                                <th>Date</th>
+                                <th>Région concernée</th>
+                                <th>Centre / Entité</th>
+                                <th>Objet de l'alerte</th>
+                                <th>Risque</th>
+                                <th>Créateur (Région)</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alerts-tbody">
+                            <tr>
+                                <td colspan="8" style="text-align:center; padding:24px;">Chargement...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. RÉFÉRENTIEL RÉGIONS & CENTRES — IDENTIQUE À FCI (FicheControle.html)
+            // =========================================================================
+            const CENTRES_PAR_REGION = {
+                "CASA": [
+                    "PNC", "CNA", "CASA COMPLEXE MOHAMMED 5 CD", "CASA HAY HASSANI CD", "CASA HAY MESSALA CD",
+                    "CASA HAY MOHAMMADI CD", "CASA BONDANG CTD", "CASA EL AZZHAR CD", "CASA SIDI MOUMEN CD",
+                    "CASA SIDI OUTHMANE CD", "BOUSSKOURA CD", "AIN HARROUDA CLD", "TIT MELLILCLD",
+                    "AGENCE MESSAGERIE AVENUE DES FAR", "CPX", "CASA SOUKRATE AM", "AIN SEBAA PLAGE AM",
+                    "MOHAMMADIA CCC", "MOHAMMADIA AM", "BEN SLIMANE CLD", "BOUZNIKA CLD", "DAR BOUAZZA CLD",
+                    "AGENCE COURRIER CASA BONDANG", "CASA BONDANG CM", "SERVICE OPERATION REGIONAL CASA",
+                    "SERVICE SUPPORT REGIONAL CASA"
+                ],
+                "RABAT": [
+                    "RABAT CM", "RABAT CTD", "RABAT IRRFANE", "TEMARA CD", "TEMARA AM",
+                    "KENITRA CD", "KENITRA AM", "KENITRA CM", "SALE AM", "SALE CD",
+                    "SALE EL JADIDA CD", "SALE EL JADIDA CM", "SOUK LARBAA DU GHARB CLD", "SIDI SLIMANE CLD",
+                    "OUAZZANE CLD", "SIDI KACEM CD", "TIFFELT CLD", "KHEMISSAT CD",
+                    "SERVICE OPERATION REGIONAL RABAT", "SERVICE SUPPORT REGIONAL RABAT"
+                ],
+                "SETTAT": [
+                    "BENI MELLAL CCC", "BERRECHID CCC", "LHOURIBGA CCC", "SETTAT CCC", "SETTAT CD",
+                    "EL JADIDA CM", "EL JADIDA CD", "DEROUA OULED ZIANE CLD", "OUED ZEM CLD",
+                    "FKIH BEN SALEH CLD", "SOUK SEBT OULED NEMA CLD", "KASBAT TADLA CLD",
+                    "SERVICE OPERATION REGIONAL SETTAT", "SERVICE SUPPORT REGIONAL SETTAT"
+                ],
+                "MARRAKECH": [
+                    "MARRAKECH CTD", "MARRAKECH CM", "MARRAKECH SYBA CD", "AGENCE MESSAGERIE GUELIZ MARRAKECH",
+                    "ESSAOUIRA CCC", "SAFI CD", "SAFI CM", "EL KELAA DES SERAGHNAS CCC",
+                    "OUARZAZATE CCC", "TINEGIR CLD", "BENGUERIR CLD", "EL YOUSSOUFIA CLD",
+                    "SERVICE OPERATION REGIONAL MARRAKECH", "SERVICE SUPPORT REGIONAL MARRAKECH"
+                ],
+                "AGADIR": [
+                    "AGADIR CTD", "AGADIR CM", "AGADIR AM", "INEZEGANE CD", "AIT MELLOUL CD",
+                    "OULED TAIMA CLD", "TAROUDANT CCC", "TIZNIT CCC", "GUELMIM CCC", "TANTAN CLD",
+                    "SERVICE OPERATION REGIONAL AGADIR", "SERVICE SUPPORT REGIONAL AGADIR"
+                ],
+                "TANGER": [
+                    "TANGER AM", "TANGER CM", "TANGER CD", "TETOUAN CD", "TETOUAN AM",
+                    "TETOUAN CCC", "KSAR LAKBIR CD", "ARACHE CCC",
+                    "SERVICE OPERATION REGIONAL TANGER", "SERVICE SUPPORT REGIONAL TANGER"
+                ],
+                "FES": [
+                    "FES AM", "FES CM", "FES CTD", "EL HOUCEIMA CLD", "SEFFROU CLD",
+                    "TAZA CLD", "TAZA CM", "GUERCIF CLD",
+                    "SERVICE OPERATION REGIONAL FES", "SERVICE SUPPORT REGIONAL FES"
+                ],
+                "MEKNES": [
+                    "MEKNES CD", "MEKNES AM", "MEKNES CM", "AZEROU CLD", "MIDELT CLD",
+                    "ERRACHIDIA CD", "SERVICE OPERATION REGIONAL MEKNES", "SERVICE SUPPORT REGIONAL MEKNES"
+                ],
+                "LAAYOUNE": [
+                    "DAKHLA AM", "DAKHLA CLD", "ESSEMARA CLD", "LAAYOUNE CCC", "LAAYOUNE AM",
+                    "LAAYOUNE AM PORT (En cours de création)", "BOUJDOUR AM (En cours de création)",
+                    "GUERGURATE AM (En cours de création)", "SERVICE OPERATION REGIONAL LAAYOUNE",
+                    "SERVICE SUPPORT REGIONAL LAAYOUNE"
+                ],
+                "OUEJDA": [
+                    "OUEJDA CD", "OUEJDA AM", "OUEJDA CM", "BERKANE CD", "BERKANE AM",
+                    "NADOR CD", "NADOR AM", "NADOR CM", "TAOURIRTE CLD",
+                    "SERVICE OPERATION REGIONAL OUJEDA", "SERVICE SUPPORT REGIONAL OUJEDA"
+                ],
+                "SIEGE": [
+                    "chef service-001", "chef service-002", "chef service-003", "chef service-004", "chef service-005"
+                ]
+            };
+
+            const REGION_LABELS = {
+                CASA: 'CASA (Casablanca)', RABAT: 'RABAT', SETTAT: 'SETTAT',
+                MARRAKECH: 'MARRAKECH', AGADIR: 'AGADIR', TANGER: 'TANGER',
+                FES: 'FES (Fès)', MEKNES: 'MEKNES (Meknès)',
+                LAAYOUNE: 'LAAYOUNE (Laâyoune)', OUEJDA: 'OUEJDA (Oujda)', SIEGE: 'SIEGE (Siège)'
+            };
+
+            const DEMO_USERS = {
+                'GA-RABAT-001':     { username: 'GA-RABAT-001',     fonction: 'Contrôleur Rabat',     role: 'CONTROLEUR',   region: 'RABAT' },
+                'GA-RABAT-002':     { username: 'GA-RABAT-002',     fonction: 'Contrôleur Rabat',     role: 'CONTROLEUR',   region: 'RABAT' },
+                'GA-CASA-001':      { username: 'GA-CASA-001',      fonction: 'Contrôleur Casa',      role: 'CONTROLEUR',   region: 'CASA' },
+                'GA-MARRAKECH-001': { username: 'GA-MARRAKECH-001', fonction: 'Contrôleur Marrakech', role: 'CONTROLEUR',   region: 'MARRAKECH' },
+                'GA-CHEF-001':      { username: 'GA-CHEF-001',      fonction: 'Chef de service 1',    role: 'CHEF_SERVICE', region: 'SIEGE' },
+                'GA-DIRECTEUR-001': { username: 'GA-DIRECTEUR-001', fonction: 'Directeur',            role: 'DIRECTEUR',    region: 'SIEGE' },
+                'GA-ADMIN-001':     { username: 'GA-ADMIN-001',     fonction: 'Administrateur',       role: 'ADMIN',        region: 'SIEGE' }
+            };
+
+            const SIEGE_ROLES = new Set(['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE']);
+            const STORAGE_KEY = 'ga_v1_alertes_demo_store';
+
+            let currentUser = DEMO_USERS['GA-RABAT-001'];
+            let alerts = [];
+            let selectedAlertId = null;
+
+            function normaliserRegion(val) {
+                let reg = String(val || '').toUpperCase().trim();
+                if (reg === 'OUJDA' || reg === 'OUJEDA') reg = 'OUEJDA';
+                if (reg === 'LAYOUNE') reg = 'LAAYOUNE';
+                if (reg === 'SIÈGE' || reg === 'SIÉGE') reg = 'SIEGE';
+                return reg;
+            }
+
+            function isSiegeUser(user) {
+                return Boolean(user && (normaliserRegion(user.region) === 'SIEGE' || SIEGE_ROLES.has(user.role)));
+            }
+
+            function isAdmin(user) { return Boolean(user && user.role === 'ADMIN'); }
+
+            function escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
+            function todayISO() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function formatDateFR(isoDate) {
+                if (!isoDate) return '—';
+                const parts = String(isoDate).split('-');
+                return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
+            }
+
+            function formatDateTimeFR(isoString) {
+                if (!isoString) return '—';
+                const d = new Date(isoString);
+                return Number.isNaN(d.getTime()) ? isoString : d.toLocaleString('fr-FR', {
+                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+            }
+
+            function canAccessAlert(alerte, user) {
+                if (!alerte || !user) return false;
+                if (alerte.statut === 'BROUILLON') return alerte.creePar === user.username;
+                if (isSiegeUser(user)) return true;
+                if (alerte.espaceSaisie === 'SIEGE') return false;
+                const userReg = normaliserRegion(user.region);
+                const targetReg = normaliserRegion(alerte.regionConcernee);
+                return alerte.creePar === user.username || (Boolean(targetReg) && targetReg === userReg);
+            }
+
+            function canEditAlertFields(alerte, user) {
+                if (!user) return false;
+                if (!alerte) return true;
+                if (alerte.statut === 'BROUILLON') return alerte.creePar === user.username;
+                return isAdmin(user);
+            }
+
+            function getStatusLabel(statut) {
+                if (statut === 'BROUILLON') return 'Brouillon';
+                if (statut === 'OUVERTE') return 'Ouverte';
+                if (statut === 'EN_COURS') return 'En cours de traitement';
+                return statut || '—';
+            }
+
+            function getStatusClass(statut) {
+                if (statut === 'BROUILLON') return 'status-brouillon';
+                if (statut === 'OUVERTE') return 'status-ouverte';
+                if (statut === 'EN_COURS') return 'status-en_cours';
+                return '';
+            }
+
+            function createSeedAlerts() {
+                const now = new Date();
+                const d1 = new Date(now.getTime() - 1000 * 60 * 60 * 5).toISOString();
+                const d2 = new Date(now.getTime() - 1000 * 60 * 60 * 2).toISOString();
+                const d3 = new Date(now.getTime() - 1000 * 60 * 40).toISOString();
+                return [
+                    {
+                        id: 'al-seed-1',
+                        reference: 'GA-2026-0001',
+                        dateAlerte: todayISO(),
+                        creePar: 'GA-RABAT-001',
+                        creeParFonction: 'Contrôleur Rabat',
+                        creeParRole: 'CONTROLEUR',
+                        regionCreateur: 'RABAT',
+                        regionConcernee: 'CASA',
+                        centreConcerne: 'CASA COMPLEXE MOHAMMED 5 CD',
+                        espaceSaisie: 'REGIONAL',
+                        objet: 'Écart critique d\'encaisse constaté lors d\'un contrôle inopiné inter-régional',
+                        risqueIdentifie: 'Risque élevé de détournement de fonds et rupture de la piste d\'audit de caisse',
+                        niveauRisque: 'Critique',
+                        description: 'Lors d\'une intervention de contrôle permanent effectuée au centre CASA COMPLEXE MOHAMMED 5 CD, un écart significatif non justifié a été relevé entre le solde comptable journalier et l\'encaisse physique inventoriée.',
+                        recommandation: 'Geler immédiatement les opérations de la caisse concernée, diligenter un inventaire contradictoire sous 24h et informer la Direction Régionale CASA ainsi que le Siège.',
+                        statut: 'OUVERTE',
+                        reponses: [],
+                        historique: [
+                            { date: d1, auteur: 'GA-RABAT-001', role: 'CONTROLEUR', action: 'Création de la fiche d\'alerte (Brouillon)' },
+                            { date: d2, auteur: 'GA-RABAT-001', role: 'CONTROLEUR', action: 'Soumission de l\'alerte (Statut : Ouverte → visible par GA-RABAT-001, Région CASA et Siège)' }
+                        ]
+                    },
+                    {
+                        id: 'al-seed-2',
+                        reference: 'GA-2026-0002',
+                        dateAlerte: todayISO(),
+                        creePar: 'GA-MARRAKECH-001',
+                        creeParFonction: 'Contrôleur Marrakech',
+                        creeParRole: 'CONTROLEUR',
+                        regionCreateur: 'MARRAKECH',
+                        regionConcernee: 'MARRAKECH',
+                        centreConcerne: 'MARRAKECH CTD',
+                        espaceSaisie: 'REGIONAL',
+                        objet: 'Défaillance répétée de sécurisation des plis recommandés de valeur',
+                        risqueIdentifie: 'Risque de perte ou spoliation d\'envois sensibles et atteinte à l\'image institutionnelle',
+                        niveauRisque: 'Très élevé',
+                        description: 'Constat de stockage temporaire d\'envois sensibles hors local sécurisé sans double signature lors du changement d\'équipe.',
+                        recommandation: 'Rétablir immédiatement le contrôle à double clé et exiger une consignation systématique sur le registre dédié.',
+                        statut: 'EN_COURS',
+                        reponses: [
+                            {
+                                date: d3,
+                                auteur: 'GA-CHEF-001',
+                                role: 'CHEF_SERVICE',
+                                commentaire: 'Alerte prise en charge par le Siège. Mission de vérification complémentaire programmée avec le Service Opération Régional Marrakech.'
+                            }
+                        ],
+                        historique: [
+                            { date: d1, auteur: 'GA-MARRAKECH-001', role: 'CONTROLEUR', action: 'Création et soumission de l\'alerte (Statut : Ouverte)' },
+                            { date: d3, auteur: 'GA-CHEF-001', role: 'CHEF_SERVICE', action: 'Prise en charge et réponse hiérarchique (Statut : En cours de traitement)' }
+                        ]
+                    }
+                ];
+            }
+
+            function loadStore() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) { alerts = parsed; return; }
+                    }
+                } catch (e) {}
+                alerts = createSeedAlerts();
+                saveStore();
+            }
+
+            function saveStore() {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts)); } catch (e) {}
+            }
+
+            function generateNextReference() {
+                const year = new Date().getFullYear();
+                const prefix = `GA-${year}-`;
+                let maxNum = 0;
+                alerts.forEach(a => {
+                    if (a.reference && a.reference.startsWith(prefix)) {
+                        const num = parseInt(a.reference.slice(prefix.length), 10);
+                        if (!Number.isNaN(num) && num > maxNum) maxNum = num;
+                    }
+                });
+                return `${prefix}${String(maxNum + 1).padStart(4, '0')}`;
+            }
+
+            const el = {
+                sidebar: document.getElementById('app-sidebar'),
+                btnMobileMenu: document.getElementById('btn-mobile-menu'),
+                roleSwitcher: document.getElementById('role-switcher'),
+                btnResetDemo: document.getElementById('btn-reset-demo'),
+                sidebarUserName: document.getElementById('sidebar-user-name'),
+                sidebarSpacePill: document.getElementById('sidebar-space-pill'),
+                sidebarUserRole: document.getElementById('sidebar-user-role'),
+                scopeIndicator: document.getElementById('scope-indicator'),
+                navFiches: document.getElementById('nav-fiches'),
+                navBdd: document.getElementById('nav-bdd'),
+                navAccesItem: document.getElementById('nav-acces-item'),
+                navAcces: document.getElementById('nav-acces'),
+                btnLogout: document.getElementById('btn-logout'),
+                btnRefreshPage: document.getElementById('btn-refresh-page'),
+                kpiOuvertes: document.getElementById('kpi-ouvertes'),
+                kpiEnCours: document.getElementById('kpi-encours'),
+                kpiBrouillons: document.getElementById('kpi-brouillons'),
+                kpiTotal: document.getElementById('kpi-total'),
+                formTitle: document.getElementById('form-section-title'),
+                formStatusBadge: document.getElementById('form-status-badge'),
+                recordCounter: document.getElementById('record-counter'),
+                btnPrev: document.getElementById('btn-prev-alert'),
+                btnNext: document.getElementById('btn-next-alert'),
+                btnNew: document.getElementById('btn-new-alert'),
+                reference: document.getElementById('ga-reference'),
+                date: document.getElementById('ga-date'),
+                createur: document.getElementById('ga-createur'),
+                regionCreateur: document.getElementById('ga-region-createur'),
+                regionConcernee: document.getElementById('ga-region-concernee'),
+                centre: document.getElementById('ga-centre'),
+                visibilityBanner: document.getElementById('visibility-banner'),
+                objet: document.getElementById('ga-objet'),
+                niveauRisque: document.getElementById('ga-niveau-risque'),
+                risque: document.getElementById('ga-risque'),
+                description: document.getElementById('ga-description'),
+                recommandation: document.getElementById('ga-recommandation'),
+                btnSaveDraft: document.getElementById('btn-save-draft'),
+                btnSubmitAlert: document.getElementById('btn-submit-alert'),
+                btnSaveEdit: document.getElementById('btn-save-edit'),
+                editLockHint: document.getElementById('edit-lock-hint'),
+                responsesContainer: document.getElementById('responses-container'),
+                responseAccessLabel: document.getElementById('response-access-label'),
+                siegeResponseForm: document.getElementById('siege-response-form'),
+                responseText: document.getElementById('ga-response-text'),
+                btnTakeCharge: document.getElementById('btn-take-charge'),
+                historyContainer: document.getElementById('history-container'),
+                filterSearch: document.getElementById('filter-search'),
+                filterStatus: document.getElementById('filter-status'),
+                filterRegion: document.getElementById('filter-region'),
+                alertsTbody: document.getElementById('alerts-tbody'),
+                toast: document.getElementById('toast')
+            };
+
+            let toastTimer = null;
+            function showToast(msg) {
+                el.toast.textContent = msg;
+                el.toast.classList.add('visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.toast.classList.remove('visible'), 3600);
+            }
+
+            function populateRegionSelects() {
+                const regions = Object.keys(CENTRES_PAR_REGION);
+                const formOpts = ['<option value="">— Sélectionner une région —</option>'];
+                const filterOpts = ['<option value="">Toutes les régions</option>'];
+                regions.forEach(reg => {
+                    const label = REGION_LABELS[reg] || reg;
+                    formOpts.push(`<option value="${escapeHtml(reg)}">${escapeHtml(label)}</option>`);
+                    filterOpts.push(`<option value="${escapeHtml(reg)}">${escapeHtml(label)}</option>`);
+                });
+                el.regionConcernee.innerHTML = formOpts.join('');
+                el.filterRegion.innerHTML = filterOpts.join('');
+            }
+
+            function populateCentresForRegion(regionKey, selectedCentre = '') {
+                const reg = normaliserRegion(regionKey);
+                const list = CENTRES_PAR_REGION[reg] || [];
+                if (!reg || list.length === 0) {
+                    el.centre.innerHTML = '<option value="">— Sélectionner d\'abord une région —</option>';
+                    return;
+                }
+                const opts = ['<option value="">— Sélectionner un centre / une entité —</option>'];
+                list.forEach(c => {
+                    const sel = c === selectedCentre ? ' selected' : '';
+                    opts.push(`<option value="${escapeHtml(c)}"${sel}>${escapeHtml(c)}</option>`);
+                });
+                el.centre.innerHTML = opts.join('');
+            }
+
+            function updateVisibilityBanner() {
+                const regX = normaliserRegion(el.regionConcernee.value);
+                const creatorName = el.createur.value || currentUser.username;
+                const creatorReg = normaliserRegion(el.regionCreateur.value || currentUser.region);
+                const current = getSelectedAlert();
+                const isSiegeEntry = current ? current.espaceSaisie === 'SIEGE' : isSiegeUser(currentUser);
+
+                if (isSiegeEntry) {
+                    el.visibilityBanner.innerHTML =
+                        `<span><strong>Règle de visibilité (Alerte Siège) :</strong> confidentielle à l'<strong>Espace Siège</strong> (Admin + Directeur + 5 Chefs de service).</span>`;
+                    return;
+                }
+                if (!regX) {
+                    el.visibilityBanner.innerHTML =
+                        `<span><strong>Règle de visibilité après soumission :</strong> sélectionnez une région concernée (Région X) pour prévisualiser les destinataires autorisés.</span>`;
+                    return;
+                }
+                const interNote = (creatorReg && creatorReg !== regX)
+                    ? ` <em>(Cas inter-régions : les autres contrôleurs de ${escapeHtml(creatorReg)} ne verront pas cette alerte.)</em>`
+                    : '';
+                el.visibilityBanner.innerHTML =
+                    `<span><strong>Visibilité après soumission :</strong> <strong>${escapeHtml(creatorName)}</strong> (créateur) + tous les contrôleurs de la région <strong>${escapeHtml(regX)}</strong> + tout le <strong>Siège</strong> (Admin + Directeur + 5 Chefs de service).${interNote}</span>`;
+            }
+
+            function getVisibleAlerts() { return alerts.filter(a => canAccessAlert(a, currentUser)); }
+
+            function getFilteredVisibleAlerts() {
+                const visible = getVisibleAlerts();
+                const q = el.filterSearch.value.trim().toLowerCase();
+                const st = el.filterStatus.value;
+                const reg = normaliserRegion(el.filterRegion.value);
+                return visible.filter(a => {
+                    if (st && a.statut !== st) return false;
+                    if (reg && normaliserRegion(a.regionConcernee) !== reg) return false;
+                    if (q) {
+                        const hay = `${a.reference} ${a.objet} ${a.centreConcerne} ${a.regionConcernee} ${a.creePar} ${a.risqueIdentifie}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    return true;
+                });
+            }
+
+            function getSelectedAlert() {
+                return selectedAlertId ? (getVisibleAlerts().find(a => a.id === selectedAlertId) || null) : null;
+            }
+
+            function clearValidationErrors() {
+                document.querySelectorAll('.field.has-error').forEach(node => node.classList.remove('has-error'));
+            }
+
+            function validateForm() {
+                clearValidationErrors();
+                let ok = true;
+                [
+                    { wrap: 'wrap-date', val: el.date.value.trim() },
+                    { wrap: 'wrap-region', val: el.regionConcernee.value.trim() },
+                    { wrap: 'wrap-centre', val: el.centre.value.trim() },
+                    { wrap: 'wrap-objet', val: el.objet.value.trim() },
+                    { wrap: 'wrap-niveau', val: el.niveauRisque.value.trim() },
+                    { wrap: 'wrap-risque', val: el.risque.value.trim() },
+                    { wrap: 'wrap-description', val: el.description.value.trim() },
+                    { wrap: 'wrap-recommandation', val: el.recommandation.value.trim() }
+                ].forEach(c => {
+                    if (!c.val) { document.getElementById(c.wrap).classList.add('has-error'); ok = false; }
+                });
+                return ok;
+            }
+
+            function setFormFieldsDisabled(disabled) {
+                el.date.readOnly = disabled;
+                el.regionConcernee.disabled = disabled;
+                el.centre.disabled = disabled;
+                el.objet.readOnly = disabled;
+                el.niveauRisque.disabled = disabled;
+                el.risque.readOnly = disabled;
+                el.description.readOnly = disabled;
+                el.recommandation.readOnly = disabled;
+            }
+
+            function loadNewAlertForm() {
+                selectedAlertId = null;
+                clearValidationErrors();
+                el.formTitle.textContent = 'Nouvelle fiche d\'alerte — Saisie';
+                el.formStatusBadge.textContent = 'Nouveau brouillon';
+                el.formStatusBadge.className = 'status-badge status-brouillon';
+                el.reference.value = '';
+                el.date.value = todayISO();
+                el.createur.value = currentUser.username;
+                el.regionCreateur.value = currentUser.region;
+                const defaultReg = isSiegeUser(currentUser) ? '' : normaliserRegion(currentUser.region);
+                el.regionConcernee.value = defaultReg;
+                populateCentresForRegion(defaultReg);
+                el.objet.value = '';
+                el.niveauRisque.value = 'Très élevé';
+                el.risque.value = '';
+                el.description.value = '';
+                el.recommandation.value = '';
+                setFormFieldsDisabled(false);
+                el.btnSaveDraft.style.display = 'inline-flex';
+                el.btnSubmitAlert.style.display = 'inline-flex';
+                el.btnSaveEdit.style.display = 'none';
+                el.editLockHint.textContent = 'Vous pouvez enregistrer en brouillon ou soumettre directement l\'alerte.';
+                updateVisibilityBanner();
+                renderFollowUpAndHistory(null);
+                updateNavigationButtons();
+                renderTable();
+            }
+
+            function loadAlertIntoForm(alerte) {
+                if (!alerte) { loadNewAlertForm(); return; }
+                selectedAlertId = alerte.id;
+                clearValidationErrors();
+                el.formTitle.textContent = `Fiche d'alerte ${alerte.reference}`;
+                el.formStatusBadge.textContent = getStatusLabel(alerte.statut);
+                el.formStatusBadge.className = `status-badge ${getStatusClass(alerte.statut)}`;
+                el.reference.value = alerte.reference;
+                el.date.value = alerte.dateAlerte;
+                el.createur.value = alerte.creePar;
+                el.regionCreateur.value = alerte.regionCreateur;
+                el.regionConcernee.value = normaliserRegion(alerte.regionConcernee);
+                populateCentresForRegion(alerte.regionConcernee, alerte.centreConcerne);
+                el.objet.value = alerte.objet;
+                el.niveauRisque.value = alerte.niveauRisque || 'Très élevé';
+                el.risque.value = alerte.risqueIdentifie;
+                el.description.value = alerte.description;
+                el.recommandation.value = alerte.recommandation;
+
+                const editable = canEditAlertFields(alerte, currentUser);
+                setFormFieldsDisabled(!editable);
+
+                if (alerte.statut === 'BROUILLON' && editable) {
+                    el.btnSaveDraft.style.display = 'inline-flex';
+                    el.btnSubmitAlert.style.display = 'inline-flex';
+                    el.btnSaveEdit.style.display = 'none';
+                    el.editLockHint.textContent = 'Brouillon modifiable. Cliquez sur « Soumettre l\'alerte » pour la remonter.';
+                } else if (editable && isAdmin(currentUser)) {
+                    el.btnSaveDraft.style.display = 'none';
+                    el.btnSubmitAlert.style.display = 'none';
+                    el.btnSaveEdit.style.display = 'inline-flex';
+                    el.editLockHint.textContent = 'Mode Administrateur : toute modification est enregistrée dans le journal de traçabilité.';
+                } else {
+                    el.btnSaveDraft.style.display = 'none';
+                    el.btnSubmitAlert.style.display = 'none';
+                    el.btnSaveEdit.style.display = 'none';
+                    el.editLockHint.textContent = isSiegeUser(currentUser)
+                        ? 'Fiche soumise en lecture seule. Utilisez le bloc « Suivi & Réponses hiérarchiques » ci-dessous.'
+                        : 'Fiche soumise : verrouillée contre toute modification (traçabilité garantie).';
+                }
+                updateVisibilityBanner();
+                renderFollowUpAndHistory(alerte);
+                updateNavigationButtons();
+                renderTable();
+            }
+
+            function renderFollowUpAndHistory(alerte) {
+                if (!alerte) {
+                    el.responseAccessLabel.textContent = 'Accessible après soumission';
+                    el.responsesContainer.innerHTML = '<div class="empty-state">Enregistrez et soumettez l\'alerte pour activer le suivi hiérarchique.</div>';
+                    el.siegeResponseForm.style.display = 'none';
+                    el.historyContainer.innerHTML = '<div class="empty-state">Aucune opération enregistrée sur cette nouvelle fiche.</div>';
+                    return;
+                }
+                if (alerte.statut === 'BROUILLON') {
+                    el.responseAccessLabel.textContent = 'En attente de soumission';
+                    el.responsesContainer.innerHTML = '<div class="empty-state">Cette alerte est encore en brouillon. Soumettez-la pour permettre la prise en charge par le Siège.</div>';
+                    el.siegeResponseForm.style.display = 'none';
+                } else {
+                    const siegeCanRespond = isSiegeUser(currentUser);
+                    el.responseAccessLabel.textContent = siegeCanRespond ? 'Vous pouvez répondre et prendre en charge' : 'Lecture seule (réponses du Siège)';
+                    const reps = Array.isArray(alerte.reponses) ? alerte.reponses : [];
+                    el.responsesContainer.innerHTML = reps.length === 0
+                        ? '<div class="empty-state">Aucune réponse hiérarchique enregistrée pour le moment.</div>'
+                        : reps.map(r => `
+                            <div class="response-item">
+                                <div class="response-meta">
+                                    <span class="response-author">${escapeHtml(r.auteur)} (${escapeHtml(r.role)})</span>
+                                    <span>${escapeHtml(formatDateTimeFR(r.date))}</span>
+                                </div>
+                                <div class="response-text">${escapeHtml(r.commentaire)}</div>
+                            </div>`).join('');
+                    el.siegeResponseForm.style.display = siegeCanRespond ? 'flex' : 'none';
+                    el.responseText.value = '';
+                }
+                const hist = Array.isArray(alerte.historique) ? alerte.historique : [];
+                el.historyContainer.innerHTML = hist.length === 0
+                    ? '<div class="empty-state">Aucun événement dans l\'historique.</div>'
+                    : [...hist].reverse().map(h => `
+                        <div class="history-item">
+                            <div class="history-time">${escapeHtml(formatDateTimeFR(h.date))} · ${escapeHtml(h.auteur)} (${escapeHtml(h.role)})</div>
+                            <div>${escapeHtml(h.action)}</div>
+                        </div>`).join('');
+            }
+
+            function updateNavigationButtons() {
+                const visible = getVisibleAlerts();
+                if (!selectedAlertId || visible.length === 0) {
+                    el.recordCounter.textContent = visible.length > 0 ? `Nouvelle fiche (${visible.length} visibles)` : 'Nouvelle fiche';
+                    el.btnPrev.disabled = visible.length === 0;
+                    el.btnNext.disabled = visible.length === 0;
+                    return;
+                }
+                const idx = visible.findIndex(a => a.id === selectedAlertId);
+                el.recordCounter.textContent = `Fiche ${idx + 1} / ${visible.length}`;
+                el.btnPrev.disabled = idx <= 0;
+                el.btnNext.disabled = idx === -1 || idx >= visible.length - 1;
+            }
+
+            function collectFormValues() {
+                return {
+                    dateAlerte: el.date.value.trim(),
+                    regionConcernee: normaliserRegion(el.regionConcernee.value),
+                    centreConcerne: el.centre.value.trim(),
+                    objet: el.objet.value.trim(),
+                    niveauRisque: el.niveauRisque.value.trim(),
+                    risqueIdentifie: el.risque.value.trim(),
+                    description: el.description.value.trim(),
+                    recommandation: el.recommandation.value.trim()
+                };
+            }
+
+            function saveAlert(targetStatus) {
+                if (!validateForm()) { showToast('Veuillez renseigner tous les champs obligatoires signalés.'); return; }
+                const values = collectFormValues();
+                const nowIso = new Date().toISOString();
+                let current = getSelectedAlert();
+
+                if (!current) {
+                    const ref = generateNextReference();
+                    const newAlert = {
+                        id: 'al-' + Date.now(),
+                        reference: ref,
+                        ...values,
+                        creePar: currentUser.username,
+                        creeParFonction: currentUser.fonction,
+                        creeParRole: currentUser.role,
+                        regionCreateur: normaliserRegion(currentUser.region),
+                        espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
+                        statut: targetStatus,
+                        reponses: [],
+                        historique: [{
+                            date: nowIso,
+                            auteur: currentUser.username,
+                            role: currentUser.role,
+                            action: targetStatus === 'OUVERTE'
+                                ? `Création et soumission de l'alerte (${values.regionConcernee} — ${values.centreConcerne})`
+                                : `Enregistrement en brouillon (${values.regionConcernee} — ${values.centreConcerne})`
+                        }]
+                    };
+                    alerts.unshift(newAlert);
+                    saveStore();
+                    renderAll(newAlert.id);
+                    showToast(targetStatus === 'OUVERTE'
+                        ? `Alerte ${ref} soumise et remontée vers la région ${values.regionConcernee} et le Siège.`
+                        : `Brouillon ${ref} enregistré.`);
+                    return;
+                }
+
+                Object.assign(current, values);
+                if (targetStatus === 'OUVERTE' && current.statut === 'BROUILLON') {
+                    current.statut = 'OUVERTE';
+                    current.historique.push({
+                        date: nowIso, auteur: currentUser.username, role: currentUser.role,
+                        action: `Soumission de l'alerte (Statut : Ouverte → remontée à la région ${values.regionConcernee} et au Siège)`
+                    });
+                    saveStore();
+                    renderAll(current.id);
+                    showToast(`Alerte ${current.reference} soumise avec succès.`);
+                } else {
+                    current.historique.push({
+                        date: nowIso, auteur: currentUser.username, role: currentUser.role,
+                        action: current.statut === 'BROUILLON' ? 'Modification du brouillon' : 'Modification administrative de la fiche (tracée)'
+                    });
+                    saveStore();
+                    renderAll(current.id);
+                    showToast(`Modifications enregistrées sur ${current.reference}.`);
+                }
+            }
+
+            function addSiegeResponse() {
+                const current = getSelectedAlert();
+                if (!current || !isSiegeUser(currentUser) || current.statut === 'BROUILLON') return;
+                const text = el.responseText.value.trim();
+                if (!text) { showToast('Veuillez saisir une réponse ou orientation hiérarchique.'); el.responseText.focus(); return; }
+                const nowIso = new Date().toISOString();
+                current.reponses = Array.isArray(current.reponses) ? current.reponses : [];
+                current.reponses.push({ date: nowIso, auteur: currentUser.username, role: currentUser.role, commentaire: text });
+                const prev = current.statut;
+                current.statut = 'EN_COURS';
+                current.historique.push({
+                    date: nowIso, auteur: currentUser.username, role: currentUser.role,
+                    action: prev === 'OUVERTE'
+                        ? 'Prise en charge et ajout d\'une réponse hiérarchique (Statut : En cours de traitement)'
+                        : 'Ajout d\'une réponse / orientation hiérarchique'
+                });
+                saveStore();
+                renderAll(current.id);
+                showToast(`Réponse hiérarchique ajoutée à ${current.reference}.`);
+            }
+
+            function renderHeaderAndKpis() {
+                const siege = isSiegeUser(currentUser);
+                el.sidebarUserName.textContent = currentUser.username;
+                el.sidebarSpacePill.textContent = siege ? 'Siège' : 'Régional';
+                el.sidebarUserRole.textContent = `${currentUser.fonction} · ${siege ? 'Espace Siège' : 'Région ' + currentUser.region}`;
+                el.navAccesItem.style.display = isAdmin(currentUser) ? 'block' : 'none';
+                el.scopeIndicator.textContent = siege
+                    ? 'Espace Siège · Visibilité globale'
+                    : `Visibilité : mes alertes + région ${currentUser.region}`;
+
+                const visible = getVisibleAlerts();
+                el.kpiOuvertes.textContent = visible.filter(a => a.statut === 'OUVERTE').length;
+                el.kpiEnCours.textContent = visible.filter(a => a.statut === 'EN_COURS').length;
+                el.kpiBrouillons.textContent = visible.filter(a => a.statut === 'BROUILLON' && a.creePar === currentUser.username).length;
+                el.kpiTotal.textContent = visible.length;
+            }
+
+            function renderTable() {
+                const list = getFilteredVisibleAlerts();
+                if (list.length === 0) {
+                    el.alertsTbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:24px; font-weight:600;">Aucune alerte visible correspondant aux critères.</td></tr>';
+                    return;
+                }
+                el.alertsTbody.innerHTML = list.map(a => {
+                    const selectedCls = a.id === selectedAlertId ? ' class="selected-row"' : '';
+                    const riskCls = a.niveauRisque === 'Critique' ? 'risk-pill risk-critique' : 'risk-pill';
+                    return `
+                        <tr data-id="${escapeHtml(a.id)}"${selectedCls}>
+                            <td class="ref-code">${escapeHtml(a.reference)}</td>
+                            <td>${escapeHtml(formatDateFR(a.dateAlerte))}</td>
+                            <td><strong>${escapeHtml(a.regionConcernee)}</strong></td>
+                            <td>${escapeHtml(a.centreConcerne)}</td>
+                            <td>${escapeHtml(a.objet)}</td>
+                            <td><span class="${riskCls}">${escapeHtml(a.niveauRisque)}</span></td>
+                            <td>${escapeHtml(a.creePar)} <span style="opacity:0.78;">(${escapeHtml(a.regionCreateur)})</span></td>
+                            <td><span class="status-badge ${getStatusClass(a.statut)}">${escapeHtml(getStatusLabel(a.statut))}</span></td>
+                        </tr>`;
+                }).join('');
+            }
+
+            function renderAll(selectId = selectedAlertId) {
+                renderHeaderAndKpis();
+                const visible = getVisibleAlerts();
+                const target = selectId ? visible.find(a => a.id === selectId) : null;
+                if (target) loadAlertIntoForm(target);
+                else loadNewAlertForm();
+            }
+
+            el.btnMobileMenu.addEventListener('click', () => el.sidebar.classList.toggle('open'));
+
+            el.roleSwitcher.addEventListener('change', () => {
+                const key = el.roleSwitcher.value;
+                if (DEMO_USERS[key]) {
+                    currentUser = DEMO_USERS[key];
+                    const visible = getVisibleAlerts();
+                    const stillVisible = visible.some(a => a.id === selectedAlertId);
+                    renderAll(stillVisible ? selectedAlertId : (visible[0] ? visible[0].id : null));
+                    showToast(`Profil actif : ${currentUser.username} (${currentUser.fonction})`);
+                }
+            });
+
+            el.btnResetDemo.addEventListener('click', () => {
+                alerts = createSeedAlerts();
+                saveStore();
+                const visible = getVisibleAlerts();
+                renderAll(visible[0] ? visible[0].id : null);
+                showToast('Données de démonstration réinitialisées.');
+            });
+
+            el.btnRefreshPage.addEventListener('click', () => {
+                renderAll(selectedAlertId);
+                showToast('Affichage actualisé.');
+            });
+
+            el.regionConcernee.addEventListener('change', () => {
+                populateCentresForRegion(el.regionConcernee.value);
+                updateVisibilityBanner();
+            });
+
+            el.btnNew.addEventListener('click', () => { loadNewAlertForm(); el.objet.focus(); });
+            el.btnSaveDraft.addEventListener('click', () => saveAlert('BROUILLON'));
+            el.btnSubmitAlert.addEventListener('click', () => saveAlert('OUVERTE'));
+            el.btnSaveEdit.addEventListener('click', () => { const cur = getSelectedAlert(); if (cur) saveAlert(cur.statut); });
+            el.btnTakeCharge.addEventListener('click', addSiegeResponse);
+
+            el.btnPrev.addEventListener('click', () => {
+                const visible = getVisibleAlerts();
+                if (!visible.length) return;
+                if (!selectedAlertId) { loadAlertIntoForm(visible[0]); return; }
+                const idx = visible.findIndex(a => a.id === selectedAlertId);
+                if (idx > 0) loadAlertIntoForm(visible[idx - 1]);
+            });
+
+            el.btnNext.addEventListener('click', () => {
+                const visible = getVisibleAlerts();
+                if (!visible.length) return;
+                if (!selectedAlertId) { loadAlertIntoForm(visible[0]); return; }
+                const idx = visible.findIndex(a => a.id === selectedAlertId);
+                if (idx >= 0 && idx < visible.length - 1) loadAlertIntoForm(visible[idx + 1]);
+            });
+
+            el.alertsTbody.addEventListener('click', (evt) => {
+                const row = evt.target.closest('tr[data-id]');
+                if (!row) return;
+                const found = getVisibleAlerts().find(a => a.id === row.dataset.id);
+                if (found) { loadAlertIntoForm(found); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+            });
+
+            el.filterSearch.addEventListener('input', renderTable);
+            el.filterStatus.addEventListener('change', renderTable);
+            el.filterRegion.addEventListener('change', renderTable);
+
+            el.navFiches.addEventListener('click', (e) => {
+                e.preventDefault();
+                el.sidebar.classList.remove('open');
+            });
+            el.navBdd.addEventListener('click', (e) => {
+                e.preventDefault();
+                el.sidebar.classList.remove('open');
+                showToast('La feuille « 2. BDD des alertes » (qui regroupe aussi les archives) sera créée à la prochaine étape.');
+            });
+            el.navAcces.addEventListener('click', (e) => {
+                e.preventDefault();
+                el.sidebar.classList.remove('open');
+                showToast('La feuille « 3. Gestion des accès » (Admin, inspirée de FCI) sera créée lors du branchement Firebase.');
+            });
+            el.btnLogout.addEventListener('click', () => showToast('En mode prévisualisation, utilisez le sélecteur « Compte » en haut pour changer d\'utilisateur.'));
+
+            populateRegionSelects();
+            loadStore();
+            const initialVisible = getVisibleAlerts();
+            renderAll(initialVisible[0] ? initialVisible[0].id : null);
+        })();
+    </script>
+</body>
+</html>
