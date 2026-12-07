@@ -424,8 +424,65 @@
             await fetchWithTimeout(`${getBaseUrl()}/${HIDDEN_COLLECTION}/${encodeURIComponent(m.id)}`, { method: 'DELETE', headers });
         }
         writeLocalAlerts([]);
+        try {
+            window.dispatchEvent(new CustomEvent('ga-db-synced', { detail: { count: 0, source: 'admin-clear' } }));
+        } catch (e) {}
         await window.GALicenseService.writeAuditEntry('VIDAGE_GLOBAL_BDD', 'GLOBAL', `BDD GA vidée (${autoSnap.count} alerte(s) sauvegardées dans ${autoSnap.id}).`);
         return autoSnap;
+    }
+
+    async function masquerAlertesUtilisateurActuel() {
+        const cur = window.GAAuth && window.GAAuth.getCurrentUser();
+        if (!cur || !cur.uid) throw new Error('Session utilisateur introuvable.');
+        const headers = await getAuthHeaders(false);
+        const visibleLocal = readLocalAlerts();
+        const existingHidden = new Set();
+
+        try {
+            const hResp = await fetchWithTimeout(
+                `${getBaseUrl()}/${HIDDEN_COLLECTION}/${encodeURIComponent(cur.uid)}`,
+                { method: 'GET', headers }
+            );
+            if (hResp.ok) {
+                const hObj = docToObject(await hResp.json());
+                if (Array.isArray(hObj.hiddenIds)) {
+                    hObj.hiddenIds.forEach(id => existingHidden.add(id));
+                }
+            }
+        } catch (e) {}
+
+        let newlyMasked = 0;
+        visibleLocal.forEach(a => {
+            if (a && a.id && !existingHidden.has(a.id)) {
+                existingHidden.add(a.id);
+                newlyMasked++;
+            }
+        });
+
+        const payload = {
+            username: cur.username,
+            region: window.GAAuth.normaliserRegion(cur.region),
+            hiddenIds: [...existingHidden],
+            updatedAt: new Date().toISOString()
+        };
+
+        const resp = await fetchWithTimeout(
+            `${getBaseUrl()}/${HIDDEN_COLLECTION}/${encodeURIComponent(cur.uid)}`,
+            {
+                method: 'PATCH',
+                headers,
+                body: JSON.stringify(objectToFields(payload))
+            }
+        );
+        if (!resp.ok) {
+            throw new Error(`Échec du vidage de votre vue personnelle dans Firestore (HTTP ${resp.status}).`);
+        }
+
+        writeLocalAlerts([]);
+        try {
+            window.dispatchEvent(new CustomEvent('ga-db-synced', { detail: { count: 0, source: 'user-mask' } }));
+        } catch (e) {}
+        return { newlyMasked, totalMasked: existingHidden.size };
     }
 
     async function listerMasquesUtilisateurs() {
@@ -473,6 +530,7 @@
         restaurerSnapshotBackup,
         supprimerSnapshotBackup,
         viderBaseDonneesAdmin,
+        masquerAlertesUtilisateurActuel,
         listerMasquesUtilisateurs,
         restaurerMasquesUtilisateur,
         listerJournalAudit
