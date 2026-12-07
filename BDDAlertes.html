@@ -540,8 +540,8 @@
                         <span class="badge-status badge-active">Actif</span>
                     </a>
                 </li>
-                <li id="nav-acces-item" style="display:none;">
-                    <a href="#gestion-acces" id="nav-acces">
+                <li id="nav-acces-item">
+                    <a href="GestionAcces.html" id="nav-acces">
                         <span>4. Gestion des accès</span>
                         <span class="badge-status badge-admin">Admin</span>
                     </a>
@@ -1027,7 +1027,8 @@
                 el.sidebarAccountType.textContent = currentUser.accountLabel;
                 el.sidebarUserName.textContent = currentUser.username;
                 el.sidebarUserRegion.textContent = isSiegeUser(currentUser) ? 'Espace Siège' : `Région ${currentUser.region}`;
-                el.navAccesItem.style.display = isAdmin(currentUser) ? 'block' : 'none';
+                // Provisoire avant branchement Firebase Auth : accès direct à GestionAcces.html pour tests (sera réservé à isAdmin() avec login.html)
+                el.navAccesItem.style.display = 'block';
 
                 const visible = getVisibleAlerts();
                 el.kpiTotal.textContent = visible.length;
@@ -1184,10 +1185,8 @@
             });
             el.fSearch.addEventListener('input', renderTable);
 
-            el.navAcces.addEventListener('click', (e) => {
-                e.preventDefault();
+            el.navAcces.addEventListener('click', () => {
                 el.sidebar.classList.remove('open');
-                showToast('La feuille « 4. Gestion des accès » (Admin) sera créée lors du branchement Firebase.');
             });
             el.btnLogout.addEventListener('click', () => showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.'));
 
