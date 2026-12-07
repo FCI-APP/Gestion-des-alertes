@@ -1,0 +1,2583 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light">
+    <title>Gestion des alertes V1 — Feuille 3 : Analyse et pilotage</title>
+    <meta name="description" content="Gestion des alertes V1 — Tableau de bord, analyse décisionnelle et pilotage du contrôle permanent (Barid Al-Maghrib).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js (graphiques interactifs) & SheetJS (Export Excel multi-onglets) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        html, :root, body {
+            color-scheme: light only !important;
+            forced-color-adjust: none !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            forced-color-adjust: none !important;
+        }
+
+        :root {
+            /* Palette validée : 90 % Jaune institutionnel, écritures bleues & TOUS les boutons en bleu */
+            --yellow-canvas: #FFF3B0;
+            --yellow-surface: #FFF9D2;
+            --yellow-surface-elevated: #FFFBE0;
+            --yellow-band: #FFE45E;
+            --yellow-sidebar-top: #F2C000;
+            --yellow-sidebar: #FFD60A;
+            --yellow-sidebar-end: #F8CA00;
+            --yellow-input: #FFFDF2;
+            --yellow-hover: #FFEC85;
+
+            --blue-ink: #082567;
+            --blue-strong: #0D3B8E;
+            --blue-btn: #0D3B8E;
+            --blue-btn-hover: #1554C4;
+            --blue-btn-active: #072059;
+            --blue-muted: #244B8F;
+            --blue-border: rgba(8, 37, 103, 0.30);
+            --blue-border-strong: rgba(8, 37, 103, 0.62);
+
+            /* Couleurs dédiées aux États & aux Risques */
+            --color-green-bg: #DCFCE7;
+            --color-green-border: #15803D;
+            --color-green-text: #14532D;
+
+            --color-yellow-bg: #FEF08A;
+            --color-yellow-border: #A16207;
+            --color-yellow-text: #713F12;
+
+            --color-orange-bg: #FFEDD5;
+            --color-orange-border: #C2410C;
+            --color-orange-text: #7C2D12;
+
+            --color-red-bg: #FEE2E2;
+            --color-red-border: #B91C1C;
+            --color-red-text: #7F1D1D;
+
+            --sidebar-width: 268px;
+            --shadow-sm: 0 2px 8px rgba(8, 37, 103, 0.09);
+            --shadow-md: 0 8px 22px rgba(8, 37, 103, 0.14);
+            --radius-sm: 7px;
+            --radius-md: 11px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            background-color: var(--yellow-canvas);
+            background-image: linear-gradient(180deg, #FFEA85 0%, #FFF3B0 280px, #FFF6C2 100%);
+            color: var(--blue-ink);
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ==================== TOUS LES BOUTONS EN BLEU ==================== */
+        .btn {
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            padding: 9px 15px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--blue-ink);
+            background: var(--blue-btn);
+            color: var(--yellow-sidebar);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 3px 9px rgba(8, 37, 103, 0.22);
+            transition: background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--blue-btn-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(8, 37, 103, 0.28);
+        }
+
+        .btn:active:not(:disabled) { background: var(--blue-btn-active); transform: translateY(0); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none; }
+        .btn-sm { padding: 7px 12px; font-size: 0.79rem; }
+        .btn-xs { padding: 5px 10px; font-size: 0.75rem; }
+        .btn-icon { width: 14px; height: 14px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+
+        .btn.is-active-view {
+            background: var(--blue-btn-active);
+            border: 2px solid var(--blue-ink);
+            box-shadow: inset 0 -3px 0 var(--yellow-sidebar), 0 4px 12px rgba(8, 37, 103, 0.28);
+        }
+
+        /* ==================== SIDEBAR FIXE À GAUCHE (IDENTIQUE AUX FEUILLES 1 & 2) ==================== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--yellow-sidebar) 0%, var(--yellow-sidebar-end) 100%);
+            color: var(--blue-ink);
+            position: fixed;
+            top: 0; left: 0; height: 100vh;
+            display: flex; flex-direction: column; justify-content: space-between;
+            z-index: 100;
+            border-right: 2.5px solid var(--blue-ink);
+            box-shadow: 3px 0 14px rgba(8, 37, 103, 0.15);
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 18px 14px 16px;
+            border-bottom: 2px solid var(--blue-ink);
+            background-color: var(--yellow-sidebar-top);
+            text-align: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
+            color: var(--blue-ink); line-height: 1.48; letter-spacing: 0.02em;
+        }
+
+        .sidebar-app-title {
+            margin-top: 8px; padding-top: 7px;
+            border-top: 1.5px solid rgba(8, 37, 103, 0.28);
+            font-size: 1rem; font-weight: 800; color: var(--blue-ink);
+        }
+
+        .sidebar-nav-title {
+            padding: 15px 16px 6px; font-size: 0.72rem; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--blue-ink); font-weight: 800;
+        }
+
+        .sidebar-nav { list-style: none; padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+
+        .sidebar-nav li a {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 11px 13px; background: var(--blue-btn); color: var(--yellow-sidebar);
+            text-decoration: none; font-size: 0.85rem; font-weight: 700;
+            border-radius: var(--radius-sm); border: 1.5px solid var(--blue-ink);
+            box-shadow: 0 3px 8px rgba(8, 37, 103, 0.20);
+            transition: background 0.18s ease, transform 0.16s ease;
+        }
+
+        .sidebar-nav li a:hover { background: var(--blue-btn-hover); transform: translateY(-1px); }
+
+        .sidebar-nav li.active a {
+            background: var(--blue-btn-active); border: 2px solid var(--blue-ink);
+            box-shadow: inset 4px 0 0 var(--yellow-sidebar), 0 4px 12px rgba(8, 37, 103, 0.28);
+        }
+
+        .badge-status { font-size: 0.63rem; padding: 3px 7px; border-radius: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+        .badge-active, .badge-admin { background: var(--yellow-sidebar); color: var(--blue-ink); }
+
+        .sidebar-bottom { display: flex; flex-direction: column; }
+
+        .sidebar-user-box {
+            margin: 10px 12px 12px; padding: 13px 12px;
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-radius: var(--radius-sm);
+            display: flex; flex-direction: column; gap: 4px; text-align: center;
+        }
+
+        .sidebar-account-type { font-size: 0.78rem; font-weight: 800; color: var(--blue-strong); }
+        .sidebar-user-name { font-size: 1rem; font-weight: 800; color: var(--blue-ink); letter-spacing: 0.02em; }
+        .sidebar-user-region { font-size: 0.82rem; font-weight: 700; color: var(--blue-muted); margin-bottom: 6px; }
+        .btn-sidebar-logout { width: 100%; padding: 8px 12px; font-size: 0.82rem; }
+
+        .sidebar-footer {
+            padding: 12px 14px; font-size: 0.74rem; font-weight: 700; text-align: center;
+            border-top: 1.5px solid var(--blue-border-strong); background: var(--yellow-sidebar-top);
+            color: var(--blue-ink); line-height: 1.45;
+        }
+
+        /* ==================== CONTENU PRINCIPAL À DROITE ==================== */
+        .main-content {
+            margin-left: var(--sidebar-width); flex-grow: 1; width: calc(100% - var(--sidebar-width));
+            padding: 20px 26px 46px; display: flex; flex-direction: column; gap: 16px;
+        }
+
+        .page-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--blue-ink);
+        }
+
+        .page-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .page-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .page-header h1 { font-size: 1.52rem; font-weight: 800; color: var(--blue-ink); letter-spacing: -0.02em; }
+        .page-header p { font-size: 0.83rem; font-weight: 600; color: var(--blue-muted); margin-top: 2px; }
+        .page-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .scope-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 0.74rem; font-weight: 800; color: var(--blue-ink);
+            background: var(--yellow-band); border: 1.5px solid var(--blue-ink);
+            padding: 3px 11px; border-radius: 999px; white-space: nowrap;
+        }
+
+        /* ==================== 5 COMPTEURS KPI PRINCIPAUX ==================== */
+        .kpi-strip { display: grid; grid-template-columns: repeat(5, minmax(135px, 1fr)); gap: 11px; }
+
+        .kpi-card {
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-radius: var(--radius-md);
+            padding: 12px 13px; box-shadow: var(--shadow-sm);
+            display: flex; flex-direction: column; gap: 3px; cursor: pointer; text-align: left; font-family: inherit;
+            transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .kpi-card:hover { background: var(--yellow-hover); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .kpi-card.active-tab { background: var(--yellow-band); border-width: 2px; box-shadow: 0 4px 12px rgba(8, 37, 103, 0.18); }
+
+        .kpi-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .kpi-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--blue-strong); }
+        .kpi-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid rgba(8, 37, 103, 0.42); }
+        .dot-total { background: var(--blue-ink); }
+        .dot-cloturee { background: #16A34A; }
+        .dot-encours { background: #EAB308; }
+        .dot-noncloturee { background: #DC2626; }
+        .dot-suivi { background: #1D4ED8; }
+        .kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--blue-ink); line-height: 1.15; }
+        .kpi-sub { font-size: 0.71rem; color: var(--blue-muted); font-weight: 600; line-height: 1.3; }
+
+        /* ==================== 4 INDICATEURS ANALYTIQUES DE PILOTAGE ==================== */
+        .analytics-kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(170px, 1fr)); gap: 11px; }
+
+        .akpi-card {
+            background: var(--yellow-surface-elevated);
+            border: 1.5px solid var(--blue-ink);
+            border-left: 5px solid var(--blue-strong);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .akpi-card.akpi-green { border-left-color: #15803D; }
+        .akpi-card.akpi-red { border-left-color: #B91C1C; }
+        .akpi-card.akpi-blue { border-left-color: #0D3B8E; }
+        .akpi-card.akpi-orange { border-left-color: #C2410C; }
+
+        .akpi-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .akpi-title { font-size: 0.73rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--blue-strong); }
+        .akpi-val-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .akpi-val { font-size: 1.48rem; font-weight: 800; color: var(--blue-ink); line-height: 1.15; }
+        .akpi-pct { font-size: 0.78rem; font-weight: 800; color: var(--blue-muted); }
+        .akpi-sub { font-size: 0.73rem; font-weight: 600; color: var(--blue-muted); line-height: 1.35; }
+
+        .progress-track {
+            width: 100%; height: 8px; background: rgba(8, 37, 103, 0.14);
+            border-radius: 999px; overflow: hidden; margin-top: 2px;
+        }
+        .progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+        .fill-green { background: #16A34A; }
+        .fill-red { background: #DC2626; }
+        .fill-blue { background: #0D3B8E; }
+        .fill-orange { background: #EA580C; }
+
+        /* ==================== BARRE DE FILTRES CROISÉS & MODES DE VUE ==================== */
+        .panel-card {
+            background: var(--yellow-surface);
+            border: 2px solid var(--blue-ink);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header-bar {
+            background: var(--yellow-band);
+            border-bottom: 1.5px solid var(--blue-ink);
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .panel-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .panel-header-top h2 {
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .panel-header-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .count-badge {
+            font-size: 0.76rem; font-weight: 800; color: var(--blue-ink);
+            background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
+            padding: 3px 11px; border-radius: 999px; white-space: nowrap;
+        }
+
+        .view-tabs-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .multi-filter-grid {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .filter-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .filter-group label {
+            font-size: 0.71rem; font-weight: 800; color: var(--blue-ink);
+            text-transform: uppercase; letter-spacing: 0.02em;
+        }
+        .filter-group select,
+        .filter-group input {
+            width: 100%; background: var(--yellow-input); color: var(--blue-ink);
+            border: 1.5px solid var(--blue-strong); border-radius: 6px; padding: 7px 8px;
+            font-family: inherit; font-size: 0.80rem; font-weight: 600;
+            text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+        }
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none; border-color: var(--blue-ink);
+            box-shadow: 0 0 0 3px rgba(21, 84, 196, 0.18);
+        }
+
+        /* ==================== ZONE BLEUE SYNTHÈSE DÉCISIONNELLE (STYLE FCI) ==================== */
+        .summary-card {
+            background: linear-gradient(135deg, #082567 0%, #0D3B8E 100%);
+            color: #FFFBE0;
+            border: 2px solid #04153D;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 10px 26px rgba(8, 37, 103, 0.24);
+            padding: 18px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .summary-top {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap; padding-bottom: 11px;
+            border-bottom: 1.5px solid rgba(255, 214, 10, 0.35);
+        }
+
+        .summary-title-center {
+            font-size: 1.02rem; font-weight: 800; color: #FFFFFF;
+            text-transform: uppercase; letter-spacing: 0.03em; text-align: center;
+        }
+
+        .summary-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .summary-side-label { font-size: 0.76rem; font-weight: 800; text-transform: uppercase; color: #FFD60A; }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 14px;
+        }
+
+        .summary-box {
+            background: rgba(4, 21, 61, 0.42);
+            border: 1.5px solid rgba(255, 214, 10, 0.42);
+            border-left: 5px solid #FFD60A;
+            border-radius: var(--radius-sm);
+            padding: 13px 15px;
+        }
+
+        .summary-box-title {
+            display: block; color: #FFD60A; margin-bottom: 8px;
+            text-transform: uppercase; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em;
+        }
+
+        .summary-lead { font-size: 0.90rem; font-weight: 600; color: #FFFFFF; line-height: 1.58; }
+        .summary-lead strong { color: #FFD60A; }
+
+        .priority-signals {
+            list-style: none; display: flex; flex-direction: column; gap: 7px;
+            font-size: 0.85rem; color: #FFFDF2;
+        }
+        .priority-signals li {
+            padding: 6px 9px; border-radius: 6px;
+            background: rgba(255, 255, 255, 0.07);
+            border-left: 3px solid #FFD60A;
+            line-height: 1.42;
+        }
+        .priority-signals li.sig-red { border-left-color: #EF4444; background: rgba(220, 38, 38, 0.22); }
+        .priority-signals li.sig-orange { border-left-color: #F97316; background: rgba(234, 88, 12, 0.20); }
+        .priority-signals li.sig-green { border-left-color: #22C55E; background: rgba(22, 163, 74, 0.20); }
+        .priority-signals li strong { color: #FFE45E; }
+
+        .summary-footer-line {
+            font-size: 0.77rem; color: #FFE97F;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap;
+        }
+
+        /* ==================== SECTION DIVIDER ==================== */
+        .section-divider {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+            padding: 8px 14px;
+            background: var(--yellow-band);
+            border: 1.5px solid var(--blue-ink);
+            border-left: 6px solid var(--blue-ink);
+            border-radius: var(--radius-sm);
+        }
+        .section-divider h2 { font-size: 0.94rem; font-weight: 800; color: var(--blue-ink); text-transform: uppercase; letter-spacing: 0.02em; }
+        .section-divider span { font-size: 0.76rem; font-weight: 700; color: var(--blue-muted); }
+
+        /* ==================== GRAPHIQUES (CHART.JS) ==================== */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .chart-card {
+            background: var(--yellow-surface);
+            border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-card-head {
+            background: var(--yellow-band);
+            border-bottom: 1.5px solid var(--blue-ink);
+            padding: 10px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        }
+
+        .chart-card-head h3 { font-size: 0.88rem; font-weight: 800; color: var(--blue-ink); }
+        .chart-card-sub { font-size: 0.73rem; font-weight: 700; color: var(--blue-muted); }
+
+        .chart-card-body {
+            padding: 14px 16px;
+            background: var(--yellow-input);
+            position: relative;
+            height: 290px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chart-card-body canvas { max-height: 260px; width: 100% !important; }
+        .chart-empty {
+            text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--blue-muted);
+            padding: 20px;
+        }
+
+        /* ==================== MATRICE CROISÉE ÉTAT × RISQUE ==================== */
+        .matrix-wrap { padding: 14px 16px; background: var(--yellow-input); overflow-x: auto; }
+
+        table.matrix-table {
+            width: 100%; border-collapse: collapse; font-size: 0.83rem; min-width: 640px;
+        }
+        table.matrix-table th, table.matrix-table td {
+            border: 1.5px solid var(--blue-border-strong);
+            padding: 10px 12px;
+            text-align: center;
+        }
+        table.matrix-table thead th {
+            background: var(--yellow-band); color: var(--blue-ink); font-weight: 800;
+        }
+        table.matrix-table tbody th {
+            background: var(--yellow-surface-elevated); text-align: left; font-weight: 800; width: 190px;
+        }
+        table.matrix-table tfoot th, table.matrix-table tfoot td {
+            background: var(--yellow-band); font-weight: 800; color: var(--blue-ink);
+        }
+
+        .matrix-cell-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            min-width: 56px; padding: 5px 12px; border-radius: 999px;
+            font-family: inherit; font-size: 0.82rem; font-weight: 800;
+            border: 1.5px solid var(--blue-border);
+            background: var(--yellow-surface); color: var(--blue-ink);
+            cursor: pointer; transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+        .matrix-cell-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(8, 37, 103, 0.22); }
+        .matrix-cell-btn:disabled { opacity: 0.42; cursor: default; }
+        .matrix-hot-red { background: var(--color-red-bg); border-color: var(--color-red-border); color: var(--color-red-text); }
+        .matrix-hot-orange { background: var(--color-orange-bg); border-color: var(--color-orange-border); color: var(--color-orange-text); }
+        .matrix-hot-yellow { background: var(--color-yellow-bg); border-color: var(--color-yellow-border); color: var(--color-yellow-text); }
+        .matrix-hot-green { background: var(--color-green-bg); border-color: var(--color-green-border); color: var(--color-green-text); }
+
+        /* ==================== TABLEAUX DE PILOTAGE ==================== */
+        .tables-two-col {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .table-responsive {
+            width: 100%; overflow-x: auto; max-height: 430px; overflow-y: auto;
+        }
+
+        table.pilot-table {
+            width: 100%; border-collapse: collapse; font-size: 0.82rem;
+        }
+
+        table.pilot-table thead th {
+            position: sticky; top: 0; z-index: 5;
+            background: linear-gradient(180deg, var(--yellow-sidebar) 0%, var(--yellow-band) 100%);
+            color: var(--blue-ink); font-weight: 800; text-align: left;
+            padding: 10px 10px; border-bottom: 2px solid var(--blue-ink);
+            border-right: 1px solid var(--blue-border); white-space: nowrap;
+        }
+        table.pilot-table thead th.num, table.pilot-table tbody td.num, table.pilot-table tfoot td.num { text-align: center; }
+        table.pilot-table thead th:last-child, table.pilot-table tbody td:last-child { border-right: none; }
+
+        table.pilot-table tbody td {
+            padding: 9px 10px; border-bottom: 1px solid var(--blue-border);
+            border-right: 1px solid rgba(8, 37, 103, 0.14);
+            color: var(--blue-ink); vertical-align: middle; line-height: 1.42;
+        }
+        table.pilot-table tbody tr { background: var(--yellow-input); transition: background 0.14s ease; }
+        table.pilot-table tbody tr:nth-child(even) { background: var(--yellow-surface-elevated); }
+        table.pilot-table tbody tr:hover { background: var(--yellow-hover); }
+        table.pilot-table tbody tr.clickable-row { cursor: pointer; }
+        table.pilot-table tfoot td {
+            background: var(--yellow-band); font-weight: 800; color: var(--blue-ink);
+            padding: 10px; border-top: 2px solid var(--blue-ink);
+        }
+
+        .rate-cell { display: inline-flex; align-items: center; gap: 7px; min-width: 105px; }
+        .mini-bar { flex: 1; height: 7px; background: rgba(8, 37, 103, 0.14); border-radius: 999px; overflow: hidden; min-width: 44px; }
+        .mini-bar-fill { height: 100%; border-radius: 999px; }
+
+        /* Badges colorés États, Risques & Logos FCI */
+        .color-pill {
+            display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+            font-size: 0.74rem; font-weight: 800; border: 1.5px solid transparent; white-space: nowrap;
+        }
+        .tone-green { background: var(--color-green-bg); border-color: var(--color-green-border); color: var(--color-green-text); }
+        .tone-yellow { background: var(--color-yellow-bg); border-color: var(--color-yellow-border); color: var(--color-yellow-text); }
+        .tone-orange { background: var(--color-orange-bg); border-color: var(--color-orange-border); color: var(--color-orange-text); }
+        .tone-red { background: var(--color-red-bg); border-color: var(--color-red-border); color: var(--color-red-text); }
+        .tone-blue { background: #DBEAFE; border-color: #2563EB; color: #1E3A8A; }
+
+        .date-flags { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+        .badge-suivi-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 0.69rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+            background: #DBEAFE; color: #1E40AF; border: 1.5px solid #60A5FA; width: fit-content; white-space: nowrap;
+        }
+        .badge-modifie-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 0.69rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+            background: #FFEDD5; color: #C2410C; border: 1.5px solid #FB923C; width: fit-content; white-space: nowrap;
+        }
+        .badge-svg { width: 11px; height: 11px; flex-shrink: 0; display: inline-block; }
+
+        .empty-row td {
+            text-align: center; padding: 26px 14px !important;
+            font-weight: 700; font-size: 0.88rem; color: var(--blue-muted);
+        }
+
+        .table-footer {
+            background: var(--yellow-surface-elevated);
+            border-top: 1.5px solid var(--blue-ink);
+            padding: 9px 15px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+            font-size: 0.77rem; font-weight: 700; color: var(--blue-muted);
+        }
+
+        .hidden-section { display: none !important; }
+
+        .toast {
+            position: fixed; bottom: 22px; right: 22px; max-width: 460px;
+            background: var(--blue-ink); color: var(--yellow-sidebar); border: 2px solid var(--yellow-sidebar);
+            border-radius: var(--radius-md); padding: 12px 17px; font-size: 0.86rem; font-weight: 700;
+            box-shadow: 0 12px 30px rgba(8, 37, 103, 0.30);
+            opacity: 0; transform: translateY(16px); pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease; z-index: 1000;
+        }
+        .toast.visible { opacity: 1; transform: translateY(0); }
+        .mobile-menu-btn { display: none; }
+
+        @media (max-width: 1380px) {
+            .multi-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+            .analytics-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+            .tables-two-col { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 1080px) {
+            .charts-grid, .summary-grid { grid-template-columns: 1fr; }
+            .multi-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 860px) {
+            .sidebar { transform: translateX(-100%); transition: transform 0.22s ease; }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 14px; }
+            .mobile-menu-btn { display: inline-flex; }
+        }
+
+        @media (max-width: 640px) {
+            .kpi-strip, .analytics-kpi-strip, .multi-filter-grid { grid-template-columns: 1fr; }
+        }
+
+        @media print {
+            .sidebar, .page-header-actions, .no-print { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+            body { background: #FFF9D2 !important; }
+            .table-responsive { max-height: none !important; overflow: visible !important; }
+            .chart-card, .panel-card, .summary-card, .akpi-card { break-inside: avoid; box-shadow: none !important; }
+            .charts-grid { grid-template-columns: repeat(2, 1fr) !important; }
+            .hidden-section { display: flex !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MENU LATÉRAL FIXE À GAUCHE (IDENTIQUE AUX FEUILLES 1 & 2) -->
+    <aside class="sidebar" id="app-sidebar" aria-label="Navigation des feuilles Gestion des alertes V1">
+        <div>
+            <div class="sidebar-header">
+                <h2>DIRECTION CONTRÔLE GÉNÉRALE<br>DIVISION CONTRÔLE PERMANENT<br>BARID AL-MAGHRIB</h2>
+                <div class="sidebar-app-title">Gestion Des Alertes (GA)</div>
+            </div>
+
+            <div class="sidebar-nav-title">Navigation Feuilles</div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="FichesAlertes.html" id="nav-fiches">
+                        <span>1. Fiches des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="BDDAlertes.html" id="nav-bdd">
+                        <span>2. BDD des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li class="active">
+                    <a href="AnalysePilotage.html" id="nav-analyse" aria-current="page">
+                        <span>3. Analyse et pilotage</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li id="nav-acces-item" style="display:none;">
+                    <a href="#gestion-acces" id="nav-acces">
+                        <span>4. Gestion des accès</span>
+                        <span class="badge-status badge-admin">Admin</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-user-box">
+                <div class="sidebar-account-type" id="sidebar-account-type">Compte contrôleur</div>
+                <div class="sidebar-user-name" id="sidebar-user-name">RABAT-001</div>
+                <div class="sidebar-user-region" id="sidebar-user-region">Région RABAT</div>
+                <button type="button" id="btn-logout" class="btn btn-sidebar-logout">Déconnexion</button>
+            </div>
+
+            <div class="sidebar-footer">
+                Gestion des alertes V1<br>© 2026 - 2027
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENU PRINCIPAL À DROITE -->
+    <main class="main-content">
+
+        <!-- 1. EN-TÊTE DE LA FEUILLE 3 -->
+        <header class="page-header">
+            <div class="page-header-left">
+                <button type="button" id="btn-mobile-menu" class="btn btn-sm mobile-menu-btn">☰ Feuilles</button>
+                <div>
+                    <div class="page-title-row">
+                        <h1>Feuille 3 : Analyse et pilotage</h1>
+                        <span class="scope-pill" id="scope-badge">Périmètre : Toutes les régions</span>
+                    </div>
+                    <p>Gestion des alertes V1 — Tableau de bord &amp; Pilotage décisionnel | BARID AL-MAGHRIB</p>
+                </div>
+            </div>
+            <div class="page-header-actions">
+                <button type="button" id="btn-refresh" class="btn btn-sm" title="Recharger et actualiser la page">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                    Actualiser
+                </button>
+                <button type="button" id="btn-export-excel" class="btn btn-sm" title="Télécharger le rapport analytique multi-onglets en Excel">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="17"/><line x1="16" y1="13" x2="8" y2="17"/></svg>
+                    Exporter Excel
+                </button>
+                <button type="button" id="btn-export-word" class="btn btn-sm" title="Exporter la note de synthèse de pilotage au format Word (.doc)">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5L12 14l2.5 4L16 13"/></svg>
+                    Exporter Word
+                </button>
+                <button type="button" id="btn-print" class="btn btn-sm" title="Imprimer ou enregistrer en PDF">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    Imprimer / PDF
+                </button>
+                <button type="button" id="btn-reset-filters" class="btn btn-sm" title="Réinitialiser tous les filtres du tableau de bord">Vider filtres</button>
+            </div>
+        </header>
+
+        <!-- 2. BANDEAU PRINCIPAL : LES 5 COMPTEURS KPI (IDENTIQUES AUX FEUILLES 1 & 2, CLIQUABLES) -->
+        <section class="kpi-strip" aria-label="Synthèse des alertes du périmètre">
+            <button type="button" class="kpi-card active-tab" id="tab-total" data-tab="TOUTES">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Total des alertes</span>
+                    <span class="kpi-dot dot-total" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-total">0</span>
+                <span class="kpi-sub">Toutes les alertes du périmètre</span>
+            </button>
+
+            <button type="button" class="kpi-card" id="tab-cloturees" data-tab="CLOTUREE">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Alertes clôturées</span>
+                    <span class="kpi-dot dot-cloturee" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-cloturees">0</span>
+                <span class="kpi-sub">État : Clôturée (Vert)</span>
+            </button>
+
+            <button type="button" class="kpi-card" id="tab-encours" data-tab="EN_COURS">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Alertes en cours</span>
+                    <span class="kpi-dot dot-encours" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-encours">0</span>
+                <span class="kpi-sub">État : En cours (Jaune)</span>
+            </button>
+
+            <button type="button" class="kpi-card" id="tab-noncloturees" data-tab="NON_CLOTUREE">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Alertes non clôturées</span>
+                    <span class="kpi-dot dot-noncloturee" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-noncloturees">0</span>
+                <span class="kpi-sub">État : Non clôturée (Rouge)</span>
+            </button>
+
+            <button type="button" class="kpi-card" id="tab-suivi" data-tab="SUIVI">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Suivi des alertes</span>
+                    <span class="kpi-dot dot-suivi" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-suivi">0</span>
+                <span class="kpi-sub">Alertes recontrôlées (2ᵉ contrôle)</span>
+            </button>
+        </section>
+
+        <!-- 3. BANDEAU ANALYTIQUE : 4 INDICATEURS DE PILOTAGE -->
+        <section class="analytics-kpi-strip" aria-label="Indicateurs analytiques de pilotage">
+            <div class="akpi-card akpi-green">
+                <div class="akpi-header">
+                    <span class="akpi-title">Taux de clôture</span>
+                    <span class="color-pill tone-green" id="akpi-cloture-badge">0 %</span>
+                </div>
+                <div class="akpi-val-row">
+                    <span class="akpi-val" id="akpi-taux-cloture">0,0 %</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill fill-green" id="bar-taux-cloture" style="width:0%;"></div></div>
+                <span class="akpi-sub" id="akpi-cloture-sub">0 clôturée(s) sur 0 alerte(s)</span>
+            </div>
+
+            <div class="akpi-card akpi-red">
+                <div class="akpi-header">
+                    <span class="akpi-title">Risques majeurs (Critique + Élevé)</span>
+                    <span class="color-pill tone-red" id="akpi-majeur-badge">0 ouverts</span>
+                </div>
+                <div class="akpi-val-row">
+                    <span class="akpi-val" id="akpi-risques-majeurs">0</span>
+                    <span class="akpi-pct" id="akpi-risques-majeurs-pct">(0,0 %)</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill fill-red" id="bar-risques-majeurs" style="width:0%;"></div></div>
+                <span class="akpi-sub" id="akpi-majeur-sub">0 Critique(s) · 0 Élevé(s)</span>
+            </div>
+
+            <div class="akpi-card akpi-blue">
+                <div class="akpi-header">
+                    <span class="akpi-title">Taux de réponse entité</span>
+                    <span class="color-pill tone-blue" id="akpi-avis-badge">Avis</span>
+                </div>
+                <div class="akpi-val-row">
+                    <span class="akpi-val" id="akpi-taux-avis">0,0 %</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill fill-blue" id="bar-taux-avis" style="width:0%;"></div></div>
+                <span class="akpi-sub" id="akpi-avis-sub">0 alerte(s) avec avis responsable renseigné</span>
+            </div>
+
+            <div class="akpi-card akpi-orange">
+                <div class="akpi-header">
+                    <span class="akpi-title">Centres impactés</span>
+                    <span class="color-pill tone-orange" id="akpi-centres-badge">Réseau</span>
+                </div>
+                <div class="akpi-val-row">
+                    <span class="akpi-val" id="akpi-centres-count">0</span>
+                    <span class="akpi-pct" id="akpi-centres-ratio">/ 140 centres</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill fill-orange" id="bar-centres-impactes" style="width:0%;"></div></div>
+                <span class="akpi-sub" id="akpi-centres-sub">0 région(s) · 0 contrôleur(s) actif(s)</span>
+            </div>
+        </section>
+
+        <!-- 4. BARRE DE FILTRES CROISÉS DYNAMIQUES & SÉLECTEUR DE VUE -->
+        <section class="panel-card no-print" aria-label="Filtres croisés et modes d'affichage">
+            <div class="panel-header-bar">
+                <div class="panel-header-top">
+                    <h2>Filtres croisés &amp; périmètre d'analyse</h2>
+                    <div class="panel-header-meta">
+                        <div class="view-tabs-row" role="tablist" aria-label="Modes d'affichage du tableau de bord">
+                            <button type="button" class="btn btn-xs is-active-view" data-view="ALL" id="view-btn-all">Vue complète</button>
+                            <button type="button" class="btn btn-xs" data-view="CHARTS" id="view-btn-charts">Graphiques &amp; Matrice</button>
+                            <button type="button" class="btn btn-xs" data-view="RANKINGS" id="view-btn-rankings">Classements</button>
+                            <button type="button" class="btn btn-xs" data-view="PRIORITIES" id="view-btn-priorities">Alertes prioritaires</button>
+                        </div>
+                        <span class="count-badge" id="filtered-count-badge">0 alerte(s) analysée(s)</span>
+                    </div>
+                </div>
+
+                <div class="multi-filter-grid">
+                    <div class="filter-group">
+                        <label for="f-date-debut">Date début</label>
+                        <input type="date" id="f-date-debut" title="Saisissez uniquement Date début pour une seule date, ou Date début + Date fin pour une période">
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-date-fin">Date fin</label>
+                        <input type="date" id="f-date-fin" title="Complétez avec Date début pour filtrer sur une période">
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-region">Région</label>
+                        <select id="f-region"><option value="">Toutes les régions</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-centre">Centre</label>
+                        <select id="f-centre"><option value="">Tous les centres</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-controleur">Nom contrôleur</label>
+                        <select id="f-controleur"><option value="">Tous les contrôleurs</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-etat">État de l'alerte</label>
+                        <select id="f-etat">
+                            <option value="">Choisir un état</option>
+                            <option value="NON_CLOTUREE">Non clôturée</option>
+                            <option value="EN_COURS">En cours</option>
+                            <option value="CLOTUREE">Clôturée</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-risque">Niveau de risque</label>
+                        <select id="f-risque">
+                            <option value="">Choisir un risque</option>
+                            <option value="FAIBLE">Faible</option>
+                            <option value="MOYEN">Moyen</option>
+                            <option value="ELEVE">Élevé</option>
+                            <option value="CRITIQUE">Critique</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-type">Type d'alerte</label>
+                        <select id="f-type">
+                            <option value="">Toutes les alertes</option>
+                            <option value="INITIALE">Initiales uniquement</option>
+                            <option value="SUIVI">Suivis (2ᵉ contrôle)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. ZONE BLEUE : SYNTHÈSE DÉCISIONNELLE & DÉTECTION AUTOMATIQUE (STYLE FCI) -->
+        <section class="summary-card" aria-labelledby="summary-card-title" data-block="SUMMARY">
+            <div class="summary-top">
+                <div class="summary-side">
+                    <span class="summary-side-label">Taux de clôture :</span>
+                    <span id="summary-cloture-pill" class="color-pill tone-green">0,0 %</span>
+                </div>
+                <h2 id="summary-card-title" class="summary-title-center">Synthèse Décisionnelle &amp; Situations Prioritaires</h2>
+                <div class="summary-side">
+                    <span class="summary-side-label">Risques majeurs ouverts :</span>
+                    <span id="summary-major-pill" class="color-pill tone-red">0 alerte(s)</span>
+                </div>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-box">
+                    <strong class="summary-box-title">Lecture analytique du périmètre actif</strong>
+                    <p class="summary-lead" id="summary-narrative">
+                        Chargement de la synthèse décisionnelle depuis la BDD des alertes...
+                    </p>
+                </div>
+
+                <div class="summary-box">
+                    <strong class="summary-box-title">Détection automatique des points d'attention</strong>
+                    <ul class="priority-signals" id="priority-signals-list"></ul>
+                </div>
+            </div>
+
+            <div class="summary-footer-line">
+                <span id="summary-period-line">Période analysée : Toutes les dates · Source en direct : BDD des alertes</span>
+                <span>Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).</span>
+            </div>
+        </section>
+
+        <!-- 6. SECTION GRAPHIQUES & MATRICE ÉTAT × RISQUE -->
+        <div class="section-divider" data-block="CHARTS">
+            <h2>1. Visualisations graphiques &amp; Matrice des risques</h2>
+            <span id="charts-scope-subtitle">Répartition par État, Niveau de risque, Zone géographique et Évolution chronologique</span>
+        </div>
+
+        <section class="charts-grid" data-block="CHARTS" aria-label="Graphiques analytiques des alertes">
+            <article class="chart-card">
+                <div class="chart-card-head">
+                    <h3>Répartition par État de l'alerte</h3>
+                    <span class="chart-card-sub">Clôturée · En cours · Non clôturée</span>
+                </div>
+                <div class="chart-card-body">
+                    <canvas id="chart-etat" aria-label="Graphique répartition par état"></canvas>
+                    <div class="chart-empty" id="empty-chart-etat" style="display:none;">Aucune alerte sur ce périmètre.</div>
+                </div>
+            </article>
+
+            <article class="chart-card">
+                <div class="chart-card-head">
+                    <h3>Répartition par Niveau de risque</h3>
+                    <span class="chart-card-sub">Faible · Moyen · Élevé · Critique</span>
+                </div>
+                <div class="chart-card-body">
+                    <canvas id="chart-risque" aria-label="Graphique répartition par niveau de risque"></canvas>
+                    <div class="chart-empty" id="empty-chart-risque" style="display:none;">Aucune alerte sur ce périmètre.</div>
+                </div>
+            </article>
+
+            <article class="chart-card">
+                <div class="chart-card-head">
+                    <h3 id="title-chart-geo">Comparatif des alertes par Région</h3>
+                    <span class="chart-card-sub" id="sub-chart-geo">Empilé par État de l'alerte</span>
+                </div>
+                <div class="chart-card-body">
+                    <canvas id="chart-geo" aria-label="Graphique comparatif géographique"></canvas>
+                    <div class="chart-empty" id="empty-chart-geo" style="display:none;">Aucune donnée géographique à afficher.</div>
+                </div>
+            </article>
+
+            <article class="chart-card">
+                <div class="chart-card-head">
+                    <h3 id="title-chart-timeline">Évolution chronologique des alertes</h3>
+                    <span class="chart-card-sub" id="sub-chart-timeline">Total émis · Clôturées · Risques majeurs</span>
+                </div>
+                <div class="chart-card-body">
+                    <canvas id="chart-timeline" aria-label="Graphique d'évolution chronologique"></canvas>
+                    <div class="chart-empty" id="empty-chart-timeline" style="display:none;">Aucune donnée chronologique disponible.</div>
+                </div>
+            </article>
+        </section>
+
+        <!-- MATRICE CROISÉE ÉTAT × NIVEAU DE RISQUE -->
+        <section class="panel-card" data-block="CHARTS" aria-labelledby="matrix-title">
+            <div class="panel-header-bar">
+                <div class="panel-header-top">
+                    <h2 id="matrix-title">Matrice croisée : État de l'alerte × Niveau de risque</h2>
+                    <span class="count-badge">Cliquez sur une cellule chiffrée pour filtrer instantanément</span>
+                </div>
+            </div>
+            <div class="matrix-wrap">
+                <table class="matrix-table" id="matrix-etat-risque">
+                    <thead>
+                        <tr>
+                            <th>État \ Niveau de risque</th>
+                            <th><span class="color-pill tone-red">▲ Critique</span></th>
+                            <th><span class="color-pill tone-orange">▲ Élevé</span></th>
+                            <th><span class="color-pill tone-yellow">▲ Moyen</span></th>
+                            <th><span class="color-pill tone-green">▲ Faible</span></th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrix-tbody"></tbody>
+                    <tfoot id="matrix-tfoot"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- 7. SECTION CLASSEMENTS : RÉGIONS, CENTRES & CONTRÔLEURS -->
+        <div class="section-divider" data-block="RANKINGS">
+            <h2>2. Classements territoriaux &amp; Activité des contrôleurs</h2>
+            <span>Cliquez sur une Région, un Centre ou un Contrôleur pour filtrer le tableau de bord</span>
+        </div>
+
+        <section class="panel-card" data-block="RANKINGS" aria-labelledby="tbl-regions-title">
+            <div class="panel-header-bar">
+                <div class="panel-header-top">
+                    <h2 id="tbl-regions-title">Synthèse &amp; Classement par Région</h2>
+                    <span class="count-badge" id="badge-regions-count">0 région(s)</span>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="pilot-table" id="table-regions">
+                    <thead>
+                        <tr>
+                            <th>Région</th>
+                            <th class="num">Total</th>
+                            <th class="num">Clôturées</th>
+                            <th class="num">En cours</th>
+                            <th class="num">Non clôturées</th>
+                            <th class="num">Suivis (2ᵉ)</th>
+                            <th class="num">Critique + Élevé</th>
+                            <th class="num">Centres impactés</th>
+                            <th>Taux de clôture</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-regions"></tbody>
+                    <tfoot id="tfoot-regions"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section class="tables-two-col" data-block="RANKINGS">
+            <article class="panel-card" aria-labelledby="tbl-centres-title">
+                <div class="panel-header-bar">
+                    <div class="panel-header-top">
+                        <h2 id="tbl-centres-title">Top Centres les plus exposés</h2>
+                        <span class="count-badge" id="badge-centres-count">0 centre(s)</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="pilot-table" id="table-centres">
+                        <thead>
+                            <tr>
+                                <th>Centre</th>
+                                <th>Région</th>
+                                <th class="num">Total</th>
+                                <th class="num">Non clôt.</th>
+                                <th class="num">En cours</th>
+                                <th class="num">Clôt.</th>
+                                <th class="num">Crit./Élev.</th>
+                                <th>Clôture %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-centres"></tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="panel-card" aria-labelledby="tbl-ctrls-title">
+                <div class="panel-header-bar">
+                    <div class="panel-header-top">
+                        <h2 id="tbl-ctrls-title">Activité &amp; Participation des Contrôleurs</h2>
+                        <span class="count-badge" id="badge-ctrls-count">0 contrôleur(s)</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="pilot-table" id="table-controleurs">
+                        <thead>
+                            <tr>
+                                <th>Contrôleur</th>
+                                <th class="num">Alertes</th>
+                                <th class="num">Part (%)</th>
+                                <th class="num">Suivis (2ᵉ)</th>
+                                <th class="num">Clôt.</th>
+                                <th class="num">En cours</th>
+                                <th class="num">Non clôt.</th>
+                                <th class="num">Centres</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-controleurs"></tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+
+        <!-- 8. SECTION FOCUS : ALERTES PRIORITAIRES OUVERTES -->
+        <div class="section-divider" data-block="PRIORITIES">
+            <h2>3. Focus « Alertes prioritaires ouvertes »</h2>
+            <span>Alertes Non clôturées et En cours classées par niveau de risque (Critique → Élevé → Moyen → Faible)</span>
+        </div>
+
+        <section class="panel-card" data-block="PRIORITIES" aria-labelledby="tbl-priorities-title">
+            <div class="panel-header-bar">
+                <div class="panel-header-top">
+                    <h2 id="tbl-priorities-title">Portefeuille des alertes ouvertes à piloter</h2>
+                    <div class="panel-header-meta">
+                        <span class="badge-modifie-tag">
+                            <svg class="badge-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                            Modifié
+                        </span>
+                        <span class="badge-suivi-tag">
+                            <svg class="badge-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+                            Suivi
+                        </span>
+                        <span class="count-badge" id="badge-priorities-count">0 alerte(s) ouverte(s)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="pilot-table" id="table-priorities" style="min-width: 1120px;">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Région</th>
+                            <th>Centre</th>
+                            <th>Contrôleur</th>
+                            <th>État</th>
+                            <th>Risque</th>
+                            <th>Objet de l'alerte</th>
+                            <th>Recommandation</th>
+                            <th>Avis responsable</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-priorities"></tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <span id="priorities-footer-text">0 alerte(s) ouverte(s) dans le périmètre actuel</span>
+                <span>Pour clôturer, modifier ou créer un suivi (2ᵉ contrôle), utilisez la Feuille 1 (Fiches des alertes).</span>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. RÉFÉRENTIEL FCI (11 RÉGIONS / 140 CENTRES) & CONFIGURATION GA V1
+            // =========================================================================
+            const STORAGE_KEY = 'ga_v1_bdd_alertes_store_v4';
+
+            const CENTRES_PAR_REGION = {
+                "CASA": [
+                    "PNC", "CNA", "CASA COMPLEXE MOHAMMED 5 CD", "CASA HAY HASSANI CD", "CASA HAY MESSALA CD",
+                    "CASA HAY MOHAMMADI CD", "CASA BONDANG CTD", "CASA EL AZZHAR CD", "CASA SIDI MOUMEN CD",
+                    "CASA SIDI OUTHMANE CD", "BOUSSKOURA CD", "AIN HARROUDA CLD", "TIT MELLILCLD",
+                    "AGENCE MESSAGERIE AVENUE DES FAR", "CPX", "CASA SOUKRATE AM", "AIN SEBAA PLAGE AM",
+                    "MOHAMMADIA CCC", "MOHAMMADIA AM", "BEN SLIMANE CLD", "BOUZNIKA CLD", "DAR BOUAZZA CLD",
+                    "AGENCE COURRIER CASA BONDANG", "CASA BONDANG CM", "SERVICE OPERATION REGIONAL CASA",
+                    "SERVICE SUPPORT REGIONAL CASA"
+                ],
+                "RABAT": [
+                    "RABAT CM", "RABAT CTD", "RABAT IRRFANE", "TEMARA CD", "TEMARA AM",
+                    "KENITRA CD", "KENITRA AM", "KENITRA CM", "SALE AM", "SALE CD",
+                    "SALE EL JADIDA CD", "SALE EL JADIDA CM", "SOUK LARBAA DU GHARB CLD", "SIDI SLIMANE CLD",
+                    "OUAZZANE CLD", "SIDI KACEM CD", "TIFFELT CLD", "KHEMISSAT CD",
+                    "SERVICE OPERATION REGIONAL RABAT", "SERVICE SUPPORT REGIONAL RABAT"
+                ],
+                "SETTAT": [
+                    "BENI MELLAL CCC", "BERRECHID CCC", "LHOURIBGA CCC", "SETTAT CCC", "SETTAT CD",
+                    "EL JADIDA CM", "EL JADIDA CD", "DEROUA OULED ZIANE CLD", "OUED ZEM CLD",
+                    "FKIH BEN SALEH CLD", "SOUK SEBT OULED NEMA CLD", "KASBAT TADLA CLD",
+                    "SERVICE OPERATION REGIONAL SETTAT", "SERVICE SUPPORT REGIONAL SETTAT"
+                ],
+                "MARRAKECH": [
+                    "MARRAKECH CTD", "MARRAKECH CM", "MARRAKECH SYBA CD", "AGENCE MESSAGERIE GUELIZ MARRAKECH",
+                    "ESSAOUIRA CCC", "SAFI CD", "SAFI CM", "EL KELAA DES SERAGHNAS CCC",
+                    "OUARZAZATE CCC", "TINEGIR CLD", "BENGUERIR CLD", "EL YOUSSOUFIA CLD",
+                    "SERVICE OPERATION REGIONAL MARRAKECH", "SERVICE SUPPORT REGIONAL MARRAKECH"
+                ],
+                "AGADIR": [
+                    "AGADIR CTD", "AGADIR CM", "AGADIR AM", "INEZEGANE CD", "AIT MELLOUL CD",
+                    "OULED TAIMA CLD", "TAROUDANT CCC", "TIZNIT CCC", "GUELMIM CCC", "TANTAN CLD",
+                    "SERVICE OPERATION REGIONAL AGADIR", "SERVICE SUPPORT REGIONAL AGADIR"
+                ],
+                "TANGER": [
+                    "TANGER AM", "TANGER CM", "TANGER CD", "TETOUAN CD", "TETOUAN AM",
+                    "TETOUAN CCC", "KSAR LAKBIR CD", "ARACHE CCC",
+                    "SERVICE OPERATION REGIONAL TANGER", "SERVICE SUPPORT REGIONAL TANGER"
+                ],
+                "FES": [
+                    "FES AM", "FES CM", "FES CTD", "EL HOUCEIMA CLD", "SEFFROU CLD",
+                    "TAZA CLD", "TAZA CM", "GUERCIF CLD",
+                    "SERVICE OPERATION REGIONAL FES", "SERVICE SUPPORT REGIONAL FES"
+                ],
+                "MEKNES": [
+                    "MEKNES CD", "MEKNES AM", "MEKNES CM", "AZEROU CLD", "MIDELT CLD",
+                    "ERRACHIDIA CD", "SERVICE OPERATION REGIONAL MEKNES", "SERVICE SUPPORT REGIONAL MEKNES"
+                ],
+                "LAAYOUNE": [
+                    "DAKHLA AM", "DAKHLA CLD", "ESSEMARA CLD", "LAAYOUNE CCC", "LAAYOUNE AM",
+                    "LAAYOUNE AM PORT (En cours de création)", "BOUJDOUR AM (En cours de création)",
+                    "GUERGURATE AM (En cours de création)", "SERVICE OPERATION REGIONAL LAAYOUNE",
+                    "SERVICE SUPPORT REGIONAL LAAYOUNE"
+                ],
+                "OUEJDA": [
+                    "OUEJDA CD", "OUEJDA AM", "OUEJDA CM", "BERKANE CD", "BERKANE AM",
+                    "NADOR CD", "NADOR AM", "NADOR CM", "TAOURIRTE CLD",
+                    "SERVICE OPERATION REGIONAL OUJEDA", "SERVICE SUPPORT REGIONAL OUJEDA"
+                ],
+                "SIEGE": [
+                    "chef service-001", "chef service-002", "chef service-003", "chef service-004", "chef service-005"
+                ]
+            };
+
+            const TOTAL_CENTRES_RESEAU = Object.values(CENTRES_PAR_REGION).reduce((acc, list) => acc + list.length, 0);
+
+            const ETAT_META = {
+                NON_CLOTUREE: { label: 'Non clôturée', cls: 'tone-red',    chartColor: '#DC2626' },
+                EN_COURS:     { label: 'En cours',     cls: 'tone-yellow', chartColor: '#EAB308' },
+                CLOTUREE:     { label: 'Clôturée',     cls: 'tone-green',  chartColor: '#16A34A' }
+            };
+
+            const RISQUE_META = {
+                CRITIQUE: { label: 'Critique', cls: 'tone-red',    chartColor: '#DC2626', weight: 4 },
+                ELEVE:    { label: 'Élevé',    cls: 'tone-orange', chartColor: '#EA580C', weight: 3 },
+                MOYEN:    { label: 'Moyen',    cls: 'tone-yellow', chartColor: '#EAB308', weight: 2 },
+                FAIBLE:   { label: 'Faible',   cls: 'tone-green',  chartColor: '#16A34A', weight: 1 }
+            };
+
+            const ETAT_ORDER = ['NON_CLOTUREE', 'EN_COURS', 'CLOTUREE'];
+            const RISQUE_ORDER = ['CRITIQUE', 'ELEVE', 'MOYEN', 'FAIBLE'];
+
+            const currentUser = {
+                username: 'RABAT-001',
+                accountLabel: 'Compte contrôleur',
+                role: 'CONTROLEUR',
+                region: 'RABAT'
+            };
+
+            const SIEGE_ROLES = new Set(['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE']);
+            let alerts = [];
+            let activeTabFilter = 'TOUTES';
+            let activeViewMode = 'ALL';
+
+            const chartInstances = {
+                etat: null,
+                risque: null,
+                geo: null,
+                timeline: null
+            };
+
+            const SVG_SUIVI_ICON = '<svg class="badge-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>';
+            const SVG_MODIF_ICON = '<svg class="badge-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+
+            // =========================================================================
+            // 2. NORMALISATION, VISIBILITÉ & CHARGEMENT LOCALSTORAGE
+            // =========================================================================
+            function normaliserRegion(val) {
+                let reg = String(val || '').toUpperCase().trim();
+                if (reg === 'OUJDA' || reg === 'OUJEDA') reg = 'OUEJDA';
+                if (reg === 'LAYOUNE') reg = 'LAAYOUNE';
+                if (reg === 'SIÈGE' || reg === 'SIÉGE') reg = 'SIEGE';
+                return reg;
+            }
+
+            function isSiegeUser(u) { return Boolean(u && (normaliserRegion(u.region) === 'SIEGE' || SIEGE_ROLES.has(u.role))); }
+            function isAdmin(u) { return Boolean(u && u.role === 'ADMIN'); }
+
+            function escapeHtml(s) {
+                return String(s ?? '')
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
+            function truncate(str, maxLen = 140) {
+                const s = String(str || '').trim();
+                return s.length > maxLen ? s.slice(0, maxLen).trimEnd() + '…' : s;
+            }
+
+            function formatDateFR(iso) {
+                if (!iso) return '';
+                const p = String(iso).split('-');
+                return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+            }
+
+            function formatPct(num, den) {
+                if (!den) return '0,0 %';
+                return `${((num / den) * 100).toFixed(1).replace('.', ',')} %`;
+            }
+
+            function pctNumber(num, den) {
+                return den ? Number(((num / den) * 100).toFixed(1)) : 0;
+            }
+
+            function normalizeEtat(val) {
+                const raw = String(val || '').toUpperCase().trim();
+                if (raw === 'CLOTUREE' || raw === 'CLÔTURÉE') return 'CLOTUREE';
+                if (raw === 'EN_COURS' || raw === 'EN COURS') return 'EN_COURS';
+                return 'NON_CLOTUREE';
+            }
+
+            function normalizeRisque(val) {
+                const raw = String(val || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+                if (raw === 'FAIBLE') return 'FAIBLE';
+                if (raw === 'MOYEN') return 'MOYEN';
+                if (raw === 'CRITIQUE') return 'CRITIQUE';
+                return 'ELEVE';
+            }
+
+            function canAccessAlert(a, u) {
+                if (!a || !u) return false;
+                if (isSiegeUser(u)) return true;
+                if (a.espaceSaisie === 'SIEGE') return false;
+                const ur = normaliserRegion(u.region);
+                const tr = normaliserRegion(a.regionConcernee);
+                return a.creePar === u.username || a.controleur === u.username || (Boolean(tr) && tr === ur);
+            }
+
+            function dateOffsetISO(daysOffset = 0) {
+                const d = new Date();
+                d.setDate(d.getDate() + daysOffset);
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function createSeedAlerts() {
+                const now = new Date().toISOString();
+                return [
+                    {
+                        id: 'al-seed-1', reference: 'GA-2026-0001', dateAlerte: dateOffsetISO(0),
+                        creePar: 'RABAT-001', controleur: 'RABAT-001', regionCreateur: 'RABAT',
+                        regionConcernee: 'CASA', centreConcerne: 'CASA COMPLEXE MOHAMMED 5 CD',
+                        espaceSaisie: 'REGIONAL', etatAlerte: 'NON_CLOTUREE',
+                        objet: 'Écart critique d\'encaisse constaté lors d\'un contrôle inopiné',
+                        description: 'Lors d\'une intervention effectuée au centre CASA COMPLEXE MOHAMMED 5 CD, un écart significatif non justifié a été relevé entre le solde comptable journalier et l\'encaisse physique inventoriée.',
+                        niveauRisque: 'CRITIQUE',
+                        risqueIdentifie: 'Risque élevé de détournement de fonds et rupture de la piste d\'audit de caisse.',
+                        recommandation: 'Geler immédiatement les opérations de la caisse concernée et diligenter un inventaire contradictoire sous 24h.',
+                        avisResponsable: '', estModifiee: false, estSuivi: false, dateCreation: now, dateMaj: now
+                    },
+                    {
+                        id: 'al-seed-2', reference: 'GA-2026-0002', dateAlerte: dateOffsetISO(-1),
+                        creePar: 'RABAT-001', controleur: 'RABAT-001', regionCreateur: 'RABAT',
+                        regionConcernee: 'RABAT', centreConcerne: 'RABAT CTD',
+                        espaceSaisie: 'REGIONAL', etatAlerte: 'EN_COURS',
+                        objet: 'Retard persistant dans la justification des opérations de guichet',
+                        description: 'Recontrôle (2ᵉ passage) effectué à RABAT CTD : régularisation partielle constatée, 3 dossiers restent en attente de justificatifs.',
+                        niveauRisque: 'ELEVE',
+                        risqueIdentifie: 'Risque d\'anomalie comptable prolongée et de perte de traçabilité.',
+                        recommandation: 'Finaliser la collecte des pièces justificatives manquantes avant fin de semaine.',
+                        avisResponsable: 'Plan de rattrapage lancé avec le chef de centre ; clôture prévue sous 48h.',
+                        estModifiee: false, estSuivi: true, alerteParentRef: 'GA-2026-0000', dateCreation: now, dateMaj: now
+                    }
+                ];
+            }
+
+            function loadStore() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                            let repaired = false;
+                            alerts = parsed.map(a => {
+                                const isLocalCreated = !a.firebaseUid && !String(a.id || '').startsWith('al-seed-');
+                                const fixedCreePar = isLocalCreated ? currentUser.username : (a.creePar || currentUser.username);
+                                const fixedEspace = isLocalCreated ? (isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL') : (a.espaceSaisie || 'REGIONAL');
+                                if (a.creePar !== fixedCreePar || a.espaceSaisie !== fixedEspace) repaired = true;
+                                return {
+                                    ...a,
+                                    creePar: fixedCreePar,
+                                    espaceSaisie: fixedEspace,
+                                    regionConcernee: normaliserRegion(a.regionConcernee),
+                                    etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
+                                    niveauRisque: normalizeRisque(a.niveauRisque)
+                                };
+                            });
+                            if (repaired) saveStore();
+                            return;
+                        }
+                    }
+                } catch (e) {}
+                alerts = createSeedAlerts();
+                saveStore();
+            }
+
+            function saveStore() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            // =========================================================================
+            // 3. RÉFÉRENCES DOM
+            // =========================================================================
+            const el = {
+                sidebar: document.getElementById('app-sidebar'),
+                btnMobileMenu: document.getElementById('btn-mobile-menu'),
+                btnRefresh: document.getElementById('btn-refresh'),
+                btnExportExcel: document.getElementById('btn-export-excel'),
+                btnExportWord: document.getElementById('btn-export-word'),
+                btnPrint: document.getElementById('btn-print'),
+                btnResetFilters: document.getElementById('btn-reset-filters'),
+                sidebarAccountType: document.getElementById('sidebar-account-type'),
+                sidebarUserName: document.getElementById('sidebar-user-name'),
+                sidebarUserRegion: document.getElementById('sidebar-user-region'),
+                navAccesItem: document.getElementById('nav-acces-item'),
+                navAcces: document.getElementById('nav-acces'),
+                btnLogout: document.getElementById('btn-logout'),
+
+                scopeBadge: document.getElementById('scope-badge'),
+                filteredCountBadge: document.getElementById('filtered-count-badge'),
+
+                tabTotal: document.getElementById('tab-total'),
+                tabCloturees: document.getElementById('tab-cloturees'),
+                tabEnCours: document.getElementById('tab-encours'),
+                tabNonCloturees: document.getElementById('tab-noncloturees'),
+                tabSuivi: document.getElementById('tab-suivi'),
+                kpiTotal: document.getElementById('kpi-total'),
+                kpiCloturees: document.getElementById('kpi-cloturees'),
+                kpiEnCours: document.getElementById('kpi-encours'),
+                kpiNonCloturees: document.getElementById('kpi-noncloturees'),
+                kpiSuivi: document.getElementById('kpi-suivi'),
+
+                akpiClotureBadge: document.getElementById('akpi-cloture-badge'),
+                akpiTauxCloture: document.getElementById('akpi-taux-cloture'),
+                barTauxCloture: document.getElementById('bar-taux-cloture'),
+                akpiClotureSub: document.getElementById('akpi-cloture-sub'),
+
+                akpiMajeurBadge: document.getElementById('akpi-majeur-badge'),
+                akpiRisquesMajeurs: document.getElementById('akpi-risques-majeurs'),
+                akpiRisquesMajeursPct: document.getElementById('akpi-risques-majeurs-pct'),
+                barRisquesMajeurs: document.getElementById('bar-risques-majeurs'),
+                akpiMajeurSub: document.getElementById('akpi-majeur-sub'),
+
+                akpiAvisBadge: document.getElementById('akpi-avis-badge'),
+                akpiTauxAvis: document.getElementById('akpi-taux-avis'),
+                barTauxAvis: document.getElementById('bar-taux-avis'),
+                akpiAvisSub: document.getElementById('akpi-avis-sub'),
+
+                akpiCentresBadge: document.getElementById('akpi-centres-badge'),
+                akpiCentresCount: document.getElementById('akpi-centres-count'),
+                akpiCentresRatio: document.getElementById('akpi-centres-ratio'),
+                barCentresImpactes: document.getElementById('bar-centres-impactes'),
+                akpiCentresSub: document.getElementById('akpi-centres-sub'),
+
+                fDateDebut: document.getElementById('f-date-debut'),
+                fDateFin: document.getElementById('f-date-fin'),
+                fRegion: document.getElementById('f-region'),
+                fCentre: document.getElementById('f-centre'),
+                fControleur: document.getElementById('f-controleur'),
+                fEtat: document.getElementById('f-etat'),
+                fRisque: document.getElementById('f-risque'),
+                fType: document.getElementById('f-type'),
+
+                summaryCloturePill: document.getElementById('summary-cloture-pill'),
+                summaryMajorPill: document.getElementById('summary-major-pill'),
+                summaryNarrative: document.getElementById('summary-narrative'),
+                prioritySignalsList: document.getElementById('priority-signals-list'),
+                summaryPeriodLine: document.getElementById('summary-period-line'),
+
+                titleChartGeo: document.getElementById('title-chart-geo'),
+                subChartGeo: document.getElementById('sub-chart-geo'),
+                titleChartTimeline: document.getElementById('title-chart-timeline'),
+                subChartTimeline: document.getElementById('sub-chart-timeline'),
+                emptyChartEtat: document.getElementById('empty-chart-etat'),
+                emptyChartRisque: document.getElementById('empty-chart-risque'),
+                emptyChartGeo: document.getElementById('empty-chart-geo'),
+                emptyChartTimeline: document.getElementById('empty-chart-timeline'),
+
+                matrixTbody: document.getElementById('matrix-tbody'),
+                matrixTfoot: document.getElementById('matrix-tfoot'),
+
+                badgeRegionsCount: document.getElementById('badge-regions-count'),
+                tbodyRegions: document.getElementById('tbody-regions'),
+                tfootRegions: document.getElementById('tfoot-regions'),
+
+                badgeCentresCount: document.getElementById('badge-centres-count'),
+                tbodyCentres: document.getElementById('tbody-centres'),
+
+                badgeCtrlsCount: document.getElementById('badge-ctrls-count'),
+                tbodyControleurs: document.getElementById('tbody-controleurs'),
+
+                badgePrioritiesCount: document.getElementById('badge-priorities-count'),
+                tbodyPriorities: document.getElementById('tbody-priorities'),
+                prioritiesFooterText: document.getElementById('priorities-footer-text'),
+
+                toast: document.getElementById('toast')
+            };
+
+            let toastTimer = null;
+            function showToast(msg) {
+                el.toast.textContent = msg;
+                el.toast.classList.add('visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.toast.classList.remove('visible'), 3800);
+            }
+
+            // =========================================================================
+            // 4. FILTRAGE CROISÉ DYNAMIQUE (MÊME LOGIQUE QUE BDDALERTES.HTML)
+            // =========================================================================
+            function getVisibleAlerts() { return alerts.filter(a => canAccessAlert(a, currentUser)); }
+
+            // Date début seule = date exacte ; Date début + Date fin = période [début..fin] ; Date fin seule = <= Date fin
+            function matchesDateFilter(dateVal, dateDebut, dateFin) {
+                const d = String(dateVal || '').trim();
+                const start = String(dateDebut || '').trim();
+                const end = String(dateFin || '').trim();
+                if (!start && !end) return true;
+                if (!d) return false;
+                if (start && !end) return d === start;
+                if (!start && end) return d <= end;
+                const lo = start <= end ? start : end;
+                const hi = start <= end ? end : start;
+                return d >= lo && d <= hi;
+            }
+
+            function matchesTypeFilter(a, typeVal) {
+                if (typeVal === 'SUIVI') return Boolean(a.estSuivi);
+                if (typeVal === 'INITIALE') return !a.estSuivi;
+                return true;
+            }
+
+            // Périmètre hors onglet KPI (pour que les 5 compteurs reflètent la période / région / centre / contrôleur / risque)
+            function getPerimeterAlerts() {
+                const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
+                const vr = normaliserRegion(el.fRegion.value), vc = el.fCentre.value, vu = el.fControleur.value;
+                const vn = el.fRisque.value, vt = el.fType.value;
+
+                return getVisibleAlerts().filter(a =>
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
+                    (!vr || normaliserRegion(a.regionConcernee) === vr) &&
+                    (!vc || a.centreConcerne === vc) &&
+                    (!vu || (a.controleur || a.creePar) === vu) &&
+                    (!vn || a.niveauRisque === vn) &&
+                    matchesTypeFilter(a, vt)
+                );
+            }
+
+            function getFilteredAlerts() {
+                const base = getPerimeterAlerts();
+                const ve = el.fEtat.value;
+
+                return base.filter(a => {
+                    if (activeTabFilter === 'CLOTUREE' && a.etatAlerte !== 'CLOTUREE') return false;
+                    if (activeTabFilter === 'EN_COURS' && a.etatAlerte !== 'EN_COURS') return false;
+                    if (activeTabFilter === 'NON_CLOTUREE' && a.etatAlerte !== 'NON_CLOTUREE') return false;
+                    if (activeTabFilter === 'SUIVI' && !a.estSuivi) return false;
+                    if (ve && a.etatAlerte !== ve) return false;
+                    return true;
+                }).sort((a, b) => {
+                    const cmp = String(a.dateAlerte || '').localeCompare(String(b.dateAlerte || ''));
+                    if (cmp !== 0) return cmp;
+                    return String(a.dateCreation || '').localeCompare(String(b.dateCreation || ''));
+                });
+            }
+
+            function syncLinkedFilters() {
+                const base = getVisibleAlerts();
+                const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
+                let vr = normaliserRegion(el.fRegion.value);
+                let vc = el.fCentre.value;
+                let vu = el.fControleur.value;
+                const ve = el.fEtat.value, vn = el.fRisque.value, vt = el.fType.value;
+
+                const regions = [...new Set(base.filter(a =>
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
+                    (!vc || a.centreConcerne === vc) &&
+                    (!vu || (a.controleur || a.creePar) === vu) &&
+                    (!ve || a.etatAlerte === ve) &&
+                    (!vn || a.niveauRisque === vn) &&
+                    matchesTypeFilter(a, vt)
+                ).map(a => normaliserRegion(a.regionConcernee)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+                if (vr && !regions.includes(vr)) vr = '';
+
+                const centres = [...new Set(base.filter(a =>
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
+                    (!vr || normaliserRegion(a.regionConcernee) === vr) &&
+                    (!vu || (a.controleur || a.creePar) === vu) &&
+                    (!ve || a.etatAlerte === ve) &&
+                    (!vn || a.niveauRisque === vn) &&
+                    matchesTypeFilter(a, vt)
+                ).map(a => a.centreConcerne).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+                if (vc && !centres.includes(vc)) vc = '';
+
+                const ctrls = [...new Set(base.filter(a =>
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
+                    (!vr || normaliserRegion(a.regionConcernee) === vr) &&
+                    (!vc || a.centreConcerne === vc) &&
+                    (!ve || a.etatAlerte === ve) &&
+                    (!vn || a.niveauRisque === vn) &&
+                    matchesTypeFilter(a, vt)
+                ).map(a => a.controleur || a.creePar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+                if (vu && !ctrls.includes(vu)) vu = '';
+
+                el.fRegion.innerHTML = ['<option value="">Toutes les régions</option>']
+                    .concat(regions.map(r => `<option value="${escapeHtml(r)}"${r === vr ? ' selected' : ''}>${escapeHtml(r)}</option>`)).join('');
+                el.fCentre.innerHTML = ['<option value="">Tous les centres</option>']
+                    .concat(centres.map(c => `<option value="${escapeHtml(c)}"${c === vc ? ' selected' : ''}>${escapeHtml(c)}</option>`)).join('');
+                el.fControleur.innerHTML = ['<option value="">Tous les contrôleurs</option>']
+                    .concat(ctrls.map(u => `<option value="${escapeHtml(u)}"${u === vu ? ' selected' : ''}>${escapeHtml(u)}</option>`)).join('');
+            }
+
+            // =========================================================================
+            // 5. AGRÉGATIONS MÉTIER (RÉGIONS, CENTRES, CONTRÔLEURS, MATRICE, CHRONOLOGIE)
+            // =========================================================================
+            function computeAggregations(rows) {
+                const total = rows.length;
+                const cloturees = rows.filter(a => a.etatAlerte === 'CLOTUREE').length;
+                const enCours = rows.filter(a => a.etatAlerte === 'EN_COURS').length;
+                const nonCloturees = rows.filter(a => a.etatAlerte === 'NON_CLOTUREE').length;
+                const suivis = rows.filter(a => Boolean(a.estSuivi)).length;
+
+                const byRisque = { CRITIQUE: 0, ELEVE: 0, MOYEN: 0, FAIBLE: 0 };
+                rows.forEach(a => { byRisque[normalizeRisque(a.niveauRisque)]++; });
+                const majeurs = byRisque.CRITIQUE + byRisque.ELEVE;
+                const majeursOuverts = rows.filter(a => a.etatAlerte !== 'CLOTUREE' && (a.niveauRisque === 'CRITIQUE' || a.niveauRisque === 'ELEVE')).length;
+                const critiquesNonClot = rows.filter(a => a.etatAlerte === 'NON_CLOTUREE' && a.niveauRisque === 'CRITIQUE').length;
+
+                const avecAvis = rows.filter(a => Boolean(a.avisResponsable && String(a.avisResponsable).trim())).length;
+
+                // Matrice État × Risque
+                const matrix = {};
+                ETAT_ORDER.forEach(e => {
+                    matrix[e] = { CRITIQUE: 0, ELEVE: 0, MOYEN: 0, FAIBLE: 0, total: 0 };
+                });
+                rows.forEach(a => {
+                    const e = normalizeEtat(a.etatAlerte);
+                    const r = normalizeRisque(a.niveauRisque);
+                    matrix[e][r]++;
+                    matrix[e].total++;
+                });
+
+                // Par Région
+                const regMap = new Map();
+                rows.forEach(a => {
+                    const reg = normaliserRegion(a.regionConcernee) || 'NON RENSEIGNÉE';
+                    if (!regMap.has(reg)) {
+                        regMap.set(reg, { region: reg, total: 0, clot: 0, encours: 0, nonClot: 0, suivis: 0, majeurs: 0, centresSet: new Set() });
+                    }
+                    const item = regMap.get(reg);
+                    item.total++;
+                    if (a.etatAlerte === 'CLOTUREE') item.clot++;
+                    else if (a.etatAlerte === 'EN_COURS') item.encours++;
+                    else item.nonClot++;
+                    if (a.estSuivi) item.suivis++;
+                    if (a.niveauRisque === 'CRITIQUE' || a.niveauRisque === 'ELEVE') item.majeurs++;
+                    if (a.centreConcerne) item.centresSet.add(a.centreConcerne);
+                });
+                const byRegion = [...regMap.values()].map(item => ({
+                    ...item,
+                    centresCount: item.centresSet.size,
+                    tauxCloture: pctNumber(item.clot, item.total)
+                })).sort((a, b) => b.total - a.total || b.nonClot - a.nonClot || a.region.localeCompare(b.region, 'fr'));
+
+                // Par Centre
+                const centreMap = new Map();
+                rows.forEach(a => {
+                    const c = a.centreConcerne || 'Centre non renseigné';
+                    const reg = normaliserRegion(a.regionConcernee) || '—';
+                    const key = `${reg}||${c}`;
+                    if (!centreMap.has(key)) {
+                        centreMap.set(key, { centre: c, region: reg, total: 0, clot: 0, encours: 0, nonClot: 0, majeurs: 0 });
+                    }
+                    const item = centreMap.get(key);
+                    item.total++;
+                    if (a.etatAlerte === 'CLOTUREE') item.clot++;
+                    else if (a.etatAlerte === 'EN_COURS') item.encours++;
+                    else item.nonClot++;
+                    if (a.niveauRisque === 'CRITIQUE' || a.niveauRisque === 'ELEVE') item.majeurs++;
+                });
+                const byCentre = [...centreMap.values()].map(item => ({
+                    ...item,
+                    tauxCloture: pctNumber(item.clot, item.total)
+                })).sort((a, b) => b.nonClot - a.nonClot || b.majeurs - a.majeurs || b.total - a.total || a.centre.localeCompare(b.centre, 'fr'));
+
+                // Par Contrôleur
+                const ctrlMap = new Map();
+                rows.forEach(a => {
+                    const u = a.controleur || a.creePar || 'Non renseigné';
+                    if (!ctrlMap.has(u)) {
+                        ctrlMap.set(u, { controleur: u, total: 0, suivis: 0, clot: 0, encours: 0, nonClot: 0, centresSet: new Set() });
+                    }
+                    const item = ctrlMap.get(u);
+                    item.total++;
+                    if (a.estSuivi) item.suivis++;
+                    if (a.etatAlerte === 'CLOTUREE') item.clot++;
+                    else if (a.etatAlerte === 'EN_COURS') item.encours++;
+                    else item.nonClot++;
+                    if (a.centreConcerne) item.centresSet.add(a.centreConcerne);
+                });
+                const byControleur = [...ctrlMap.values()].map(item => ({
+                    ...item,
+                    partPct: pctNumber(item.total, total),
+                    centresCount: item.centresSet.size
+                })).sort((a, b) => b.total - a.total || a.controleur.localeCompare(b.controleur, 'fr'));
+
+                // Alertes prioritaires ouvertes (Non clôturées & En cours)
+                const openPriorities = rows.filter(a => a.etatAlerte !== 'CLOTUREE').sort((a, b) => {
+                    const rwDiff = (RISQUE_META[b.niveauRisque]?.weight || 0) - (RISQUE_META[a.niveauRisque]?.weight || 0);
+                    if (rwDiff !== 0) return rwDiff;
+                    const eDiff = (a.etatAlerte === 'NON_CLOTUREE' ? 0 : 1) - (b.etatAlerte === 'NON_CLOTUREE' ? 0 : 1);
+                    if (eDiff !== 0) return eDiff;
+                    return String(a.dateAlerte || '').localeCompare(String(b.dateAlerte || ''));
+                });
+
+                // Chronologie (par jour si <= 45 jours distincts / <= 60 jours d'amplitude, sinon par mois YYYY-MM)
+                const validDates = rows.map(a => String(a.dateAlerte || '').trim()).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+                let groupByMonth = false;
+                if (validDates.length >= 2) {
+                    const minD = new Date(validDates[0] + 'T00:00:00');
+                    const maxD = new Date(validDates[validDates.length - 1] + 'T00:00:00');
+                    const spanDays = (maxD - minD) / (1000 * 60 * 60 * 24);
+                    if (spanDays > 60) groupByMonth = true;
+                }
+                const timeMap = new Map();
+                rows.forEach(a => {
+                    const d = String(a.dateAlerte || '').trim();
+                    if (!d) return;
+                    const bucket = groupByMonth ? d.slice(0, 7) : d;
+                    if (!timeMap.has(bucket)) {
+                        timeMap.set(bucket, { key: bucket, total: 0, clot: 0, majeurs: 0 });
+                    }
+                    const t = timeMap.get(bucket);
+                    t.total++;
+                    if (a.etatAlerte === 'CLOTUREE') t.clot++;
+                    if (a.niveauRisque === 'CRITIQUE' || a.niveauRisque === 'ELEVE') t.majeurs++;
+                });
+                const timeline = [...timeMap.values()].sort((a, b) => a.key.localeCompare(b.key)).map(t => ({
+                    ...t,
+                    label: groupByMonth ? `${t.key.slice(5, 7)}/${t.key.slice(0, 4)}` : formatDateFR(t.key)
+                }));
+
+                const centresDistincts = new Set(rows.map(a => a.centreConcerne).filter(Boolean)).size;
+                const regionsDistinctes = new Set(rows.map(a => normaliserRegion(a.regionConcernee)).filter(Boolean)).size;
+                const ctrlsDistincts = new Set(rows.map(a => a.controleur || a.creePar).filter(Boolean)).size;
+
+                return {
+                    total, cloturees, enCours, nonCloturees, suivis,
+                    byRisque, majeurs, majeursOuverts, critiquesNonClot, avecAvis,
+                    matrix, byRegion, byCentre, byControleur, openPriorities,
+                    timeline, groupByMonth,
+                    centresDistincts, regionsDistinctes, ctrlsDistincts
+                };
+            }
+
+            // =========================================================================
+            // 6. RENDU KPI, SYNTHÈSE BLEUE, GRAPHIQUES, MATRICE & TABLEAUX
+            // =========================================================================
+            function describeActivePeriod() {
+                const d1 = el.fDateDebut.value;
+                const d2 = el.fDateFin.value;
+                if (d1 && d2) {
+                    const lo = d1 <= d2 ? d1 : d2;
+                    const hi = d1 <= d2 ? d2 : d1;
+                    return `Du ${formatDateFR(lo)} au ${formatDateFR(hi)}`;
+                }
+                if (d1) return `Date exacte : ${formatDateFR(d1)}`;
+                if (d2) return `Jusqu'au ${formatDateFR(d2)}`;
+                return 'Toutes les dates';
+            }
+
+            function describeActiveScope() {
+                const reg = normaliserRegion(el.fRegion.value);
+                const cen = el.fCentre.value;
+                const ctrl = el.fControleur.value;
+                if (cen) return `Centre : ${cen}`;
+                if (reg) return `Région : ${reg}`;
+                if (ctrl) return `Contrôleur : ${ctrl}`;
+                return 'Toutes les régions';
+            }
+
+            function renderHeaderAndKpis(perimeterRows, filteredRows, agg) {
+                el.sidebarAccountType.textContent = currentUser.accountLabel;
+                el.sidebarUserName.textContent = currentUser.username;
+                el.sidebarUserRegion.textContent = isSiegeUser(currentUser) ? 'Espace Siège' : `Région ${currentUser.region}`;
+                el.navAccesItem.style.display = isAdmin(currentUser) ? 'block' : 'none';
+
+                el.scopeBadge.textContent = `Périmètre : ${describeActiveScope()}`;
+                el.filteredCountBadge.textContent = `${filteredRows.length} alerte(s) analysée(s)`;
+
+                // 5 compteurs principaux (sur le périmètre avant filtre onglet)
+                el.kpiTotal.textContent = perimeterRows.length;
+                el.kpiCloturees.textContent = perimeterRows.filter(a => a.etatAlerte === 'CLOTUREE').length;
+                el.kpiEnCours.textContent = perimeterRows.filter(a => a.etatAlerte === 'EN_COURS').length;
+                el.kpiNonCloturees.textContent = perimeterRows.filter(a => a.etatAlerte === 'NON_CLOTUREE').length;
+                el.kpiSuivi.textContent = perimeterRows.filter(a => Boolean(a.estSuivi)).length;
+
+                [el.tabTotal, el.tabCloturees, el.tabEnCours, el.tabNonCloturees, el.tabSuivi].forEach(btn => {
+                    btn.classList.toggle('active-tab', btn.dataset.tab === activeTabFilter);
+                });
+
+                // 4 indicateurs analytiques (sur les alertes filtrées)
+                const tauxClot = pctNumber(agg.cloturees, agg.total);
+                el.akpiTauxCloture.textContent = formatPct(agg.cloturees, agg.total);
+                el.akpiClotureBadge.textContent = `${Math.round(tauxClot)} %`;
+                el.akpiClotureBadge.className = `color-pill ${tauxClot >= 75 ? 'tone-green' : tauxClot >= 40 ? 'tone-yellow' : 'tone-red'}`;
+                el.barTauxCloture.style.width = `${Math.min(100, tauxClot)}%`;
+                el.akpiClotureSub.textContent = `${agg.cloturees} clôturée(s) sur ${agg.total} alerte(s)`;
+
+                const pctMaj = pctNumber(agg.majeurs, agg.total);
+                el.akpiRisquesMajeurs.textContent = agg.majeurs;
+                el.akpiRisquesMajeursPct.textContent = `(${formatPct(agg.majeurs, agg.total)})`;
+                el.akpiMajeurBadge.textContent = `${agg.majeursOuverts} ouvert(s)`;
+                el.akpiMajeurBadge.className = `color-pill ${agg.majeursOuverts > 0 ? 'tone-red' : 'tone-green'}`;
+                el.barRisquesMajeurs.style.width = `${Math.min(100, pctMaj)}%`;
+                el.akpiMajeurSub.textContent = `${agg.byRisque.CRITIQUE} Critique(s) · ${agg.byRisque.ELEVE} Élevé(s)`;
+
+                const tauxAvis = pctNumber(agg.avecAvis, agg.total);
+                el.akpiTauxAvis.textContent = formatPct(agg.avecAvis, agg.total);
+                el.akpiAvisBadge.textContent = `${agg.avecAvis}/${agg.total}`;
+                el.barTauxAvis.style.width = `${Math.min(100, tauxAvis)}%`;
+                el.akpiAvisSub.textContent = `${agg.avecAvis} alerte(s) avec avis responsable renseigné`;
+
+                const selectedReg = normaliserRegion(el.fRegion.value);
+                const refTotalCentres = (selectedReg && CENTRES_PAR_REGION[selectedReg]) ? CENTRES_PAR_REGION[selectedReg].length : TOTAL_CENTRES_RESEAU;
+                const pctCentres = pctNumber(agg.centresDistincts, refTotalCentres);
+                el.akpiCentresCount.textContent = agg.centresDistincts;
+                el.akpiCentresRatio.textContent = `/ ${refTotalCentres} centres`;
+                el.akpiCentresBadge.textContent = selectedReg ? `Région ${selectedReg}` : 'Réseau (140)';
+                el.barCentresImpactes.style.width = `${Math.min(100, pctCentres)}%`;
+                el.akpiCentresSub.textContent = `${agg.regionsDistinctes} région(s) · ${agg.ctrlsDistincts} contrôleur(s) actif(s)`;
+            }
+
+            function renderExecutiveSummary(agg) {
+                const tauxClot = pctNumber(agg.cloturees, agg.total);
+                el.summaryCloturePill.textContent = formatPct(agg.cloturees, agg.total);
+                el.summaryCloturePill.className = `color-pill ${tauxClot >= 75 ? 'tone-green' : tauxClot >= 40 ? 'tone-yellow' : 'tone-red'}`;
+
+                el.summaryMajorPill.textContent = `${agg.majeursOuverts} alerte(s)`;
+                el.summaryMajorPill.className = `color-pill ${agg.majeursOuverts > 0 ? 'tone-red' : 'tone-green'}`;
+
+                el.summaryPeriodLine.textContent = `Période analysée : ${describeActivePeriod()} · Périmètre : ${describeActiveScope()} · Source en direct : BDD des alertes`;
+
+                if (agg.total === 0) {
+                    el.summaryNarrative.innerHTML = 'Aucune alerte ne correspond aux filtres sélectionnés. Ajustez la période ou cliquez sur <strong>Vider filtres</strong> pour afficher la synthèse globale.';
+                    el.prioritySignalsList.innerHTML = '<li class="sig-green"><strong>Aucune situation prioritaire</strong> détectée sur ce périmètre vide.</li>';
+                    return;
+                }
+
+                const topReg = agg.byRegion[0];
+                const topCentre = agg.byCentre[0];
+                const topCtrl = agg.byControleur[0];
+                const partSuivi = formatPct(agg.suivis, agg.total);
+
+                el.summaryNarrative.innerHTML =
+                    `Sur le périmètre <strong>${escapeHtml(describeActiveScope())}</strong> (${escapeHtml(describeActivePeriod())}), ` +
+                    `<strong>${agg.total} alerte(s)</strong> ont été recensées dans <strong>${agg.centresDistincts} centre(s)</strong>, ` +
+                    `avec un taux de clôture de <strong>${formatPct(agg.cloturees, agg.total)}</strong> ` +
+                    `(<strong>${agg.cloturees}</strong> clôturée(s), <strong>${agg.enCours}</strong> en cours, <strong>${agg.nonCloturees}</strong> non clôturée(s)). ` +
+                    `Les opérations de <strong>suivi (2ᵉ contrôle)</strong> représentent <strong>${agg.suivis} alerte(s)</strong> (${partSuivi}).` +
+                    (topReg ? ` La région la plus active est <strong>${escapeHtml(topReg.region)}</strong> (${topReg.total} alerte(s)).` : '');
+
+                const signals = [];
+                if (agg.critiquesNonClot > 0) {
+                    signals.push(`<li class="sig-red"><strong>Urgence immédiate :</strong> ${agg.critiquesNonClot} alerte(s) de niveau <strong>Critique</strong> restent <strong>Non clôturée(s)</strong> et nécessitent une action prioritaire.</li>`);
+                }
+                if (agg.majeursOuverts > 0) {
+                    signals.push(`<li class="sig-orange"><strong>Exposition risques majeurs :</strong> ${agg.majeursOuverts} alerte(s) <strong>Critique / Élevé</strong> sont encore ouvertes (Non clôturées ou En cours).</li>`);
+                } else {
+                    signals.push(`<li class="sig-green"><strong>Maîtrise des risques majeurs :</strong> aucune alerte Critique ou Élevée ouverte sur le périmètre analysé.</li>`);
+                }
+                if (topCentre && (topCentre.nonClot > 0 || topCentre.majeurs > 0)) {
+                    signals.push(`<li class="sig-orange"><strong>Centre le plus exposé :</strong> ${escapeHtml(topCentre.centre)} (${escapeHtml(topCentre.region)}) totalise <strong>${topCentre.total} alerte(s)</strong> dont ${topCentre.nonClot} non clôturée(s) et ${topCentre.majeurs} à risque majeur.</li>`);
+                }
+                const sansAvisOuvertes = agg.openPriorities.filter(a => !(a.avisResponsable && String(a.avisResponsable).trim())).length;
+                if (sansAvisOuvertes > 0) {
+                    signals.push(`<li><strong>Suivi des entités contrôlées :</strong> ${sansAvisOuvertes} alerte(s) ouverte(s) n'ont pas encore d'<strong>Avis du responsable</strong> renseigné.</li>`);
+                }
+                if (topCtrl) {
+                    signals.push(`<li><strong>Contrôleur le plus actif :</strong> ${escapeHtml(topCtrl.controleur)} (${topCtrl.total} alerte(s), soit ${formatPct(topCtrl.total, agg.total)} du périmètre).</li>`);
+                }
+
+                el.prioritySignalsList.innerHTML = signals.join('');
+            }
+
+            function destroyChart(key) {
+                if (chartInstances[key]) {
+                    chartInstances[key].destroy();
+                    chartInstances[key] = null;
+                }
+            }
+
+            function renderCharts(agg) {
+                const hasChartJs = typeof window.Chart === 'function';
+                const hasData = agg.total > 0;
+
+                const toggleEmpty = (canvasId, emptyEl, showChart) => {
+                    const canvas = document.getElementById(canvasId);
+                    if (canvas) canvas.style.display = showChart ? 'block' : 'none';
+                    if (emptyEl) emptyEl.style.display = showChart ? 'none' : 'block';
+                };
+
+                if (!hasChartJs) {
+                    ['etat', 'risque', 'geo', 'timeline'].forEach(destroyChart);
+                    [
+                        ['chart-etat', el.emptyChartEtat],
+                        ['chart-risque', el.emptyChartRisque],
+                        ['chart-geo', el.emptyChartGeo],
+                        ['chart-timeline', el.emptyChartTimeline]
+                    ].forEach(([cid, em]) => {
+                        toggleEmpty(cid, em, false);
+                        if (em) em.textContent = 'Bibliothèque graphique indisponible hors connexion — consultez la matrice et les tableaux ci-dessous.';
+                    });
+                    return;
+                }
+
+                const baseFont = { family: "'Plus Jakarta Sans', sans-serif", weight: '700' };
+                const inkColor = '#082567';
+
+                // 1. Doughnut État
+                destroyChart('etat');
+                toggleEmpty('chart-etat', el.emptyChartEtat, hasData);
+                if (hasData) {
+                    chartInstances.etat = new window.Chart(document.getElementById('chart-etat'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Clôturée', 'En cours', 'Non clôturée'],
+                            datasets: [{
+                                data: [agg.cloturees, agg.enCours, agg.nonCloturees],
+                                backgroundColor: ['#16A34A', '#EAB308', '#DC2626'],
+                                borderColor: '#082567',
+                                borderWidth: 1.5,
+                                hoverOffset: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '56%',
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: { color: inkColor, font: { ...baseFont, size: 12 }, padding: 14, usePointStyle: true }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: ctx => ` ${ctx.label} : ${ctx.parsed} (${formatPct(ctx.parsed, agg.total)})`
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // 2. Doughnut Niveau de risque
+                destroyChart('risque');
+                toggleEmpty('chart-risque', el.emptyChartRisque, hasData);
+                if (hasData) {
+                    chartInstances.risque = new window.Chart(document.getElementById('chart-risque'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Critique', 'Élevé', 'Moyen', 'Faible'],
+                            datasets: [{
+                                data: [agg.byRisque.CRITIQUE, agg.byRisque.ELEVE, agg.byRisque.MOYEN, agg.byRisque.FAIBLE],
+                                backgroundColor: ['#DC2626', '#EA580C', '#EAB308', '#16A34A'],
+                                borderColor: '#082567',
+                                borderWidth: 1.5,
+                                hoverOffset: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '56%',
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: { color: inkColor, font: { ...baseFont, size: 12 }, padding: 14, usePointStyle: true }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: ctx => ` ${ctx.label} : ${ctx.parsed} (${formatPct(ctx.parsed, agg.total)})`
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // 3. Comparatif géographique (Par Région, ou Par Centre si une région précise est filtrée)
+                destroyChart('geo');
+                const selectedReg = normaliserRegion(el.fRegion.value);
+                const useCentres = Boolean(selectedReg);
+                const geoRows = useCentres ? agg.byCentre.slice(0, 12) : agg.byRegion;
+                el.titleChartGeo.textContent = useCentres
+                    ? `Comparatif des alertes par Centre — Région ${selectedReg}`
+                    : 'Comparatif des alertes par Région';
+                el.subChartGeo.textContent = useCentres
+                    ? 'Top centres de la région sélectionnée (empilé par État)'
+                    : 'Empilé par État de l\'alerte';
+
+                toggleEmpty('chart-geo', el.emptyChartGeo, geoRows.length > 0);
+                if (geoRows.length > 0) {
+                    chartInstances.geo = new window.Chart(document.getElementById('chart-geo'), {
+                        type: 'bar',
+                        data: {
+                            labels: geoRows.map(r => useCentres ? truncate(r.centre, 22) : r.region),
+                            datasets: [
+                                { label: 'Non clôturée', data: geoRows.map(r => r.nonClot), backgroundColor: '#DC2626', borderColor: '#082567', borderWidth: 1 },
+                                { label: 'En cours',     data: geoRows.map(r => r.encours), backgroundColor: '#EAB308', borderColor: '#082567', borderWidth: 1 },
+                                { label: 'Clôturée',     data: geoRows.map(r => r.clot),    backgroundColor: '#16A34A', borderColor: '#082567', borderWidth: 1 }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                x: { stacked: true, ticks: { color: inkColor, font: { ...baseFont, size: 11 } }, grid: { display: false } },
+                                y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, precision: 0, color: inkColor, font: { ...baseFont, size: 11 } }, grid: { color: 'rgba(8, 37, 103, 0.12)' } }
+                            },
+                            plugins: {
+                                legend: { position: 'bottom', labels: { color: inkColor, font: { ...baseFont, size: 11 }, usePointStyle: true } }
+                            }
+                        }
+                    });
+                }
+
+                // 4. Évolution chronologique
+                destroyChart('timeline');
+                el.subChartTimeline.textContent = agg.groupByMonth
+                    ? 'Regroupement mensuel · Total, Clôturées et Risques majeurs'
+                    : 'Regroupement journalier · Total, Clôturées et Risques majeurs';
+                toggleEmpty('chart-timeline', el.emptyChartTimeline, agg.timeline.length > 0);
+                if (agg.timeline.length > 0) {
+                    chartInstances.timeline = new window.Chart(document.getElementById('chart-timeline'), {
+                        type: 'bar',
+                        data: {
+                            labels: agg.timeline.map(t => t.label),
+                            datasets: [
+                                {
+                                    type: 'bar',
+                                    label: 'Total alertes',
+                                    data: agg.timeline.map(t => t.total),
+                                    backgroundColor: 'rgba(13, 59, 142, 0.78)',
+                                    borderColor: '#082567',
+                                    borderWidth: 1.2,
+                                    borderRadius: 4
+                                },
+                                {
+                                    type: 'line',
+                                    label: 'Clôturées',
+                                    data: agg.timeline.map(t => t.clot),
+                                    borderColor: '#16A34A',
+                                    backgroundColor: '#16A34A',
+                                    borderWidth: 2.5,
+                                    tension: 0.25,
+                                    pointRadius: 4
+                                },
+                                {
+                                    type: 'line',
+                                    label: 'Critique + Élevé',
+                                    data: agg.timeline.map(t => t.majeurs),
+                                    borderColor: '#DC2626',
+                                    backgroundColor: '#DC2626',
+                                    borderWidth: 2.5,
+                                    borderDash: [5, 4],
+                                    tension: 0.25,
+                                    pointRadius: 4
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                x: { ticks: { color: inkColor, font: { ...baseFont, size: 11 } }, grid: { display: false } },
+                                y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0, color: inkColor, font: { ...baseFont, size: 11 } }, grid: { color: 'rgba(8, 37, 103, 0.12)' } }
+                            },
+                            plugins: {
+                                legend: { position: 'bottom', labels: { color: inkColor, font: { ...baseFont, size: 11 }, usePointStyle: true } }
+                            }
+                        }
+                    });
+                }
+            }
+
+            function renderMatrix(agg) {
+                el.matrixTbody.innerHTML = ETAT_ORDER.map(etatCode => {
+                    const eMeta = ETAT_META[etatCode];
+                    const row = agg.matrix[etatCode];
+                    const cells = RISQUE_ORDER.map(rCode => {
+                        const count = row[rCode];
+                        let tone = '';
+                        if (count > 0) {
+                            if (etatCode === 'NON_CLOTUREE' && (rCode === 'CRITIQUE' || rCode === 'ELEVE')) tone = 'matrix-hot-red';
+                            else if (etatCode === 'EN_COURS' && (rCode === 'CRITIQUE' || rCode === 'ELEVE')) tone = 'matrix-hot-orange';
+                            else if (etatCode === 'CLOTUREE') tone = 'matrix-hot-green';
+                            else tone = 'matrix-hot-yellow';
+                        }
+                        return `<td>
+                            <button type="button" class="matrix-cell-btn ${tone}" data-matrix-etat="${etatCode}" data-matrix-risque="${rCode}" ${count === 0 ? 'disabled' : ''} title="Filtrer : ${escapeHtml(eMeta.label)} × ${escapeHtml(RISQUE_META[rCode].label)}">
+                                ${count}
+                            </button>
+                        </td>`;
+                    }).join('');
+                    return `<tr>
+                        <th><span class="color-pill ${eMeta.cls}">● ${escapeHtml(eMeta.label)}</span></th>
+                        ${cells}
+                        <td><strong>${row.total}</strong></td>
+                    </tr>`;
+                }).join('');
+
+                el.matrixTfoot.innerHTML = `<tr>
+                    <th>Total par niveau de risque</th>
+                    <td>${agg.byRisque.CRITIQUE}</td>
+                    <td>${agg.byRisque.ELEVE}</td>
+                    <td>${agg.byRisque.MOYEN}</td>
+                    <td>${agg.byRisque.FAIBLE}</td>
+                    <td>${agg.total}</td>
+                </tr>`;
+            }
+
+            function renderRateCell(rate) {
+                const color = rate >= 75 ? '#16A34A' : rate >= 40 ? '#CA8A04' : '#DC2626';
+                return `<div class="rate-cell">
+                    <div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.min(100, rate)}%; background:${color};"></div></div>
+                    <strong>${rate.toFixed(1).replace('.', ',')} %</strong>
+                </div>`;
+            }
+
+            function renderTables(agg) {
+                // 1. Régions
+                el.badgeRegionsCount.textContent = `${agg.byRegion.length} région(s)`;
+                if (agg.byRegion.length === 0) {
+                    el.tbodyRegions.innerHTML = '<tr class="empty-row"><td colspan="9">Aucune région à afficher pour les filtres actuels.</td></tr>';
+                    el.tfootRegions.innerHTML = '';
+                } else {
+                    el.tbodyRegions.innerHTML = agg.byRegion.map(r => `
+                        <tr class="clickable-row" data-pick-region="${escapeHtml(r.region)}" title="Cliquer pour filtrer sur la région ${escapeHtml(r.region)}">
+                            <td><strong>${escapeHtml(r.region)}</strong></td>
+                            <td class="num"><strong>${r.total}</strong></td>
+                            <td class="num"><span class="color-pill tone-green">${r.clot}</span></td>
+                            <td class="num"><span class="color-pill tone-yellow">${r.encours}</span></td>
+                            <td class="num"><span class="color-pill tone-red">${r.nonClot}</span></td>
+                            <td class="num"><span class="color-pill tone-blue">${r.suivis}</span></td>
+                            <td class="num"><span class="color-pill ${r.majeurs > 0 ? 'tone-orange' : 'tone-green'}">${r.majeurs}</span></td>
+                            <td class="num">${r.centresCount} / ${(CENTRES_PAR_REGION[r.region] || []).length || '—'}</td>
+                            <td>${renderRateCell(r.tauxCloture)}</td>
+                        </tr>`).join('');
+                    el.tfootRegions.innerHTML = `<tr>
+                        <td>TOTAL PÉRIMÈTRE</td>
+                        <td class="num">${agg.total}</td>
+                        <td class="num">${agg.cloturees}</td>
+                        <td class="num">${agg.enCours}</td>
+                        <td class="num">${agg.nonCloturees}</td>
+                        <td class="num">${agg.suivis}</td>
+                        <td class="num">${agg.majeurs}</td>
+                        <td class="num">${agg.centresDistincts}</td>
+                        <td>${renderRateCell(pctNumber(agg.cloturees, agg.total))}</td>
+                    </tr>`;
+                }
+
+                // 2. Top Centres
+                el.badgeCentresCount.textContent = `${agg.byCentre.length} centre(s)`;
+                if (agg.byCentre.length === 0) {
+                    el.tbodyCentres.innerHTML = '<tr class="empty-row"><td colspan="8">Aucun centre à afficher pour les filtres actuels.</td></tr>';
+                } else {
+                    el.tbodyCentres.innerHTML = agg.byCentre.map(c => `
+                        <tr class="clickable-row" data-pick-centre="${escapeHtml(c.centre)}" data-pick-centre-reg="${escapeHtml(c.region)}" title="Cliquer pour filtrer sur ${escapeHtml(c.centre)}">
+                            <td><strong>${escapeHtml(c.centre)}</strong></td>
+                            <td>${escapeHtml(c.region)}</td>
+                            <td class="num"><strong>${c.total}</strong></td>
+                            <td class="num"><span class="color-pill ${c.nonClot > 0 ? 'tone-red' : 'tone-green'}">${c.nonClot}</span></td>
+                            <td class="num">${c.encours}</td>
+                            <td class="num">${c.clot}</td>
+                            <td class="num"><span class="color-pill ${c.majeurs > 0 ? 'tone-orange' : 'tone-green'}">${c.majeurs}</span></td>
+                            <td>${renderRateCell(c.tauxCloture)}</td>
+                        </tr>`).join('');
+                }
+
+                // 3. Contrôleurs
+                el.badgeCtrlsCount.textContent = `${agg.byControleur.length} contrôleur(s)`;
+                if (agg.byControleur.length === 0) {
+                    el.tbodyControleurs.innerHTML = '<tr class="empty-row"><td colspan="8">Aucun contrôleur à afficher pour les filtres actuels.</td></tr>';
+                } else {
+                    el.tbodyControleurs.innerHTML = agg.byControleur.map(u => `
+                        <tr class="clickable-row" data-pick-ctrl="${escapeHtml(u.controleur)}" title="Cliquer pour filtrer sur ${escapeHtml(u.controleur)}">
+                            <td><strong>${escapeHtml(u.controleur)}</strong></td>
+                            <td class="num"><strong>${u.total}</strong></td>
+                            <td class="num">${u.partPct.toFixed(1).replace('.', ',')} %</td>
+                            <td class="num"><span class="color-pill tone-blue">${u.suivis}</span></td>
+                            <td class="num">${u.clot}</td>
+                            <td class="num">${u.encours}</td>
+                            <td class="num">${u.nonClot}</td>
+                            <td class="num">${u.centresCount}</td>
+                        </tr>`).join('');
+                }
+
+                // 4. Alertes prioritaires ouvertes
+                el.badgePrioritiesCount.textContent = `${agg.openPriorities.length} alerte(s) ouverte(s)`;
+                el.prioritiesFooterText.textContent = `${agg.openPriorities.length} alerte(s) ouverte(s) (Non clôturées ou En cours) sur ${agg.total} alerte(s) analysée(s)`;
+
+                if (agg.openPriorities.length === 0) {
+                    el.tbodyPriorities.innerHTML = '<tr class="empty-row"><td colspan="9">Aucune alerte ouverte (Non clôturée ou En cours) sur ce périmètre.</td></tr>';
+                } else {
+                    el.tbodyPriorities.innerHTML = agg.openPriorities.map(a => {
+                        const eMeta = ETAT_META[normalizeEtat(a.etatAlerte)] || ETAT_META.NON_CLOTUREE;
+                        const rMeta = RISQUE_META[normalizeRisque(a.niveauRisque)] || RISQUE_META.ELEVE;
+                        const hasAvis = Boolean(a.avisResponsable && String(a.avisResponsable).trim());
+                        const flags = [];
+                        if (a.estSuivi) flags.push(`<span class="badge-suivi-tag">${SVG_SUIVI_ICON} Suivi</span>`);
+                        if (a.estModifiee) flags.push(`<span class="badge-modifie-tag">${SVG_MODIF_ICON} Modifié</span>`);
+                        const flagsHtml = flags.length ? `<div class="date-flags">${flags.join('')}</div>` : '';
+
+                        return `<tr>
+                            <td style="white-space:nowrap; font-weight:700;">${escapeHtml(formatDateFR(a.dateAlerte))}${flagsHtml}</td>
+                            <td style="white-space:nowrap; font-weight:800;">${escapeHtml(a.regionConcernee)}</td>
+                            <td style="font-weight:700;">${escapeHtml(a.centreConcerne)}</td>
+                            <td style="white-space:nowrap; font-weight:700;">${escapeHtml(a.controleur || a.creePar)}</td>
+                            <td><span class="color-pill ${eMeta.cls}">● ${escapeHtml(eMeta.label)}</span></td>
+                            <td><span class="color-pill ${rMeta.cls}">▲ ${escapeHtml(rMeta.label)}</span></td>
+                            <td style="font-weight:700;">${escapeHtml(truncate(a.objet, 110))}</td>
+                            <td>${escapeHtml(truncate(a.recommandation, 130))}</td>
+                            <td>${hasAvis
+                                ? `<span class="color-pill tone-green" title="${escapeHtml(a.avisResponsable)}">✓ Renseigné</span>`
+                                : '<span class="color-pill tone-yellow">En attente</span>'}</td>
+                        </tr>`;
+                    }).join('');
+                }
+            }
+
+            function applyViewMode(mode) {
+                activeViewMode = mode;
+                document.querySelectorAll('[data-view]').forEach(btn => {
+                    btn.classList.toggle('is-active-view', btn.dataset.view === mode);
+                });
+                document.querySelectorAll('[data-block]').forEach(node => {
+                    const b = node.dataset.block;
+                    if (mode === 'ALL' || b === 'SUMMARY') {
+                        node.classList.remove('hidden-section');
+                    } else {
+                        node.classList.toggle('hidden-section', b !== mode);
+                    }
+                });
+                if (mode === 'ALL' || mode === 'CHARTS') {
+                    Object.values(chartInstances).forEach(ch => { if (ch) ch.resize(); });
+                }
+            }
+
+            function renderAll() {
+                syncLinkedFilters();
+                const perimeterRows = getPerimeterAlerts();
+                const filteredRows = getFilteredAlerts();
+                const agg = computeAggregations(filteredRows);
+
+                renderHeaderAndKpis(perimeterRows, filteredRows, agg);
+                renderExecutiveSummary(agg);
+                renderCharts(agg);
+                renderMatrix(agg);
+                renderTables(agg);
+            }
+
+            // =========================================================================
+            // 7. EXPORTS : EXCEL MULTI-ONGLETS (SHEETJS) & WORD SYNTHÈSE (.DOC)
+            // =========================================================================
+            function exporterExcelPilotage() {
+                const rows = getFilteredAlerts();
+                if (rows.length === 0) {
+                    showToast('Aucune alerte à exporter avec les filtres actuels.');
+                    return;
+                }
+                const agg = computeAggregations(rows);
+                const stamp = new Date().toISOString().slice(0, 10);
+
+                const sheetSynthese = [
+                    { 'Indicateur': 'Périmètre analysé', 'Valeur': describeActiveScope() },
+                    { 'Indicateur': 'Période analysée', 'Valeur': describeActivePeriod() },
+                    { 'Indicateur': 'Total des alertes', 'Valeur': agg.total },
+                    { 'Indicateur': 'Alertes clôturées', 'Valeur': agg.cloturees },
+                    { 'Indicateur': 'Alertes en cours', 'Valeur': agg.enCours },
+                    { 'Indicateur': 'Alertes non clôturées', 'Valeur': agg.nonCloturees },
+                    { 'Indicateur': 'Suivi des alertes (2ᵉ contrôle)', 'Valeur': agg.suivis },
+                    { 'Indicateur': 'Taux de clôture (%)', 'Valeur': formatPct(agg.cloturees, agg.total) },
+                    { 'Indicateur': 'Risques majeurs (Critique + Élevé)', 'Valeur': agg.majeurs },
+                    { 'Indicateur': 'Risques majeurs ouverts', 'Valeur': agg.majeursOuverts },
+                    { 'Indicateur': 'Taux de réponse entité (%)', 'Valeur': formatPct(agg.avecAvis, agg.total) },
+                    { 'Indicateur': 'Centres impactés', 'Valeur': agg.centresDistincts }
+                ];
+
+                const sheetRegions = agg.byRegion.map(r => ({
+                    'Région': r.region, 'Total': r.total, 'Clôturées': r.clot, 'En cours': r.encours,
+                    'Non clôturées': r.nonClot, 'Suivis (2ᵉ contrôle)': r.suivis,
+                    'Critique + Élevé': r.majeurs, 'Centres impactés': r.centresCount,
+                    'Taux de clôture (%)': `${r.tauxCloture.toFixed(1).replace('.', ',')} %`
+                }));
+
+                const sheetCentres = agg.byCentre.map(c => ({
+                    'Centre': c.centre, 'Région': c.region, 'Total': c.total,
+                    'Non clôturées': c.nonClot, 'En cours': c.encours, 'Clôturées': c.clot,
+                    'Critique + Élevé': c.majeurs, 'Taux de clôture (%)': `${c.tauxCloture.toFixed(1).replace('.', ',')} %`
+                }));
+
+                const sheetCtrls = agg.byControleur.map(u => ({
+                    'Contrôleur': u.controleur, 'Alertes émises': u.total,
+                    'Part (%)': `${u.partPct.toFixed(1).replace('.', ',')} %`,
+                    'Suivis (2ᵉ contrôle)': u.suivis, 'Clôturées': u.clot,
+                    'En cours': u.encours, 'Non clôturées': u.nonClot, 'Centres contrôlés': u.centresCount
+                }));
+
+                const sheetPriorites = agg.openPriorities.map(a => ({
+                    'Date': formatDateFR(a.dateAlerte),
+                    'Région': a.regionConcernee,
+                    'Centre': a.centreConcerne,
+                    'Contrôleur': a.controleur || a.creePar,
+                    'État': (ETAT_META[a.etatAlerte] || ETAT_META.NON_CLOTUREE).label,
+                    'Niveau de risque': (RISQUE_META[a.niveauRisque] || RISQUE_META.ELEVE).label,
+                    'Suivi (2ᵉ)': a.estSuivi ? 'Oui' : 'Non',
+                    'Modifié': a.estModifiee ? 'Oui' : 'Non',
+                    "Objet de l'alerte": a.objet || '',
+                    'Recommandation': a.recommandation || '',
+                    'Avis responsable': (a.avisResponsable || '').trim()
+                }));
+
+                const sheetDetail = rows.map(a => ({
+                    'Date': formatDateFR(a.dateAlerte),
+                    'Région': a.regionConcernee || '',
+                    'Centre': a.centreConcerne || '',
+                    'Nom contrôleur': a.controleur || a.creePar || '',
+                    "État de l'alerte": (ETAT_META[a.etatAlerte] || ETAT_META.NON_CLOTUREE).label,
+                    "Objet de l'alerte": a.objet || '',
+                    'Alerte': a.description || '',
+                    'Niveau de risque': (RISQUE_META[a.niveauRisque] || RISQUE_META.ELEVE).label,
+                    'Risque': a.risqueIdentifie || '',
+                    'Recommandation': a.recommandation || '',
+                    "Avis du responsable de l'entité contrôlée": (a.avisResponsable || '').trim()
+                }));
+
+                if (window.XLSX && typeof window.XLSX.utils !== 'undefined') {
+                    const wb = window.XLSX.utils.book_new();
+                    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetSynthese), 'Synthese KPI');
+                    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetRegions), 'Par Region');
+                    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetCentres), 'Par Centre');
+                    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetCtrls), 'Par Controleur');
+                    if (sheetPriorites.length > 0) {
+                        window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetPriorites), 'Alertes prioritaires');
+                    }
+                    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetDetail), 'Detail filtre');
+                    window.XLSX.writeFile(wb, `GA_Analyse_Pilotage_${stamp}.xlsx`);
+                    showToast(`Rapport Excel multi-onglets généré (${rows.length} alerte(s)).`);
+                } else {
+                    const headers = Object.keys(sheetDetail[0]);
+                    const csv = [headers.join(';')]
+                        .concat(sheetDetail.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(';')))
+                        .join('\r\n');
+                    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `GA_Analyse_Pilotage_${stamp}.csv`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    showToast(`Export CSV généré (${rows.length} alerte(s)).`);
+                }
+            }
+
+            function exporterWordSynthese() {
+                const rows = getFilteredAlerts();
+                if (rows.length === 0) {
+                    showToast('Aucune alerte à exporter en Word avec les filtres actuels.');
+                    return;
+                }
+                const agg = computeAggregations(rows);
+                const stamp = new Date().toISOString().slice(0, 10);
+
+                const regRowsHtml = agg.byRegion.map(r =>
+                    `<tr><td>${escapeHtml(r.region)}</td><td style="text-align:center;">${r.total}</td><td style="text-align:center;">${r.clot}</td><td style="text-align:center;">${r.encours}</td><td style="text-align:center;">${r.nonClot}</td><td style="text-align:center;">${r.majeurs}</td><td style="text-align:center;">${r.tauxCloture.toFixed(1).replace('.', ',')} %</td></tr>`
+                ).join('');
+
+                const prioRowsHtml = agg.openPriorities.slice(0, 25).map(a =>
+                    `<tr><td>${escapeHtml(formatDateFR(a.dateAlerte))}</td><td>${escapeHtml(a.regionConcernee)}</td><td>${escapeHtml(a.centreConcerne)}</td><td>${escapeHtml((ETAT_META[a.etatAlerte] || ETAT_META.NON_CLOTUREE).label)}</td><td>${escapeHtml((RISQUE_META[a.niveauRisque] || RISQUE_META.ELEVE).label)}</td><td>${escapeHtml(a.objet)}</td><td>${escapeHtml(a.recommandation)}</td></tr>`
+                ).join('') || '<tr><td colspan="7" style="text-align:center;">Aucune alerte ouverte sur ce périmètre.</td></tr>';
+
+                const wordHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Note de Pilotage GA V1</title>
+                <style>
+                    body { font-family: Calibri, Arial, sans-serif; color: #082567; font-size: 10.5pt; }
+                    .banner { background: #FFD60A; border: 2px solid #082567; padding: 12px 16px; text-align: center; margin-bottom: 14px; }
+                    .banner h1 { margin: 0; font-size: 14pt; color: #082567; }
+                    .banner p { margin: 4px 0 0; font-size: 9.5pt; font-weight: bold; }
+                    h2 { color: #082567; border-bottom: 1.5px solid #082567; padding-bottom: 3px; font-size: 11.5pt; margin-top: 16px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9.5pt; }
+                    th { background: #FFE45E; color: #082567; border: 1px solid #082567; padding: 6px; text-align: left; }
+                    td { border: 1px solid #082567; padding: 5px 6px; vertical-align: top; }
+                    .summary { background: #082567; color: #FFFBE0; padding: 10px 14px; margin: 12px 0; }
+                </style></head><body>
+                <div class="banner">
+                    <h1>DIRECTION CONTRÔLE GÉNÉRALE — DIVISION CONTRÔLE PERMANENT — BARID AL-MAGHRIB</h1>
+                    <p>Gestion Des Alertes (GA) V1 — Note de Synthèse &amp; Pilotage (${escapeHtml(formatDateFR(stamp))})</p>
+                    <p>Périmètre : ${escapeHtml(describeActiveScope())} | Période : ${escapeHtml(describeActivePeriod())}</p>
+                </div>
+                <h2>1. Indicateurs clés</h2>
+                <table>
+                    <tr><th>Total alertes</th><th>Clôturées</th><th>En cours</th><th>Non clôturées</th><th>Suivis (2ᵉ)</th><th>Taux clôture</th><th>Risques majeurs ouverts</th><th>Centres impactés</th></tr>
+                    <tr><td style="text-align:center;"><strong>${agg.total}</strong></td><td style="text-align:center;">${agg.cloturees}</td><td style="text-align:center;">${agg.enCours}</td><td style="text-align:center;">${agg.nonCloturees}</td><td style="text-align:center;">${agg.suivis}</td><td style="text-align:center;"><strong>${formatPct(agg.cloturees, agg.total)}</strong></td><td style="text-align:center;"><strong>${agg.majeursOuverts}</strong></td><td style="text-align:center;">${agg.centresDistincts}</td></tr>
+                </table>
+                <div class="summary">${el.summaryNarrative.innerHTML}</div>
+                <h2>2. Synthèse par Région</h2>
+                <table>
+                    <tr><th>Région</th><th>Total</th><th>Clôturées</th><th>En cours</th><th>Non clôturées</th><th>Critique + Élevé</th><th>Taux clôture</th></tr>
+                    ${regRowsHtml}
+                </table>
+                <h2>3. Alertes prioritaires ouvertes</h2>
+                <table>
+                    <tr><th>Date</th><th>Région</th><th>Centre</th><th>État</th><th>Risque</th><th>Objet</th><th>Recommandation</th></tr>
+                    ${prioRowsHtml}
+                </table>
+                </body></html>`;
+
+                const blob = new Blob(['\uFEFF' + wordHtml], { type: 'application/msword;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `GA_Note_Pilotage_${stamp}.doc`;
+                link.click();
+                URL.revokeObjectURL(url);
+                showToast(`Note de pilotage Word générée (${rows.length} alerte(s)).`);
+            }
+
+            // =========================================================================
+            // 8. ÉVÉNEMENTS & SYNCHRONISATION TEMPS RÉEL
+            // =========================================================================
+            el.btnMobileMenu.addEventListener('click', () => el.sidebar.classList.toggle('open'));
+            el.btnRefresh.addEventListener('click', () => window.location.reload());
+            el.btnExportExcel.addEventListener('click', exporterExcelPilotage);
+            el.btnExportWord.addEventListener('click', exporterWordSynthese);
+            el.btnPrint.addEventListener('click', () => window.print());
+
+            el.btnResetFilters.addEventListener('click', () => {
+                activeTabFilter = 'TOUTES';
+                el.fDateDebut.value = '';
+                el.fDateFin.value = '';
+                el.fRegion.value = '';
+                el.fCentre.value = '';
+                el.fControleur.value = '';
+                el.fEtat.value = '';
+                el.fRisque.value = '';
+                el.fType.value = '';
+                applyViewMode('ALL');
+                renderAll();
+                showToast('Filtres du tableau de bord réinitialisés.');
+            });
+
+            // 5 compteurs KPI cliquables (synchronisés avec fEtat / fType)
+            [el.tabTotal, el.tabCloturees, el.tabEnCours, el.tabNonCloturees, el.tabSuivi].forEach(tabBtn => {
+                tabBtn.addEventListener('click', () => {
+                    const tab = tabBtn.dataset.tab;
+                    activeTabFilter = tab;
+                    if (tab === 'CLOTUREE' || tab === 'EN_COURS' || tab === 'NON_CLOTUREE') {
+                        el.fEtat.value = tab;
+                    } else {
+                        el.fEtat.value = '';
+                    }
+                    if (tab === 'SUIVI' && el.fType.value === 'INITIALE') {
+                        el.fType.value = '';
+                    }
+                    renderAll();
+                });
+            });
+
+            // Boutons de mode de vue
+            document.querySelectorAll('[data-view]').forEach(btn => {
+                btn.addEventListener('click', () => applyViewMode(btn.dataset.view));
+            });
+
+            // Filtres dates & listes déroulantes
+            [el.fDateDebut, el.fDateFin].forEach(inp => {
+                inp.addEventListener('change', renderAll);
+                inp.addEventListener('input', renderAll);
+            });
+
+            el.fEtat.addEventListener('change', () => {
+                const val = el.fEtat.value;
+                activeTabFilter = val || 'TOUTES';
+                renderAll();
+            });
+
+            [el.fRegion, el.fCentre, el.fControleur, el.fRisque, el.fType].forEach(sel => {
+                sel.addEventListener('change', renderAll);
+            });
+
+            // Clic dans la Matrice croisée État × Risque
+            el.matrixTbody.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-matrix-etat]');
+                if (!btn || btn.disabled) return;
+                const etat = btn.dataset.matrixEtat;
+                const risque = btn.dataset.matrixRisque;
+                el.fEtat.value = etat;
+                activeTabFilter = etat;
+                el.fRisque.value = risque;
+                renderAll();
+                showToast(`Filtre appliqué : ${ETAT_META[etat].label} × ${RISQUE_META[risque].label}.`);
+            });
+
+            // Clics sur les lignes des tableaux de classement (drill-down instantané)
+            el.tbodyRegions.addEventListener('click', (e) => {
+                const tr = e.target.closest('tr[data-pick-region]');
+                if (!tr) return;
+                el.fRegion.value = tr.dataset.pickRegion;
+                el.fCentre.value = '';
+                renderAll();
+                showToast(`Périmètre filtré sur la région ${tr.dataset.pickRegion}.`);
+            });
+
+            el.tbodyCentres.addEventListener('click', (e) => {
+                const tr = e.target.closest('tr[data-pick-centre]');
+                if (!tr) return;
+                if (tr.dataset.pickCentreReg && tr.dataset.pickCentreReg !== '—') {
+                    el.fRegion.value = tr.dataset.pickCentreReg;
+                }
+                syncLinkedFilters();
+                el.fCentre.value = tr.dataset.pickCentre;
+                renderAll();
+                showToast(`Périmètre filtré sur le centre ${tr.dataset.pickCentre}.`);
+            });
+
+            el.tbodyControleurs.addEventListener('click', (e) => {
+                const tr = e.target.closest('tr[data-pick-ctrl]');
+                if (!tr) return;
+                el.fControleur.value = tr.dataset.pickCtrl;
+                renderAll();
+                showToast(`Périmètre filtré sur le contrôleur ${tr.dataset.pickCtrl}.`);
+            });
+
+            el.navAcces.addEventListener('click', (e) => {
+                e.preventDefault();
+                el.sidebar.classList.remove('open');
+                showToast('La feuille « 4. Gestion des accès » (Admin) sera créée lors du branchement Firebase.');
+            });
+
+            el.btnLogout.addEventListener('click', () => {
+                showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.');
+            });
+
+            // Synchronisation automatique (multi-onglets, retour navigateur & visibilité)
+            window.addEventListener('storage', (evt) => {
+                if (evt.key === STORAGE_KEY) {
+                    loadStore();
+                    renderAll();
+                }
+            });
+
+            window.addEventListener('pageshow', () => {
+                loadStore();
+                renderAll();
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    loadStore();
+                    renderAll();
+                }
+            });
+
+            loadStore();
+            applyViewMode('ALL');
+            renderAll();
+        })();
+    </script>
+</body>
+</html>

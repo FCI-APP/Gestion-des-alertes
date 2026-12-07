@@ -534,9 +534,15 @@
                         <span class="badge-status badge-active">Actif</span>
                     </a>
                 </li>
+                <li>
+                    <a href="AnalysePilotage.html" id="nav-analyse">
+                        <span>3. Analyse et pilotage</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
                 <li id="nav-acces-item" style="display:none;">
                     <a href="#gestion-acces" id="nav-acces">
-                        <span>3. Gestion des accès</span>
+                        <span>4. Gestion des accès</span>
                         <span class="badge-status badge-admin">Admin</span>
                     </a>
                 </li>
@@ -1181,7 +1187,7 @@
             el.navAcces.addEventListener('click', (e) => {
                 e.preventDefault();
                 el.sidebar.classList.remove('open');
-                showToast('La feuille « 3. Gestion des accès » (Admin) sera créée lors du branchement Firebase.');
+                showToast('La feuille « 4. Gestion des accès » (Admin) sera créée lors du branchement Firebase.');
             });
             el.btnLogout.addEventListener('click', () => showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.'));
 
