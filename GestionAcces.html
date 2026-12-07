@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light">
+    <title>Gestion des alertes V1 — Feuille 4 : Gestion des accès</title>
+    <meta name="description" content="Gestion des alertes V1 — Espace Administrateur : gestion centralisée des 40 licences, sauvegardes & restaurations BDD GA, provisionnement des comptes et gestion exclusive des mots de passe (Barid Al-Maghrib).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SheetJS (xlsx) pour les exports Excel (sauvegardes individuelles, fiches identifiants, mots de passe modifiés) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        html, :root, body {
+            color-scheme: light only !important;
+            forced-color-adjust: none !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            forced-color-adjust: none !important;
+        }
+
+        :root {
+            /* Palette validée GA V1 : 90 % Jaune institutionnel, écritures bleues & TOUS les boutons en bleu */
+            --yellow-canvas: #FFF3B0;
+            --yellow-surface: #FFF9D2;
+            --yellow-surface-elevated: #FFFBE0;
+            --yellow-band: #FFE45E;
+            --yellow-sidebar-top: #F2C000;
+            --yellow-sidebar: #FFD60A;
+            --yellow-sidebar-end: #F8CA00;
+            --yellow-input: #FFFDF2;
+            --yellow-hover: #FFEC85;
+
+            --blue-ink: #082567;
+            --blue-strong: #0D3B8E;
+            --blue-btn: #0D3B8E;
+            --blue-btn-hover: #1554C4;
+            --blue-btn-active: #072059;
+            --blue-muted: #244B8F;
+            --blue-border: rgba(8, 37, 103, 0.30);
+            --blue-border-strong: rgba(8, 37, 103, 0.62);
+
+            /* Couleurs dédiées aux États & aux Risques */
+            --color-green-bg: #DCFCE7;
+            --color-green-border: #15803D;
+            --color-green-text: #14532D;
+
+            --color-yellow-bg: #FEF08A;
+            --color-yellow-border: #A16207;
+            --color-yellow-text: #713F12;
+
+            --color-orange-bg: #FFEDD5;
+            --color-orange-border: #C2410C;
+            --color-orange-text: #7C2D12;
+
+            --color-red-bg: #FEE2E2;
+            --color-red-border: #B91C1C;
+            --color-red-text: #7F1D1D;
+
+            --sidebar-width: 268px;
+            --shadow-sm: 0 2px 8px rgba(8, 37, 103, 0.09);
+            --shadow-md: 0 8px 22px rgba(8, 37, 103, 0.14);
+            --radius-sm: 7px;
+            --radius-md: 11px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            background-color: var(--yellow-canvas);
+            background-image: linear-gradient(180deg, #FFEA85 0%, #FFF3B0 280px, #FFF6C2 100%);
+            color: var(--blue-ink);
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ==================== TOUS LES BOUTONS EN BLEU ==================== */
+        .btn {
+            font-family: inherit;
+            font-size: 0.83rem;
+            font-weight: 700;
+            padding: 9px 14px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--blue-ink);
+            background: var(--blue-btn);
+            color: var(--yellow-sidebar);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 3px 9px rgba(8, 37, 103, 0.22);
+            transition: background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--blue-btn-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(8, 37, 103, 0.28);
+        }
+
+        .btn:active:not(:disabled) { background: var(--blue-btn-active); transform: translateY(0); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none; }
+        .btn-sm { padding: 7px 11px; font-size: 0.78rem; }
+        .btn-xs { padding: 5px 9px; font-size: 0.74rem; }
+        .btn-icon { width: 14px; height: 14px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+
+        .btn.is-active-tab {
+            background: var(--blue-btn-active);
+            border: 2px solid var(--blue-ink);
+            box-shadow: inset 0 -3.5px 0 var(--yellow-sidebar), 0 5px 14px rgba(8, 37, 103, 0.30);
+        }
+
+        /* ==================== SIDEBAR FIXE À GAUCHE (IDENTIQUE AUX FEUILLES 1, 2 & 3) ==================== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--yellow-sidebar) 0%, var(--yellow-sidebar-end) 100%);
+            color: var(--blue-ink);
+            position: fixed;
+            top: 0; left: 0; height: 100vh;
+            display: flex; flex-direction: column; justify-content: space-between;
+            z-index: 100;
+            border-right: 2.5px solid var(--blue-ink);
+            box-shadow: 3px 0 14px rgba(8, 37, 103, 0.15);
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 18px 14px 16px;
+            border-bottom: 2px solid var(--blue-ink);
+            background-color: var(--yellow-sidebar-top);
+            text-align: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
+            color: var(--blue-ink); line-height: 1.48; letter-spacing: 0.02em;
+        }
+
+        .sidebar-app-title {
+            margin-top: 8px; padding-top: 7px;
+            border-top: 1.5px solid rgba(8, 37, 103, 0.28);
+            font-size: 1rem; font-weight: 800; color: var(--blue-ink);
+        }
+
+        .sidebar-nav-title {
+            padding: 15px 16px 6px; font-size: 0.72rem; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--blue-ink); font-weight: 800;
+        }
+
+        .sidebar-nav { list-style: none; padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+
+        .sidebar-nav li a {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 11px 13px; background: var(--blue-btn); color: var(--yellow-sidebar);
+            text-decoration: none; font-size: 0.85rem; font-weight: 700;
+            border-radius: var(--radius-sm); border: 1.5px solid var(--blue-ink);
+            box-shadow: 0 3px 8px rgba(8, 37, 103, 0.20);
+            transition: background 0.18s ease, transform 0.16s ease;
+        }
+
+        .sidebar-nav li a:hover { background: var(--blue-btn-hover); transform: translateY(-1px); }
+
+        .sidebar-nav li.active a {
+            background: var(--blue-btn-active); border: 2px solid var(--blue-ink);
+            box-shadow: inset 4px 0 0 var(--yellow-sidebar), 0 4px 12px rgba(8, 37, 103, 0.28);
+        }
+
+        .badge-status { font-size: 0.63rem; padding: 3px 7px; border-radius: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+        .badge-active, .badge-admin { background: var(--yellow-sidebar); color: var(--blue-ink); }
+
+        .sidebar-bottom { display: flex; flex-direction: column; }
+
+        .sidebar-user-box {
+            margin: 10px 12px 12px; padding: 13px 12px;
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-radius: var(--radius-sm);
+            display: flex; flex-direction: column; gap: 4px; text-align: center;
+        }
+
+        .sidebar-account-type { font-size: 0.78rem; font-weight: 800; color: var(--blue-strong); }
+        .sidebar-user-name { font-size: 1rem; font-weight: 800; color: var(--blue-ink); letter-spacing: 0.02em; }
+        .sidebar-user-region { font-size: 0.82rem; font-weight: 700; color: var(--blue-muted); margin-bottom: 6px; }
+        .btn-sidebar-logout { width: 100%; padding: 8px 12px; font-size: 0.82rem; }
+
+        .sidebar-footer {
+            padding: 12px 14px; font-size: 0.74rem; font-weight: 700; text-align: center;
+            border-top: 1.5px solid var(--blue-border-strong); background: var(--yellow-sidebar-top);
+            color: var(--blue-ink); line-height: 1.45;
+        }
+
+        /* ==================== CONTENU PRINCIPAL À DROITE ==================== */
+        .main-content {
+            margin-left: var(--sidebar-width); flex-grow: 1; width: calc(100% - var(--sidebar-width));
+            padding: 20px 26px 46px; display: flex; flex-direction: column; gap: 16px;
+        }
+
+        .page-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--blue-ink);
+        }
+
+        .page-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .page-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .page-header h1 { font-size: 1.50rem; font-weight: 800; color: var(--blue-ink); letter-spacing: -0.02em; }
+        .page-header p { font-size: 0.83rem; font-weight: 600; color: var(--blue-muted); margin-top: 2px; }
+        .page-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .hero-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+        .h-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 3px 10px; border-radius: 999px; font-size: 0.73rem; font-weight: 800;
+            background: var(--yellow-band); color: var(--blue-ink); border: 1.5px solid var(--blue-ink);
+        }
+        .h-pill-blue { background: var(--blue-ink); color: var(--yellow-sidebar); border-color: var(--blue-ink); }
+        .h-pill-green { background: var(--color-green-bg); color: var(--color-green-text); border-color: var(--color-green-border); }
+
+        /* ==================== PANNEAU DE DÉVERROUILLAGE ADMIN (STYLE BLEU FCI) ==================== */
+        .auth-panel {
+            background: linear-gradient(135deg, #082567 0%, #0D3B8E 100%);
+            color: #FFFBE0;
+            border: 2px solid #04153D;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 10px 26px rgba(8, 37, 103, 0.24);
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .auth-panel-head {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap; padding-bottom: 10px;
+            border-bottom: 1.5px solid rgba(255, 214, 10, 0.35);
+        }
+
+        .auth-panel-title {
+            font-size: 1rem; font-weight: 800; color: #FFD60A;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .auth-panel-desc {
+            font-size: 0.82rem; color: #FFFDF2; margin-top: 4px; max-width: 820px; line-height: 1.48;
+        }
+
+        .auth-login-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .auth-panel .field-group label {
+            display: block; font-size: 0.73rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.03em; color: #FFD60A; margin-bottom: 5px;
+        }
+
+        .auth-panel .input-ctrl {
+            width: 100%; background: var(--yellow-input); color: var(--blue-ink);
+            border: 1.5px solid #FFD60A; border-radius: var(--radius-sm);
+            padding: 9px 11px; font-family: inherit; font-size: 0.85rem; font-weight: 600;
+        }
+
+        .pass-wrap { position: relative; display: flex; align-items: center; gap: 6px; }
+        .pass-wrap .input-ctrl { flex: 1; }
+
+        /* ==================== BARRE D'ONGLETS INTERNES ADMIN ==================== */
+        .admin-tabs-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .admin-tab-panel { display: none; flex-direction: column; gap: 15px; }
+        .admin-tab-panel.active { display: flex; }
+
+        /* ==================== CARTES & KPIs ==================== */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(170px, 1fr));
+            gap: 11px;
+        }
+
+        .kpi-card {
+            background: var(--yellow-surface);
+            border: 1.5px solid var(--blue-ink);
+            border-left: 5px solid var(--blue-strong);
+            border-radius: var(--radius-md);
+            padding: 13px 15px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .kpi-card.kpi-green { border-left-color: #15803D; }
+        .kpi-card.kpi-red { border-left-color: #B91C1C; }
+        .kpi-card.kpi-orange { border-left-color: #C2410C; }
+
+        .kpi-label { font-size: 0.73rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--blue-strong); }
+        .kpi-value { font-size: 1.62rem; font-weight: 800; color: var(--blue-ink); line-height: 1.15; }
+        .kpi-sub { font-size: 0.73rem; font-weight: 600; color: var(--blue-muted); }
+
+        .panel-card {
+            background: var(--yellow-surface);
+            border: 2px solid var(--blue-ink);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-head {
+            background: var(--yellow-band);
+            border-bottom: 1.5px solid var(--blue-ink);
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .panel-head-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        }
+
+        .panel-head h2 {
+            font-size: 0.98rem; font-weight: 800; color: var(--blue-ink);
+            text-transform: uppercase; letter-spacing: 0.02em;
+        }
+
+        .panel-sub {
+            font-size: 0.81rem; font-weight: 600; color: var(--blue-muted); line-height: 1.48;
+        }
+
+        .panel-body {
+            padding: 15px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .toolbar-row {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap;
+        }
+
+        .filters-group, .bulk-actions {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+
+        .field-col { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
+        .field-col label {
+            font-size: 0.72rem; font-weight: 800; color: var(--blue-ink);
+            text-transform: uppercase; letter-spacing: 0.02em;
+        }
+
+        .input-ctrl, .select-ctrl {
+            background: var(--yellow-input);
+            color: var(--blue-ink);
+            border: 1.5px solid var(--blue-strong);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .input-ctrl:focus, .select-ctrl:focus {
+            outline: none;
+            border-color: var(--blue-ink);
+            box-shadow: 0 0 0 3px rgba(21, 84, 196, 0.18);
+        }
+
+        .table-meta {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap;
+            font-size: 0.78rem; font-weight: 700; color: var(--blue-muted);
+            padding: 7px 11px;
+            background: var(--yellow-surface-elevated);
+            border: 1px solid var(--blue-border);
+            border-radius: var(--radius-sm);
+        }
+
+        /* ==================== MINI STATS SAUVEGARDE GA (6 INDICATEURS) ==================== */
+        .mini-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(115px, 1fr));
+            gap: 9px;
+        }
+
+        .mini-stat {
+            background: var(--yellow-input);
+            border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-sm);
+            padding: 10px 10px;
+            text-align: center;
+        }
+        .mini-stat.ms-green { border-bottom: 4px solid #16A34A; }
+        .mini-stat.ms-yellow { border-bottom: 4px solid #CA8A04; }
+        .mini-stat.ms-red { border-bottom: 4px solid #DC2626; }
+        .mini-stat.ms-blue { border-bottom: 4px solid #1D4ED8; }
+        .mini-stat.ms-orange { border-bottom: 4px solid #EA580C; }
+
+        .ms-val { font-size: 1.38rem; font-weight: 800; color: var(--blue-ink); line-height: 1.15; }
+        .ms-lbl { font-size: 0.71rem; font-weight: 800; color: var(--blue-muted); text-transform: uppercase; margin-top: 3px; }
+
+        /* ==================== TABLEAUX ADMIN ==================== */
+        .table-wrap {
+            width: 100%; overflow-x: auto; max-height: 520px; overflow-y: auto;
+            border: 1.5px solid var(--blue-ink); border-radius: var(--radius-sm);
+        }
+
+        table.access-table {
+            width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 780px;
+        }
+
+        table.access-table thead th {
+            position: sticky; top: 0; z-index: 5;
+            background: linear-gradient(180deg, var(--yellow-sidebar) 0%, var(--yellow-band) 100%);
+            color: var(--blue-ink); font-weight: 800; text-align: left;
+            padding: 10px 11px; border-bottom: 2px solid var(--blue-ink);
+            border-right: 1px solid var(--blue-border); white-space: nowrap;
+        }
+        table.access-table thead th:last-child, table.access-table tbody td:last-child { border-right: none; }
+
+        table.access-table tbody td {
+            padding: 9px 11px; border-bottom: 1px solid var(--blue-border);
+            border-right: 1px solid rgba(8, 37, 103, 0.14);
+            color: var(--blue-ink); vertical-align: middle; line-height: 1.42;
+        }
+        table.access-table tbody tr { background: var(--yellow-input); transition: background 0.14s ease; }
+        table.access-table tbody tr:nth-child(even) { background: var(--yellow-surface-elevated); }
+        table.access-table tbody tr:hover { background: var(--yellow-hover); }
+
+        .col-num { width: 48px; text-align: center; font-weight: 800; color: var(--blue-strong); }
+        .ident-code {
+            display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.80rem; font-weight: 800; color: var(--blue-ink);
+            background: var(--yellow-band); border: 1px solid var(--blue-border-strong);
+            padding: 2px 8px; border-radius: 5px;
+        }
+
+        .state-meta { display: block; font-size: 0.71rem; font-weight: 600; color: var(--blue-muted); margin-top: 3px; }
+        .action-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+        /* Badges colorés */
+        .color-pill {
+            display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+            font-size: 0.74rem; font-weight: 800; border: 1.5px solid transparent; white-space: nowrap;
+        }
+        .tone-green { background: var(--color-green-bg); border-color: var(--color-green-border); color: var(--color-green-text); }
+        .tone-yellow { background: var(--color-yellow-bg); border-color: var(--color-yellow-border); color: var(--color-yellow-text); }
+        .tone-orange { background: var(--color-orange-bg); border-color: var(--color-orange-border); color: var(--color-orange-text); }
+        .tone-red { background: var(--color-red-bg); border-color: var(--color-red-border); color: var(--color-red-text); }
+        .tone-blue { background: #DBEAFE; border-color: #2563EB; color: #1E3A8A; }
+
+        /* Cellules mot de passe */
+        .pwd-cell-wrap { display: flex; align-items: center; gap: 5px; min-width: 215px; }
+        .pwd-cell-input {
+            flex: 1; min-width: 120px; background: var(--yellow-input); color: var(--blue-ink);
+            border: 1.5px solid var(--blue-strong); border-radius: 6px; padding: 6px 8px;
+            font-family: inherit; font-size: 0.80rem; font-weight: 600;
+        }
+        .pwd-cell-input:disabled { opacity: 0.52; cursor: not-allowed; }
+
+        /* Alertes inline & Encadré exception Admin */
+        .alert-inline {
+            display: none; padding: 10px 13px; border-radius: var(--radius-sm);
+            font-size: 0.82rem; font-weight: 700; border: 1.5px solid transparent;
+            align-items: center; gap: 8px;
+        }
+        .alert-inline.show { display: flex; }
+        .alert-inline.info { background: #DBEAFE; border-color: #2563EB; color: #1E3A8A; }
+        .alert-inline.success { background: var(--color-green-bg); border-color: var(--color-green-border); color: var(--color-green-text); }
+        .alert-inline.error { background: var(--color-red-bg); border-color: var(--color-red-border); color: var(--color-red-text); }
+
+        .admin-exempt-box {
+            background: linear-gradient(135deg, #082567 0%, #0D3B8E 100%);
+            color: #FFFDF2;
+            border: 2px solid #04153D;
+            border-left: 6px solid #FFD60A;
+            border-radius: var(--radius-md);
+            padding: 13px 16px;
+            font-size: 0.83rem;
+            line-height: 1.52;
+        }
+        .admin-exempt-box strong { color: #FFD60A; }
+        .admin-exempt-box code {
+            background: rgba(255, 214, 10, 0.22); color: #FFD60A;
+            padding: 1px 6px; border-radius: 4px; font-weight: 800;
+        }
+
+        /* ==================== MODALE DE CONFIRMATION ==================== */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(8, 37, 103, 0.58);
+            display: none; align-items: center; justify-content: center;
+            z-index: 1000; padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: var(--yellow-surface);
+            border: 2.5px solid var(--blue-ink);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 16px 40px rgba(8, 37, 103, 0.35);
+            max-width: 490px; width: 100%; overflow: hidden;
+        }
+        .modal-head {
+            background: var(--yellow-band); border-bottom: 2px solid var(--blue-ink);
+            padding: 13px 18px;
+        }
+        .modal-head h3 { font-size: 1rem; font-weight: 800; color: var(--blue-ink); }
+        .modal-body { padding: 16px 18px; font-size: 0.86rem; font-weight: 600; color: var(--blue-ink); line-height: 1.55; }
+        .modal-actions {
+            padding: 12px 18px; background: var(--yellow-surface-elevated);
+            border-top: 1.5px solid var(--blue-border);
+            display: flex; justify-content: flex-end; gap: 9px; flex-wrap: wrap;
+        }
+
+        /* ==================== TOAST & RESPONSIVE ==================== */
+        .toast {
+            position: fixed; bottom: 22px; right: 22px; max-width: 470px;
+            background: var(--blue-ink); color: var(--yellow-sidebar); border: 2px solid var(--yellow-sidebar);
+            border-radius: var(--radius-md); padding: 12px 17px; font-size: 0.85rem; font-weight: 700;
+            box-shadow: 0 12px 30px rgba(8, 37, 103, 0.32);
+            opacity: 0; transform: translateY(16px); pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease; z-index: 1200;
+        }
+        .toast.visible { opacity: 1; transform: translateY(0); }
+        .mobile-menu-btn { display: none; }
+
+        @media (max-width: 1280px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .mini-stats-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 960px) {
+            .auth-login-form { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 860px) {
+            .sidebar { transform: translateX(-100%); transition: transform 0.22s ease; }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 14px; }
+            .mobile-menu-btn { display: inline-flex; }
+        }
+
+        @media (max-width: 640px) {
+            .kpi-grid, .mini-stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MENU LATÉRAL FIXE À GAUCHE (IDENTIQUE AUX FEUILLES 1, 2 & 3) -->
+    <aside class="sidebar" id="app-sidebar" aria-label="Navigation des feuilles Gestion des alertes V1">
+        <div>
+            <div class="sidebar-header">
+                <h2>DIRECTION CONTRÔLE GÉNÉRALE<br>DIVISION CONTRÔLE PERMANENT<br>BARID AL-MAGHRIB</h2>
+                <div class="sidebar-app-title">Gestion Des Alertes (GA)</div>
+            </div>
+
+            <div class="sidebar-nav-title">Navigation Feuilles</div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="FichesAlertes.html" id="nav-fiches">
+                        <span>1. Fiches des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="BDDAlertes.html" id="nav-bdd">
+                        <span>2. BDD des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="AnalysePilotage.html" id="nav-analyse">
+                        <span>3. Analyse et pilotage</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li class="active" id="nav-acces-item">
+                    <a href="GestionAcces.html" id="nav-acces" aria-current="page">
+                        <span>4. Gestion des accès</span>
+                        <span class="badge-status badge-admin">Admin</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-user-box">
+                <div class="sidebar-account-type" id="sidebar-account-type">Compte Administrateur</div>
+                <div class="sidebar-user-name" id="sidebar-user-name">admin-siege</div>
+                <div class="sidebar-user-region" id="sidebar-user-region">Espace Siège (GA V1)</div>
+                <button type="button" id="btn-logout" class="btn btn-sidebar-logout">Déconnexion</button>
+            </div>
+
+            <div class="sidebar-footer">
+                Gestion des alertes V1<br>© 2026 - 2027
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENU PRINCIPAL À DROITE -->
+    <main class="main-content">
+
+        <!-- 1. EN-TÊTE -->
+        <header class="page-header">
+            <div class="page-header-left">
+                <button type="button" id="btn-mobile-menu" class="btn btn-sm mobile-menu-btn">☰ Feuilles</button>
+                <div>
+                    <div class="page-title-row">
+                        <h1>Feuille 4 : Gestion des accès &amp; Sauvegarde</h1>
+                    </div>
+                    <p>Espace privé réservé exclusivement à l'administrateur GA V1 — Licences (40 comptes), Sauvegardes BDD des alertes, Provisionnement &amp; Mots de passe</p>
+                    <div class="hero-pills">
+                        <span class="h-pill h-pill-blue">Administration privée</span>
+                        <span class="h-pill">40 comptes gérés (hors Administrateur)</span>
+                        <span class="h-pill" id="heroSyncPill">Mode GA V1 : Stockage local (prêt pour Firebase GA)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="page-header-actions">
+                <button type="button" id="btn-refresh-page" class="btn btn-sm" title="Recharger et actualiser la page">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                    Actualiser
+                </button>
+                <button type="button" id="btn-refresh-data" class="btn btn-sm" title="Relire les licences, alertes et snapshots">
+                    Actualiser les données
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. PANNEAU DE DÉVERROUILLAGE ADMINISTRATEUR (IDENTIQUE AU PRINCIPE FCI, INDÉPENDANT DE FCI) -->
+        <section class="auth-panel" id="adminAuthPanel" aria-label="Déverrouillage session Administrateur GA">
+            <div class="auth-panel-head">
+                <div>
+                    <div class="auth-panel-title" id="adminPanelTitle">
+                        Déverrouillage Administrateur — Gestion Des Alertes (GA)
+                    </div>
+                    <div class="auth-panel-desc" id="adminPanelDesc">
+                        Authentifiez votre session Administrateur pour autoriser les actions sensibles (Activer / Désactiver les licences, Sauvegarde / Restauration / Vidage BDD, Provisionnement des 40 comptes et Changement de mots de passe). Session volatile (fermer l'onglet reverrouille automatiquement).
+                    </div>
+                </div>
+                <div id="adminUnlockedActions" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="h-pill h-pill-green" id="adminEmailBadge">● Session déverrouillée</span>
+                    <button type="button" class="btn btn-sm" id="btnLockAdmin">Verrouiller</button>
+                </div>
+            </div>
+
+            <form class="auth-login-form" id="adminUnlockForm" autocomplete="off">
+                <div class="field-group">
+                    <label for="gaAdminEmail">Adresse e-mail Administrateur GA</label>
+                    <input type="email" class="input-ctrl" id="gaAdminEmail" placeholder="admin-ga@baridalmaghrib.ma" required>
+                </div>
+                <div class="field-group">
+                    <label for="gaAdminPass">Mot de passe Administrateur</label>
+                    <div class="pass-wrap">
+                        <input type="password" class="input-ctrl" id="gaAdminPass" placeholder="Saisissez le mot de passe Administrateur (6 car. min.)" required>
+                        <button type="button" class="btn btn-sm" id="btnToggleAdminPass" title="Afficher / Masquer le mot de passe">Voir</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn" id="btnUnlockAdmin">Déverrouiller la gestion</button>
+            </form>
+
+            <div class="alert-inline" id="adminAuthAlert"></div>
+        </section>
+
+        <!-- 3. BARRE DES 4 ONGLETS D'ADMINISTRATION (TOUS EN BLEU, IDENTIQUES À FCI) -->
+        <nav class="admin-tabs-bar" aria-label="Rubriques d'administration GA V1">
+            <button type="button" class="btn is-active-tab" data-tab="tabLicences" id="btnTabLicences">
+                1. Licences &amp; Accès (40 comptes)
+            </button>
+            <button type="button" class="btn" data-tab="tabBackups" id="btnTabBackups">
+                2. Sauvegarde &amp; Restauration BDD
+            </button>
+            <button type="button" class="btn" data-tab="tabProvision" id="btnTabProvision">
+                3. Comptes Firebase Auth (40 collaborateurs)
+            </button>
+            <button type="button" class="btn" data-tab="tabPasswords" id="btnTabPasswords">
+                4. Gestion des mots de passe (41 comptes)
+            </button>
+        </nav>
+
+        <!-- ==================== ONGLET 1 : LICENCES & ACCÈS (40 COMPTES) ==================== -->
+        <div class="admin-tab-panel active" id="tabLicences">
+            <section class="kpi-grid" aria-label="Indicateurs des licences GA V1">
+                <div class="kpi-card">
+                    <div class="kpi-label">Comptes collaborateurs gérés</div>
+                    <div class="kpi-value" id="kpiTotal">40</div>
+                    <div class="kpi-sub">Compte Administrateur exclu</div>
+                </div>
+                <div class="kpi-card kpi-green">
+                    <div class="kpi-label">Comptes actifs</div>
+                    <div class="kpi-value" id="kpiActifs">0</div>
+                    <div class="kpi-sub">Accès autorisé après connexion</div>
+                </div>
+                <div class="kpi-card kpi-red">
+                    <div class="kpi-label">Comptes désactivés</div>
+                    <div class="kpi-value" id="kpiDesactives">40</div>
+                    <div class="kpi-sub">Accès bloqué (état par défaut)</div>
+                </div>
+                <div class="kpi-card kpi-orange">
+                    <div class="kpi-label">Répartition des 40 comptes</div>
+                    <div class="kpi-value" id="kpiRepartition">6 / 34</div>
+                    <div class="kpi-sub">6 Siège (Dir. + 5 Chefs) · 34 Régions</div>
+                </div>
+            </section>
+
+            <section class="panel-card">
+                <div class="panel-head">
+                    <div class="panel-head-row">
+                        <h2>Pilotage individuel et groupé des 40 licences collaborateurs</h2>
+                    </div>
+                    <p class="panel-sub">
+                        Par sécurité (logique FCI appliquée à GA), tous les comptes collaborateurs sont <strong>désactivés par défaut</strong> jusqu'à activation par l'Administrateur.
+                    </p>
+                </div>
+                <div class="panel-body">
+                    <div class="toolbar-row">
+                        <div class="filters-group">
+                            <input type="search" class="input-ctrl" id="searchLicInput" placeholder="Rechercher identifiant, fonction, région..." style="min-width:250px;">
+                            <select class="select-ctrl" id="filterLicAffectation">
+                                <option value="ALL">Toutes les affectations (40)</option>
+                            </select>
+                            <select class="select-ctrl" id="filterLicState">
+                                <option value="ALL">Tous les états</option>
+                                <option value="ACTIF">Actif</option>
+                                <option value="DESACTIVE">Désactivé</option>
+                            </select>
+                            <button type="button" class="btn btn-sm" id="btnResetLicFilters">Réinitialiser</button>
+                        </div>
+
+                        <div class="bulk-actions">
+                            <button type="button" class="btn btn-sm" id="btnInitMissing" disabled>Initialiser manquants</button>
+                            <button type="button" class="btn btn-sm" id="btnActivateAll" disabled>Tout activer</button>
+                            <button type="button" class="btn btn-sm" id="btnDeactivateAll" disabled>Tout désactiver</button>
+                        </div>
+                    </div>
+
+                    <div class="table-meta">
+                        <span id="licCountInfo">40 comptes collaborateurs gérés</span>
+                        <span id="licLastSyncInfo">Dernière mise à jour : —</span>
+                    </div>
+
+                    <div class="alert-inline" id="licencesAlert"></div>
+
+                    <div class="table-wrap">
+                        <table class="access-table" id="accessTable">
+                            <thead>
+                                <tr>
+                                    <th class="col-num">N°</th>
+                                    <th>Utilisateur / Fonction</th>
+                                    <th>Identifiant GA</th>
+                                    <th>Affectation</th>
+                                    <th>État du compte</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="accessTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-exempt-box">
+                <strong>Exception permanente du compte Administrateur (<code>admin-siege</code>) :</strong>
+                le compte Administrateur reste toujours actif, est totalement exclu de cette liste de 40 comptes gérés, et conserve son accès en permanence même si l'ensemble des 40 comptes collaborateurs sont désactivés. Règle de visibilité GA conservée : <strong>Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service)</strong>.
+            </section>
+        </div>
+
+        <!-- ==================== ONGLET 2 : SAUVEGARDE & RESTAURATION BDD DES ALERTES ==================== -->
+        <div class="admin-tab-panel" id="tabBackups">
+            <!-- A. SAUVEGARDE & RESTAURATION INDIVIDUELLE PAR COMPTE UTILISATEUR -->
+            <section class="panel-card">
+                <div class="panel-head">
+                    <h2>Sauvegarde &amp; Restauration individuelle par compte utilisateur (BDD GA)</h2>
+                    <p class="panel-sub">
+                        Sélectionnez n'importe lequel des <strong>41 comptes</strong> (même désactivé) pour consulter ses alertes dans la BDD GA (<code>ga_v1_bdd_alertes_store_v4</code>), télécharger sa sauvegarde individuelle (JSON ou Excel 11 colonnes métier) ou restaurer ses données sans affecter les 40 autres comptes.
+                    </p>
+                </div>
+                <div class="panel-body">
+                    <div class="toolbar-row">
+                        <div class="field-col" style="min-width:340px; flex:1; max-width:460px;">
+                            <label for="selectBackupUser">Compte utilisateur cible (41 comptes)</label>
+                            <select class="select-ctrl" id="selectBackupUser"></select>
+                        </div>
+                        <div class="bulk-actions">
+                            <button type="button" class="btn btn-sm" id="btnDownloadUserJson">Sauvegarde individuelle (JSON)</button>
+                            <button type="button" class="btn btn-sm" id="btnDownloadUserExcel">Sauvegarde individuelle (Excel)</button>
+                            <button type="button" class="btn btn-sm" id="btnUnmaskUser" disabled>Restaurer données masquées (« Vider »)</button>
+                            <button type="button" class="btn btn-sm" id="btnTriggerRestoreFile" disabled>Restaurer depuis fichier JSON</button>
+                            <input type="file" id="inputRestoreUserJson" accept=".json" style="display:none;">
+                        </div>
+                    </div>
+
+                    <div class="mini-stats-grid" id="userRecoveryStats">
+                        <div class="mini-stat"><div class="ms-val" id="usTotalAlertes">0</div><div class="ms-lbl">Total alertes</div></div>
+                        <div class="mini-stat ms-green"><div class="ms-val" id="usCloturees">0</div><div class="ms-lbl">Clôturées</div></div>
+                        <div class="mini-stat ms-yellow"><div class="ms-val" id="usEnCours">0</div><div class="ms-lbl">En cours</div></div>
+                        <div class="mini-stat ms-red"><div class="ms-val" id="usNonCloturees">0</div><div class="ms-lbl">Non clôturées</div></div>
+                        <div class="mini-stat ms-blue"><div class="ms-val" id="usSuivis">0</div><div class="ms-lbl">Suivis (2ᵉ)</div></div>
+                        <div class="mini-stat ms-orange"><div class="ms-val" id="usHidden">0</div><div class="ms-lbl">Masquées (Vider)</div></div>
+                    </div>
+
+                    <div class="alert-inline" id="backupUserAlert"></div>
+                </div>
+            </section>
+
+            <!-- B. POINTS DE SAUVEGARDE COMPLETS (SNAPSHOTS BDD GA) -->
+            <section class="panel-card">
+                <div class="panel-head">
+                    <h2>Points de sauvegarde complets de la BDD des alertes (Snapshots)</h2>
+                    <p class="panel-sub">
+                        Créez un point de sauvegarde horodaté avant chaque mise à jour de GA ou opération sensible. Un snapshot automatique est systématiquement créé avant tout vidage global Administrateur (« Vider »).
+                    </p>
+                </div>
+                <div class="panel-body">
+                    <div class="toolbar-row">
+                        <div class="field-col" style="min-width:300px; flex:1; max-width:440px;">
+                            <label for="inputSnapshotMotif">Motif / Libellé du point de sauvegarde</label>
+                            <input type="text" class="input-ctrl" id="inputSnapshotMotif" placeholder="Ex. Sauvegarde avant mise en production GA V1">
+                        </div>
+                        <div class="bulk-actions">
+                            <button type="button" class="btn btn-sm" id="btnCreateSnapshot" disabled>Créer un point de sauvegarde maintenant</button>
+                            <button type="button" class="btn btn-sm" id="btnReloadBackups">Actualiser la liste</button>
+                            <button type="button" class="btn btn-sm" id="btnViderBddAdmin" disabled title="Crée un snapshot automatique puis vide les alertes de test et masques pour livrer une base vierge">Vider</button>
+                        </div>
+                    </div>
+
+                    <div class="alert-inline" id="snapshotsAlert"></div>
+
+                    <div class="table-wrap">
+                        <table class="access-table">
+                            <thead>
+                                <tr>
+                                    <th>Date &amp; Heure</th>
+                                    <th>Motif</th>
+                                    <th>Enregistrements (Alertes GA)</th>
+                                    <th>Taille</th>
+                                    <th>Actions Administrateur</th>
+                                </tr>
+                            </thead>
+                            <tbody id="snapshotsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- C. JOURNAL D'AUDIT DES ACCÈS, SAUVEGARDES & RESTAURATIONS -->
+            <section class="panel-card">
+                <div class="panel-head">
+                    <div class="panel-head-row">
+                        <h2>Journal d'audit des accès, sauvegardes &amp; restaurations</h2>
+                        <span class="h-pill" id="auditCountPill">0 événement(s)</span>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="table-wrap">
+                        <table class="access-table">
+                            <thead>
+                                <tr>
+                                    <th>Horodatage</th>
+                                    <th>Action</th>
+                                    <th>Opérateur</th>
+                                    <th>Compte cible</th>
+                                    <th>Détails</th>
+                                </tr>
+                            </thead>
+                            <tbody id="auditLogsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== ONGLET 3 : PROVISIONNEMENT DES 40 COMPTES ==================== -->
+        <div class="admin-tab-panel" id="tabProvision">
+            <section class="panel-card">
+                <div class="panel-head">
+                    <h2>Provisionnement sécurisé des 40 comptes collaborateurs GA (Domaine @ga-alertes.local)</h2>
+                    <p class="panel-sub">
+                        Aucun mot de passe ne figure jamais dans le code source public de GA. Cet outil réservé à l'Administrateur génère localement des mots de passe forts pour les 40 comptes collaborateurs GA (indépendants de FCI), enregistre uniquement leur empreinte de sécurité (SHA-256) et vous permet de télécharger immédiatement la fiche confidentielle Excel ou CSV sur votre poste.
+                    </p>
+                </div>
+                <div class="panel-body">
+                    <div class="toolbar-row">
+                        <div id="provisionSummaryText" style="font-size:0.84rem; font-weight:800; color:var(--blue-ink);">
+                            0 / 40 comptes provisionnés
+                        </div>
+                        <div class="bulk-actions">
+                            <button type="button" class="btn btn-sm" id="btnReloadProvision">Vérifier le statut</button>
+                            <button type="button" class="btn btn-sm" id="btnProvisionMissing" disabled>Provisionner les comptes manquants</button>
+                            <button type="button" class="btn btn-sm" id="btnExportCredsExcel" style="display:none;">Télécharger fiche identifiants (Excel)</button>
+                            <button type="button" class="btn btn-sm" id="btnExportCredsCsv" style="display:none;">Télécharger (.csv)</button>
+                        </div>
+                    </div>
+
+                    <div class="alert-inline" id="provisionAlert"></div>
+
+                    <div class="table-wrap">
+                        <table class="access-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-num">N°</th>
+                                    <th>Identifiant GA</th>
+                                    <th>E-mail technique GA</th>
+                                    <th>Affectation</th>
+                                    <th>Statut provisionnement</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="provisionTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== ONGLET 4 : GESTION CENTRALISÉE DES MOTS DE PASSE (41 COMPTES) ==================== -->
+        <div class="admin-tab-panel" id="tabPasswords">
+            <section class="panel-card">
+                <div class="panel-head">
+                    <h2>Gestion centralisée des mots de passe (Administrateur uniquement)</h2>
+                    <p class="panel-sub">
+                        <strong>Contrôle exclusif Administrateur :</strong> aucun collaborateur ne peut modifier son mot de passe depuis son espace. Seul l'Administrateur peut changer le mot de passe d'un compte ici en saisissant l'<strong>ancien mot de passe</strong>, le <strong>nouveau mot de passe</strong> (6 caractères minimum, 8+ recommandés), puis en cliquant sur <strong>Valider</strong>.
+                    </p>
+                </div>
+                <div class="panel-body">
+                    <div class="toolbar-row">
+                        <div class="filters-group">
+                            <input type="search" class="input-ctrl" id="searchPwdInput" placeholder="Rechercher compte, identifiant, région..." style="min-width:250px;">
+                            <select class="select-ctrl" id="filterPwdAffectation">
+                                <option value="ALL">Toutes les affectations (41)</option>
+                            </select>
+                            <button type="button" class="btn btn-sm" id="btnResetPwdFilters">Réinitialiser</button>
+                        </div>
+                        <div class="bulk-actions">
+                            <button type="button" class="btn btn-sm" id="btnReloadPasswords">Actualiser</button>
+                            <button type="button" class="btn btn-sm" id="btnExportChangedPwdsExcel" style="display:none;">Télécharger mots de passe modifiés (Excel)</button>
+                        </div>
+                    </div>
+
+                    <div class="table-meta">
+                        <span id="pwdTableCountInfo">41 comptes (1 Administrateur + 40 collaborateurs)</span>
+                        <span id="pwdSummaryInfo">Aucun changement effectué dans cette session</span>
+                    </div>
+
+                    <div class="alert-inline" id="passwordsAlert"></div>
+
+                    <div class="table-wrap">
+                        <table class="access-table" id="passwordsTable">
+                            <thead>
+                                <tr>
+                                    <th class="col-num">N°</th>
+                                    <th>Compte / Identifiant</th>
+                                    <th>Ancien mot de passe</th>
+                                    <th>Nouveau mot de passe</th>
+                                    <th>Confirmation &amp; Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody id="passwordsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="admin-exempt-box">
+                <strong>Sécurité &amp; confidentialité :</strong>
+                aucun mot de passe en clair n'est enregistré dans le navigateur, dans Firestore ni sur GitHub. Seule la date de dernière modification (et une empreinte cryptographique SHA-256 pour la vérification locale avant le branchement Firebase Auth GA) est conservée pour le suivi et le journal d'audit Administrateur.
+            </section>
+        </div>
+    </main>
+
+    <!-- MODALE DE CONFIRMATION -->
+    <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="confirmModalTitle">Confirmer l'action</h3>
+            </div>
+            <div class="modal-body" id="confirmModalText"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-sm" id="btnCancelModal">Annuler</button>
+                <button type="button" class="btn btn-sm" id="btnConfirmModal">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. ANNUAIRE DES 41 COMPTES GA V1 (IDENTIQUE À FCI, DOMAINE DÉDIÉ GA)
+            // =========================================================================
+            const ALERTS_STORAGE_KEY   = 'ga_v1_bdd_alertes_store_v4';
+            const LICENSES_STORAGE_KEY = 'ga_v1_access_licenses_v1';
+            const SNAPSHOTS_STORAGE_KEY = 'ga_v1_backup_snapshots_v1';
+            const MASKS_STORAGE_KEY    = 'ga_v1_user_masks_v1';
+            const AUDIT_STORAGE_KEY    = 'ga_v1_admin_audit_logs_v1';
+            const PROVISION_STORAGE_KEY = 'ga_v1_provision_status_v1';
+            const PWD_META_STORAGE_KEY = 'ga_v1_password_meta_v1';
+            const ADMIN_EMAIL_KEY      = 'ga_v1_admin_email';
+            const ADMIN_SESSION_KEY    = 'ga_v1_admin_unlock_session_v1';
+
+            const REGION_DISPLAY_LABELS = {
+                SIEGE: 'Siège (Direction Contrôle Générale)',
+                CASA: 'DR Casablanca',
+                RABAT: 'DR Rabat',
+                SETTAT: 'DR Settat',
+                TANGER: 'DR Tanger',
+                MARRAKECH: 'DR Marrakech',
+                AGADIR: 'DR Agadir',
+                FES: 'DR Fès',
+                MEKNES: 'DR Meknès',
+                LAAYOUNE: 'DR Laâyoune',
+                OUEJDA: 'DR Oujda'
+            };
+
+            const ETAT_LABELS = {
+                NON_CLOTUREE: 'Non clôturée',
+                EN_COURS: 'En cours',
+                CLOTUREE: 'Clôturée'
+            };
+
+            const RISQUE_LABELS = {
+                FAIBLE: 'Faible',
+                MOYEN: 'Moyen',
+                ELEVE: 'Élevé',
+                CRITIQUE: 'Critique'
+            };
+
+            // 41 comptes : 1 Administrateur (admin-siege) + 40 collaborateurs (6 Siège + 34 Contrôleurs régionaux)
+            const GA_USERS = [
+                // 7 COMPTES SIÈGE
+                { username: 'admin-siege',      authEmail: 'admin-ga@baridalmaghrib.ma',     fonction: 'Administrateur',        role: 'ADMIN',        region: 'SIEGE' },
+                { username: 'directeur-001',    authEmail: 'directeur-001@ga-alertes.local', fonction: 'Directeur',             role: 'DIRECTEUR',    region: 'SIEGE' },
+                { username: 'chef service-001', authEmail: 'chef_service-001@ga-alertes.local', fonction: 'Chef de service 1',  role: 'CHEF_SERVICE', region: 'SIEGE' },
+                { username: 'chef service-002', authEmail: 'chef_service-002@ga-alertes.local', fonction: 'Chef de service 2',  role: 'CHEF_SERVICE', region: 'SIEGE' },
+                { username: 'chef service-003', authEmail: 'chef_service-003@ga-alertes.local', fonction: 'Chef de service 3',  role: 'CHEF_SERVICE', region: 'SIEGE' },
+                { username: 'chef service-004', authEmail: 'chef_service-004@ga-alertes.local', fonction: 'Chef de service 4',  role: 'CHEF_SERVICE', region: 'SIEGE' },
+                { username: 'chef service-005', authEmail: 'chef_service-005@ga-alertes.local', fonction: 'Chef de service 5',  role: 'CHEF_SERVICE', region: 'SIEGE' },
+
+                // 34 COMPTES CONTRÔLEURS RÉGIONAUX
+                { username: 'CASA-001',         authEmail: 'casa-001@ga-alertes.local',      fonction: 'Contrôleur Casablanca', role: 'CONTROLEUR',   region: 'CASA' },
+                { username: 'CASA-002',         authEmail: 'casa-002@ga-alertes.local',      fonction: 'Contrôleur Casablanca', role: 'CONTROLEUR',   region: 'CASA' },
+                { username: 'CASA-003',         authEmail: 'casa-003@ga-alertes.local',      fonction: 'Contrôleur Casablanca', role: 'CONTROLEUR',   region: 'CASA' },
+                { username: 'CASA-004',         authEmail: 'casa-004@ga-alertes.local',      fonction: 'Contrôleur Casablanca', role: 'CONTROLEUR',   region: 'CASA' },
+                { username: 'CASA-005',         authEmail: 'casa-005@ga-alertes.local',      fonction: 'Contrôleur Casablanca', role: 'CONTROLEUR',   region: 'CASA' },
+
+                { username: 'SETTAT-001',       authEmail: 'settat-001@ga-alertes.local',    fonction: 'Contrôleur Settat',     role: 'CONTROLEUR',   region: 'SETTAT' },
+                { username: 'SETTAT-002',       authEmail: 'settat-002@ga-alertes.local',    fonction: 'Contrôleur Settat',     role: 'CONTROLEUR',   region: 'SETTAT' },
+                { username: 'SETTAT-003',       authEmail: 'settat-003@ga-alertes.local',    fonction: 'Contrôleur Settat',     role: 'CONTROLEUR',   region: 'SETTAT' },
+
+                { username: 'RABAT-001',        authEmail: 'rabat-001@ga-alertes.local',     fonction: 'Contrôleur Rabat',      role: 'CONTROLEUR',   region: 'RABAT' },
+                { username: 'RABAT-002',        authEmail: 'rabat-002@ga-alertes.local',     fonction: 'Contrôleur Rabat',      role: 'CONTROLEUR',   region: 'RABAT' },
+                { username: 'RABAT-003',        authEmail: 'rabat-003@ga-alertes.local',     fonction: 'Contrôleur Rabat',      role: 'CONTROLEUR',   region: 'RABAT' },
+                { username: 'RABAT-004',        authEmail: 'rabat-004@ga-alertes.local',     fonction: 'Contrôleur Rabat',      role: 'CONTROLEUR',   region: 'RABAT' },
+                { username: 'RABAT-005',        authEmail: 'rabat-005@ga-alertes.local',     fonction: 'Contrôleur Rabat',      role: 'CONTROLEUR',   region: 'RABAT' },
+
+                { username: 'TANGER-001',       authEmail: 'tanger-001@ga-alertes.local',    fonction: 'Contrôleur Tanger',     role: 'CONTROLEUR',   region: 'TANGER' },
+                { username: 'TANGER-002',       authEmail: 'tanger-002@ga-alertes.local',    fonction: 'Contrôleur Tanger',     role: 'CONTROLEUR',   region: 'TANGER' },
+                { username: 'TANGER-003',       authEmail: 'tanger-003@ga-alertes.local',    fonction: 'Contrôleur Tanger',     role: 'CONTROLEUR',   region: 'TANGER' },
+
+                { username: 'MARRAKECH-001',    authEmail: 'marrakech-001@ga-alertes.local', fonction: 'Contrôleur Marrakech',  role: 'CONTROLEUR',   region: 'MARRAKECH' },
+                { username: 'MARRAKECH-002',    authEmail: 'marrakech-002@ga-alertes.local', fonction: 'Contrôleur Marrakech',  role: 'CONTROLEUR',   region: 'MARRAKECH' },
+                { username: 'MARRAKECH-003',    authEmail: 'marrakech-003@ga-alertes.local', fonction: 'Contrôleur Marrakech',  role: 'CONTROLEUR',   region: 'MARRAKECH' },
+
+                { username: 'AGADIR-001',       authEmail: 'agadir-001@ga-alertes.local',    fonction: 'Contrôleur Agadir',     role: 'CONTROLEUR',   region: 'AGADIR' },
+                { username: 'AGADIR-002',       authEmail: 'agadir-002@ga-alertes.local',    fonction: 'Contrôleur Agadir',     role: 'CONTROLEUR',   region: 'AGADIR' },
+                { username: 'AGADIR-003',       authEmail: 'agadir-003@ga-alertes.local',    fonction: 'Contrôleur Agadir',     role: 'CONTROLEUR',   region: 'AGADIR' },
+
+                { username: 'FES-001',          authEmail: 'fes-001@ga-alertes.local',       fonction: 'Contrôleur Fès',        role: 'CONTROLEUR',   region: 'FES' },
+                { username: 'FES-002',          authEmail: 'fes-002@ga-alertes.local',       fonction: 'Contrôleur Fès',        role: 'CONTROLEUR',   region: 'FES' },
+                { username: 'FES-003',          authEmail: 'fes-003@ga-alertes.local',       fonction: 'Contrôleur Fès',        role: 'CONTROLEUR',   region: 'FES' },
+
+                { username: 'MEKNES-001',       authEmail: 'meknes-001@ga-alertes.local',    fonction: 'Contrôleur Meknès',     role: 'CONTROLEUR',   region: 'MEKNES' },
+                { username: 'MEKNES-002',       authEmail: 'meknes-002@ga-alertes.local',    fonction: 'Contrôleur Meknès',     role: 'CONTROLEUR',   region: 'MEKNES' },
+                { username: 'MEKNES-003',       authEmail: 'meknes-003@ga-alertes.local',    fonction: 'Contrôleur Meknès',     role: 'CONTROLEUR',   region: 'MEKNES' },
+
+                { username: 'LAYOUNE-001',      authEmail: 'layoune-001@ga-alertes.local',   fonction: 'Contrôleur Laâyoune',   role: 'CONTROLEUR',   region: 'LAAYOUNE' },
+                { username: 'LAYOUNE-002',      authEmail: 'layoune-002@ga-alertes.local',   fonction: 'Contrôleur Laâyoune',   role: 'CONTROLEUR',   region: 'LAAYOUNE' },
+                { username: 'LAYOUNE-003',      authEmail: 'layoune-003@ga-alertes.local',   fonction: 'Contrôleur Laâyoune',   role: 'CONTROLEUR',   region: 'LAAYOUNE' },
+
+                { username: 'OUJDA-001',        authEmail: 'oujda-001@ga-alertes.local',     fonction: 'Contrôleur Oujda',      role: 'CONTROLEUR',   region: 'OUEJDA' },
+                { username: 'OUJDA-002',        authEmail: 'oujda-002@ga-alertes.local',     fonction: 'Contrôleur Oujda',      role: 'CONTROLEUR',   region: 'OUEJDA' },
+                { username: 'OUJDA-003',        authEmail: 'oujda-003@ga-alertes.local',     fonction: 'Contrôleur Oujda',      role: 'CONTROLEUR',   region: 'OUEJDA' }
+            ];
+
+            const ALL_DIRECTORY = GA_USERS.map((u, idx) => ({
+                ...u,
+                num: idx + 1,
+                affectation: REGION_DISPLAY_LABELS[u.region] || u.region,
+                isAdminAccount: u.role === 'ADMIN'
+            }));
+
+            const MANAGED_ACCOUNTS = ALL_DIRECTORY
+                .filter(u => !u.isAdminAccount)
+                .map((u, idx) => ({ ...u, num: idx + 1 }));
+
+            let newlyCreatedCreds = [];
+            let sessionChangedPasswords = [];
+            let pendingModalAction = null;
+
+            // =========================================================================
+            // 2. UTILITAIRES, HASH SHA-256 & LECTURE/ÉCRITURE STOCKAGE GA V1
+            // =========================================================================
+            function esc(str) {
+                return String(str == null ? '' : str)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
+            function normaliserRegion(val) {
+                let reg = String(val || '').toUpperCase().trim();
+                if (reg === 'OUJDA' || reg === 'OUJEDA') reg = 'OUEJDA';
+                if (reg === 'LAYOUNE') reg = 'LAAYOUNE';
+                if (reg === 'SIÈGE' || reg === 'SIÉGE') reg = 'SIEGE';
+                return reg;
+            }
+
+            function formatDateFr(iso) {
+                if (!iso) return 'Par défaut (non modifié)';
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return String(iso);
+                return d.toLocaleString('fr-FR', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            }
+
+            function formatDateOnlyFR(iso) {
+                if (!iso) return '';
+                const p = String(iso).split('-');
+                return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+            }
+
+            function formatSizeKB(bytes) {
+                const kb = Math.max(1, Math.round((bytes || 0) / 1024));
+                return `${kb} Ko`;
+            }
+
+            async function sha256Hex(text) {
+                const input = String(text || '');
+                if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+                    const data = new TextEncoder().encode(input);
+                    const hashBuf = await window.crypto.subtle.digest('SHA-256', data);
+                    return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+                // Fallback déterministe si crypto.subtle indisponible hors HTTPS
+                let h = 2166136261;
+                for (let i = 0; i < input.length; i++) {
+                    h ^= input.charCodeAt(i);
+                    h = Math.imul(h, 16777619);
+                }
+                return 'fnv_' + (h >>> 0).toString(16).padStart(8, '0');
+            }
+
+            function generateStrongPassword(username) {
+                const prefix = String(username || 'GA').replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase() || 'GA';
+                const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+                const lower = 'abcdefghijkmnopqrstuvwxyz';
+                const digits = '23456789';
+                const syms = '!@#$%&*';
+                const pick = (pool) => {
+                    if (window.crypto && window.crypto.getRandomValues) {
+                        const arr = new Uint32Array(1);
+                        window.crypto.getRandomValues(arr);
+                        return pool[arr[0] % pool.length];
+                    }
+                    return pool[Math.floor(Math.random() * pool.length)];
+                };
+                return `${prefix}-${pick(upper)}${pick(lower)}${pick(digits)}${pick(syms)}${pick(upper)}${pick(lower)}${pick(digits)}`;
+            }
+
+            function readJson(key, fallback) {
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw) return fallback;
+                    const parsed = JSON.parse(raw);
+                    return parsed == null ? fallback : parsed;
+                } catch (e) {
+                    return fallback;
+                }
+            }
+
+            function writeJson(key, val) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(val));
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function loadAlerts() {
+                const arr = readJson(ALERTS_STORAGE_KEY, []);
+                return Array.isArray(arr) ? arr : [];
+            }
+
+            function saveAlerts(arr) {
+                writeJson(ALERTS_STORAGE_KEY, Array.isArray(arr) ? arr : []);
+            }
+
+            function loadLicensesMap() {
+                const raw = readJson(LICENSES_STORAGE_KEY, {});
+                return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+            }
+
+            function saveLicensesMap(map) {
+                writeJson(LICENSES_STORAGE_KEY, map);
+            }
+
+            function loadSnapshots() {
+                const arr = readJson(SNAPSHOTS_STORAGE_KEY, []);
+                return Array.isArray(arr) ? arr : [];
+            }
+
+            function saveSnapshots(arr) {
+                writeJson(SNAPSHOTS_STORAGE_KEY, arr);
+            }
+
+            function loadMasksMap() {
+                const raw = readJson(MASKS_STORAGE_KEY, {});
+                return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+            }
+
+            function saveMasksMap(map) {
+                writeJson(MASKS_STORAGE_KEY, map);
+            }
+
+            function loadAuditLogs() {
+                const arr = readJson(AUDIT_STORAGE_KEY, []);
+                return Array.isArray(arr) ? arr : [];
+            }
+
+            function addAuditLog(action, targetUser, details) {
+                const sess = getAdminSession();
+                const operator = sess ? `${sess.email} (admin-siege)` : 'admin-siege';
+                const logs = loadAuditLogs();
+                logs.unshift({
+                    id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    timestamp: new Date().toISOString(),
+                    action,
+                    operator,
+                    target: targetUser || 'GLOBAL',
+                    details: details || ''
+                });
+                writeJson(AUDIT_STORAGE_KEY, logs.slice(0, 200));
+            }
+
+            function loadProvisionMap() {
+                const raw = readJson(PROVISION_STORAGE_KEY, {});
+                return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+            }
+
+            function saveProvisionMap(map) {
+                writeJson(PROVISION_STORAGE_KEY, map);
+            }
+
+            function loadPwdMetaMap() {
+                const raw = readJson(PWD_META_STORAGE_KEY, {});
+                return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+            }
+
+            function savePwdMetaMap(map) {
+                writeJson(PWD_META_STORAGE_KEY, map);
+            }
+
+            // =========================================================================
+            // 3. SESSION ADMINISTRATEUR VOLATILE (sessionStorage) & UI HELPERS
+            // =========================================================================
+            function getAdminSession() {
+                try {
+                    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    return parsed && parsed.unlocked ? parsed : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function isAdminUnlocked() {
+                return Boolean(getAdminSession());
+            }
+
+            let toastTimer = null;
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.add('visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('visible'), 4200);
+            }
+
+            function setInlineAlert(id, type, message) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (!message) {
+                    el.className = 'alert-inline';
+                    el.textContent = '';
+                    return;
+                }
+                el.className = `alert-inline show ${type}`;
+                el.textContent = message;
+            }
+
+            function openConfirmModal(title, htmlMessage, onConfirm) {
+                document.getElementById('confirmModalTitle').textContent = title;
+                document.getElementById('confirmModalText').innerHTML = htmlMessage;
+                pendingModalAction = onConfirm;
+                document.getElementById('confirmModal').classList.add('open');
+            }
+
+            function closeConfirmModal() {
+                document.getElementById('confirmModal').classList.remove('open');
+                pendingModalAction = null;
+            }
+
+            function updateAdminPanelUI() {
+                const sess = getAdminSession();
+                const unlocked = Boolean(sess);
+                const form = document.getElementById('adminUnlockForm');
+                const actions = document.getElementById('adminUnlockedActions');
+                const badge = document.getElementById('adminEmailBadge');
+                const title = document.getElementById('adminPanelTitle');
+
+                form.style.display = unlocked ? 'none' : 'grid';
+                actions.style.display = unlocked ? 'flex' : 'none';
+                if (unlocked) {
+                    badge.textContent = `● Connecté : ${sess.email}`;
+                    title.textContent = 'Session Administrateur GA déverrouillée';
+                } else {
+                    title.textContent = 'Déverrouillage Administrateur — Gestion Des Alertes (GA)';
+                }
+
+                // Activer / Désactiver les boutons protégés
+                [
+                    'btnInitMissing', 'btnActivateAll', 'btnDeactivateAll',
+                    'btnUnmaskUser', 'btnTriggerRestoreFile',
+                    'btnCreateSnapshot', 'btnViderBddAdmin',
+                    'btnProvisionMissing'
+                ].forEach(id => {
+                    const b = document.getElementById(id);
+                    if (b) b.disabled = !unlocked;
+                });
+            }
+
+            // =========================================================================
+            // 4. ONGLET 1 : LICENCES & ACCÈS (40 COMPTES COLLABORATEURS)
+            // =========================================================================
+            function getManagedLicensesList() {
+                const map = loadLicensesMap();
+                return MANAGED_ACCOUNTS.map(acc => {
+                    const entry = map[acc.username] || null;
+                    return {
+                        ...acc,
+                        active: entry ? Boolean(entry.active) : false,
+                        initialized: Boolean(entry),
+                        updatedAt: entry ? entry.updatedAt : null,
+                        updatedBy: entry ? entry.updatedBy : null
+                    };
+                });
+            }
+
+            function populateLicAffectationFilter() {
+                const sel = document.getElementById('filterLicAffectation');
+                const current = sel.value || 'ALL';
+                const unique = [...new Set(MANAGED_ACCOUNTS.map(a => a.affectation))];
+                sel.innerHTML = `<option value="ALL">Toutes les affectations (${MANAGED_ACCOUNTS.length})</option>` +
+                    unique.map(aff => {
+                        const cnt = MANAGED_ACCOUNTS.filter(a => a.affectation === aff).length;
+                        return `<option value="${esc(aff)}">${esc(aff)} (${cnt})</option>`;
+                    }).join('');
+                if (unique.includes(current)) sel.value = current;
+            }
+
+            function renderLicencesTab() {
+                const list = getManagedLicensesList();
+                const activeCount = list.filter(a => a.active).length;
+                const inactiveCount = list.length - activeCount;
+                const siegeCount = list.filter(a => a.region === 'SIEGE').length;
+                const regCount = list.length - siegeCount;
+
+                document.getElementById('kpiTotal').textContent = String(list.length);
+                document.getElementById('kpiActifs').textContent = String(activeCount);
+                document.getElementById('kpiDesactives').textContent = String(inactiveCount);
+                document.getElementById('kpiRepartition').textContent = `${siegeCount} / ${regCount}`;
+                document.getElementById('licLastSyncInfo').textContent = 'Dernière lecture : ' + new Date().toLocaleTimeString('fr-FR');
+
+                const search = document.getElementById('searchLicInput').value.trim().toLowerCase();
+                const aff = document.getElementById('filterLicAffectation').value;
+                const st = document.getElementById('filterLicState').value;
+                const unlocked = isAdminUnlocked();
+
+                const filtered = list.filter(item => {
+                    if (aff !== 'ALL' && item.affectation !== aff) return false;
+                    if (st === 'ACTIF' && !item.active) return false;
+                    if (st === 'DESACTIVE' && item.active) return false;
+                    if (search) {
+                        const hay = `${item.num} ${item.username} ${item.fonction} ${item.affectation} ${item.region}`.toLowerCase();
+                        if (!hay.includes(search)) return false;
+                    }
+                    return true;
+                });
+
+                document.getElementById('licCountInfo').textContent =
+                    `Affichage : ${filtered.length} / ${list.length} comptes collaborateurs (${activeCount} actif(s), ${inactiveCount} désactivé(s))`;
+
+                const tbody = document.getElementById('accessTableBody');
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;font-weight:700;">Aucun compte ne correspond aux filtres sélectionnés.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(item => {
+                    const statePill = item.active
+                        ? '<span class="color-pill tone-green">● Actif</span>'
+                        : '<span class="color-pill tone-red">● Désactivé</span>';
+                    const affPill = item.region === 'SIEGE'
+                        ? `<span class="color-pill tone-blue">${esc(item.affectation)}</span>`
+                        : `<span class="color-pill tone-yellow">${esc(item.affectation)}</span>`;
+                    const lockTip = !unlocked ? 'Déverrouillez la session Administrateur en haut de page' : '';
+
+                    return `<tr>
+                        <td class="col-num">${item.num}</td>
+                        <td><strong>${esc(item.fonction)}</strong></td>
+                        <td><span class="ident-code">${esc(item.username)}</span></td>
+                        <td>${affPill}</td>
+                        <td>
+                            ${statePill}
+                            <span class="state-meta">${esc(formatDateFr(item.updatedAt))}</span>
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <button type="button" class="btn btn-xs btn-activate" data-username="${esc(item.username)}" ${!unlocked || item.active ? 'disabled' : ''} title="${esc(lockTip || 'Activer ce compte')}">Activer</button>
+                                <button type="button" class="btn btn-xs btn-deactivate" data-username="${esc(item.username)}" ${!unlocked || !item.active ? 'disabled' : ''} title="${esc(lockTip || 'Désactiver ce compte')}">Désactiver</button>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            function setSingleLicense(username, targetActive) {
+                if (!isAdminUnlocked()) {
+                    setInlineAlert('licencesAlert', 'error', "Veuillez d'abord déverrouiller la session Administrateur en haut de page.");
+                    return;
+                }
+                const map = loadLicensesMap();
+                const now = new Date().toISOString();
+                const sess = getAdminSession();
+                map[username] = {
+                    active: Boolean(targetActive),
+                    updatedAt: now,
+                    updatedBy: sess ? sess.email : 'admin-siege'
+                };
+                saveLicensesMap(map);
+                addAuditLog(
+                    targetActive ? 'ACTIVATION_COMPTE' : 'DESACTIVATION_COMPTE',
+                    username,
+                    targetActive ? 'Accès autorisé à l\'application GA.' : 'Accès bloqué par l\'Administrateur.'
+                );
+                renderLicencesTab();
+                renderAuditLogsTable();
+                showToast(targetActive ? `Compte « ${username} » activé.` : `Compte « ${username} » désactivé.`);
+            }
+
+            // =========================================================================
+            // 5. ONGLET 2 : SAUVEGARDE & RESTAURATION BDD GA (ALERTES, SNAPSHOTS, AUDIT)
+            // =========================================================================
+            function populateBackupUserSelector() {
+                const sel = document.getElementById('selectBackupUser');
+                const current = sel.value;
+                sel.innerHTML = ALL_DIRECTORY.map(a =>
+                    `<option value="${esc(a.username)}">${a.num}. ${esc(a.username)} — ${esc(a.fonction)} (${esc(a.affectation)})</option>`
+                ).join('');
+                if (current && ALL_DIRECTORY.some(a => a.username === current)) {
+                    sel.value = current;
+                }
+            }
+
+            function extractUserAlerts(username) {
+                const target = String(username || '').trim().toLowerCase();
+                const acc = ALL_DIRECTORY.find(a => a.username.toLowerCase() === target);
+                const all = loadAlerts();
+                if (!acc) return [];
+                if (acc.role === 'ADMIN' || acc.role === 'DIRECTEUR') {
+                    return all;
+                }
+                const reg = normaliserRegion(acc.region);
+                return all.filter(a => {
+                    const c1 = String(a.creePar || '').trim().toLowerCase();
+                    const c2 = String(a.controleur || '').trim().toLowerCase();
+                    const aReg = normaliserRegion(a.regionConcernee);
+                    if (acc.role === 'CHEF_SERVICE') {
+                        return c1 === target || c2 === target || a.espaceSaisie === 'SIEGE';
+                    }
+                    return c1 === target || c2 === target || (Boolean(reg) && aReg === reg);
+                });
+            }
+
+            function renderUserRecoveryStats() {
+                const target = document.getElementById('selectBackupUser').value;
+                const rows = extractUserAlerts(target);
+                const masks = loadMasksMap();
+                const hiddenArr = Array.isArray(masks[target]) ? masks[target] : [];
+
+                document.getElementById('usTotalAlertes').textContent = String(rows.length);
+                document.getElementById('usCloturees').textContent = String(rows.filter(a => a.etatAlerte === 'CLOTUREE').length);
+                document.getElementById('usEnCours').textContent = String(rows.filter(a => a.etatAlerte === 'EN_COURS').length);
+                document.getElementById('usNonCloturees').textContent = String(rows.filter(a => a.etatAlerte === 'NON_CLOTUREE').length);
+                document.getElementById('usSuivis').textContent = String(rows.filter(a => Boolean(a.estSuivi)).length);
+                document.getElementById('usHidden').textContent = String(hiddenArr.length);
+            }
+
+            function downloadUserBackupJson() {
+                const target = document.getElementById('selectBackupUser').value;
+                const rows = extractUserAlerts(target);
+                const stamp = new Date().toISOString().slice(0, 10);
+                const payload = {
+                    application: 'Gestion Des Alertes (GA) V1',
+                    exportType: 'SAUVEGARDE_INDIVIDUELLE',
+                    targetUser: target,
+                    exportedAt: new Date().toISOString(),
+                    count: rows.length,
+                    alerts: rows
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `GA_Sauvegarde_${target.replace(/\s+/g, '_')}_${stamp}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                addAuditLog('EXPORT_JSON_UTILISATEUR', target, `${rows.length} alerte(s) exportée(s) en JSON.`);
+                renderAuditLogsTable();
+                showToast(`Sauvegarde JSON de « ${target} » téléchargée (${rows.length} alerte(s)).`);
+            }
+
+            function downloadUserBackupExcel() {
+                const target = document.getElementById('selectBackupUser').value;
+                const rows = extractUserAlerts(target);
+                if (rows.length === 0) {
+                    setInlineAlert('backupUserAlert', 'info', `Aucune alerte à exporter en Excel pour « ${target} ».`);
+                    return;
+                }
+                const stamp = new Date().toISOString().slice(0, 10);
+                const exportData = rows.map(a => ({
+                    'Date': formatDateOnlyFR(a.dateAlerte),
+                    'Région': a.regionConcernee || '',
+                    'Centre': a.centreConcerne || '',
+                    'Nom contrôleur': a.controleur || a.creePar || '',
+                    "État de l'alerte": ETAT_LABELS[a.etatAlerte] || a.etatAlerte || '',
+                    "Objet de l'alerte": a.objet || '',
+                    'Alerte': a.description || '',
+                    'Niveau de risque': RISQUE_LABELS[a.niveauRisque] || a.niveauRisque || '',
+                    'Risque': a.risqueIdentifie || '',
+                    'Recommandation': a.recommandation || '',
+                    "Avis du responsable de l'entité contrôlée": (a.avisResponsable || '').trim()
+                }));
+
+                if (window.XLSX && typeof window.XLSX.utils !== 'undefined') {
+                    const ws = window.XLSX.utils.json_to_sheet(exportData);
+                    const wb = window.XLSX.utils.book_new();
+                    window.XLSX.utils.book_append_sheet(wb, ws, 'Alertes GA');
+                    window.XLSX.writeFile(wb, `GA_Sauvegarde_${target.replace(/\s+/g, '_')}_${stamp}.xlsx`);
+                } else {
+                    const headers = Object.keys(exportData[0]);
+                    const csv = [headers.join(';')]
+                        .concat(exportData.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(';')))
+                        .join('\r\n');
+                    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `GA_Sauvegarde_${target.replace(/\s+/g, '_')}_${stamp}.csv`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                }
+                addAuditLog('EXPORT_EXCEL_UTILISATEUR', target, `${rows.length} alerte(s) exportée(s) en Excel (11 colonnes GA).`);
+                renderAuditLogsTable();
+                showToast(`Sauvegarde Excel de « ${target} » générée (${rows.length} alerte(s)).`);
+            }
+
+            function createSnapshot(motif, autoTag = false) {
+                const all = loadAlerts();
+                const serialized = JSON.stringify(all);
+                const snap = {
+                    id: 'snap-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    createdAt: new Date().toISOString(),
+                    motif: (motif || '').trim() || (autoTag ? 'Snapshot automatique avant vidage global' : 'Point de sauvegarde manuel'),
+                    count: all.length,
+                    cloturees: all.filter(a => a.etatAlerte === 'CLOTUREE').length,
+                    enCours: all.filter(a => a.etatAlerte === 'EN_COURS').length,
+                    nonCloturees: all.filter(a => a.etatAlerte === 'NON_CLOTUREE').length,
+                    suivis: all.filter(a => Boolean(a.estSuivi)).length,
+                    sizeBytes: serialized.length,
+                    alerts: all
+                };
+                const list = loadSnapshots();
+                list.unshift(snap);
+                saveSnapshots(list.slice(0, 30));
+                addAuditLog('CREATION_SNAPSHOT', 'GLOBAL', `${snap.motif} (${snap.count} alerte(s), ${formatSizeKB(snap.sizeBytes)})`);
+                return snap;
+            }
+
+            function renderSnapshotsTable() {
+                const snaps = loadSnapshots();
+                const unlocked = isAdminUnlocked();
+                const tbody = document.getElementById('snapshotsTableBody');
+
+                if (snaps.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:22px;font-weight:700;">Aucun point de sauvegarde enregistré pour le moment.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = snaps.map(s => `
+                    <tr>
+                        <td style="white-space:nowrap; font-weight:700;">${esc(formatDateFr(s.createdAt))}</td>
+                        <td><strong>${esc(s.motif)}</strong></td>
+                        <td>
+                            <strong>${s.count} alerte(s)</strong>
+                            <span class="state-meta">Clôt. ${s.cloturees || 0} · En cours ${s.enCours || 0} · Non clôt. ${s.nonCloturees || 0} · Suivis ${s.suivis || 0}</span>
+                        </td>
+                        <td style="white-space:nowrap;">${formatSizeKB(s.sizeBytes)}</td>
+                        <td>
+                            <div class="action-btns">
+                                <button type="button" class="btn btn-xs btn-restore-snap" data-snap-id="${esc(s.id)}" ${!unlocked ? 'disabled' : ''}>Restaurer</button>
+                                <button type="button" class="btn btn-xs btn-dl-snap" data-snap-id="${esc(s.id)}">Télécharger JSON</button>
+                                <button type="button" class="btn btn-xs btn-del-snap" data-snap-id="${esc(s.id)}" ${!unlocked ? 'disabled' : ''}>Supprimer</button>
+                            </div>
+                        </td>
+                    </tr>`).join('');
+            }
+
+            function renderAuditLogsTable() {
+                const logs = loadAuditLogs();
+                document.getElementById('auditCountPill').textContent = `${logs.length} événement(s)`;
+                const tbody = document.getElementById('auditLogsTableBody');
+
+                if (logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;font-weight:700;">Aucun événement enregistré pour le moment.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = logs.slice(0, 80).map(l => `
+                    <tr>
+                        <td style="white-space:nowrap; font-weight:700;">${esc(formatDateFr(l.timestamp))}</td>
+                        <td><span class="color-pill tone-blue">${esc(l.action)}</span></td>
+                        <td>${esc(l.operator)}</td>
+                        <td><span class="ident-code">${esc(l.target)}</span></td>
+                        <td>${esc(l.details)}</td>
+                    </tr>`).join('');
+            }
+
+            // =========================================================================
+            // 6. ONGLET 3 : PROVISIONNEMENT DES 40 COMPTES COLLABORATEURS GA
+            // =========================================================================
+            function renderProvisionTab() {
+                const provMap = loadProvisionMap();
+                const unlocked = isAdminUnlocked();
+                const provisionedCount = MANAGED_ACCOUNTS.filter(a => Boolean(provMap[a.username])).length;
+
+                document.getElementById('provisionSummaryText').textContent =
+                    `${provisionedCount} / ${MANAGED_ACCOUNTS.length} comptes collaborateurs GA provisionnés (${MANAGED_ACCOUNTS.length - provisionedCount} manquant(s))`;
+
+                document.getElementById('btnExportCredsExcel').style.display = newlyCreatedCreds.length > 0 ? 'inline-flex' : 'none';
+                document.getElementById('btnExportCredsCsv').style.display = newlyCreatedCreds.length > 0 ? 'inline-flex' : 'none';
+
+                const tbody = document.getElementById('provisionTableBody');
+                tbody.innerHTML = MANAGED_ACCOUNTS.map(acc => {
+                    const entry = provMap[acc.username] || null;
+                    const isProv = Boolean(entry);
+                    const statusBadge = isProv
+                        ? `<span class="color-pill tone-green">✓ Provisionné</span><span class="state-meta">Le ${esc(formatDateFr(entry.provisionedAt))}</span>`
+                        : '<span class="color-pill tone-yellow">À provisionner</span>';
+                    const affPill = acc.region === 'SIEGE'
+                        ? `<span class="color-pill tone-blue">${esc(acc.affectation)}</span>`
+                        : `<span class="color-pill tone-yellow">${esc(acc.affectation)}</span>`;
+
+                    return `<tr>
+                        <td class="col-num">${acc.num}</td>
+                        <td><span class="ident-code">${esc(acc.username)}</span><span class="state-meta">${esc(acc.fonction)}</span></td>
+                        <td style="font-family:monospace;font-size:0.79rem;">${esc(acc.authEmail)}</td>
+                        <td>${affPill}</td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <button type="button" class="btn btn-xs btn-prov-one" data-username="${esc(acc.username)}" ${!unlocked || isProv ? 'disabled' : ''}>
+                                ${isProv ? 'Déjà créé' : 'Provisionner'}
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            async function provisionAccount(acc) {
+                const provMap = loadProvisionMap();
+                if (provMap[acc.username]) return null;
+                const pwd = generateStrongPassword(acc.username);
+                const hash = await sha256Hex(pwd);
+                const now = new Date().toISOString();
+
+                provMap[acc.username] = {
+                    authEmail: acc.authEmail,
+                    provisionedAt: now,
+                    mode: 'LOCAL_GA_V1'
+                };
+                saveProvisionMap(provMap);
+
+                // Enregistre uniquement l'empreinte SHA-256 (jamais le mot de passe en clair)
+                const pwdMeta = loadPwdMetaMap();
+                pwdMeta[acc.username] = {
+                    hash,
+                    passwordUpdatedAt: pwdMeta[acc.username]?.passwordUpdatedAt || null,
+                    provisionedAt: now
+                };
+                savePwdMetaMap(pwdMeta);
+
+                return {
+                    username: acc.username,
+                    fonction: acc.fonction,
+                    affectation: acc.affectation,
+                    authEmail: acc.authEmail,
+                    tempPassword: pwd,
+                    createdAt: now
+                };
+            }
+
+            function exportCreatedCredentials(format) {
+                if (newlyCreatedCreds.length === 0) {
+                    showToast('Aucun identifiant nouvellement généré dans cette session.');
+                    return;
+                }
+                const stamp = new Date().toISOString().slice(0, 10);
+                const rows = newlyCreatedCreds.map((c, idx) => ({
+                    'N°': idx + 1,
+                    'Identifiant GA': c.username,
+                    'Fonction': c.fonction,
+                    'Affectation': c.affectation,
+                    'E-mail technique GA': c.authEmail,
+                    'Mot de passe initial confidentiel': c.tempPassword,
+                    'Date création': formatDateFr(c.createdAt)
+                }));
+
+                if (format === 'xlsx' && window.XLSX && typeof window.XLSX.utils !== 'undefined') {
+                    const ws = window.XLSX.utils.json_to_sheet(rows);
+                    const wb = window.XLSX.utils.book_new();
+                    window.XLSX.utils.book_append_sheet(wb, ws, 'Identifiants GA');
+                    window.XLSX.writeFile(wb, `GA_Identifiants_Confidentiels_${stamp}.xlsx`);
+                } else {
+                    const headers = Object.keys(rows[0]);
+                    const csv = [headers.join(';')]
+                        .concat(rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(';')))
+                        .join('\r\n');
+                    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `GA_Identifiants_Confidentiels_${stamp}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }
+                addAuditLog('EXPORT_FICHE_IDENTIFIANTS', 'GLOBAL', `Fiche confidentielle téléchargée (${rows.length} compte(s), format ${format.toUpperCase()}).`);
+                renderAuditLogsTable();
+                showToast('Fiche confidentielle des identifiants GA téléchargée.');
+            }
+
+            // =========================================================================
+            // 7. ONGLET 4 : GESTION CENTRALISÉE DES MOTS DE PASSE (41 COMPTES)
+            // =========================================================================
+            function populatePwdAffectationFilter() {
+                const sel = document.getElementById('filterPwdAffectation');
+                const current = sel.value || 'ALL';
+                const unique = [...new Set(ALL_DIRECTORY.map(a => a.affectation))];
+                sel.innerHTML = `<option value="ALL">Toutes les affectations (${ALL_DIRECTORY.length})</option>` +
+                    unique.map(aff => {
+                        const cnt = ALL_DIRECTORY.filter(a => a.affectation === aff).length;
+                        return `<option value="${esc(aff)}">${esc(aff)} (${cnt})</option>`;
+                    }).join('');
+                if (unique.includes(current)) sel.value = current;
+            }
+
+            function capturePwdDrafts() {
+                const drafts = {};
+                document.querySelectorAll('#passwordsTableBody tr[data-username]').forEach(tr => {
+                    const u = tr.dataset.username;
+                    const oldIn = tr.querySelector('.input-old-pwd');
+                    const newIn = tr.querySelector('.input-new-pwd');
+                    if (u && ((oldIn && oldIn.value) || (newIn && newIn.value))) {
+                        drafts[u] = {
+                            oldVal: oldIn ? oldIn.value : '',
+                            newVal: newIn ? newIn.value : '',
+                            oldType: oldIn ? oldIn.type : 'password',
+                            newType: newIn ? newIn.type : 'password'
+                        };
+                    }
+                });
+                return drafts;
+            }
+
+            function renderPasswordsTab(preserveInputs = true) {
+                const drafts = preserveInputs ? capturePwdDrafts() : {};
+                const metaMap = loadPwdMetaMap();
+                const unlocked = isAdminUnlocked();
+                const search = document.getElementById('searchPwdInput').value.trim().toLowerCase();
+                const aff = document.getElementById('filterPwdAffectation').value;
+                const savedAdminEmail = localStorage.getItem(ADMIN_EMAIL_KEY) || 'admin-ga@baridalmaghrib.ma';
+
+                const accounts = ALL_DIRECTORY.map(acc => {
+                    const m = metaMap[acc.username] || {};
+                    return {
+                        ...acc,
+                        authEmail: acc.isAdminAccount ? savedAdminEmail : acc.authEmail,
+                        passwordUpdatedAt: m.passwordUpdatedAt || null
+                    };
+                });
+
+                const totalChangedEver = accounts.filter(a => Boolean(a.passwordUpdatedAt)).length;
+                const summaryEl = document.getElementById('pwdSummaryInfo');
+                const exportBtn = document.getElementById('btnExportChangedPwdsExcel');
+
+                if (sessionChangedPasswords.length > 0) {
+                    summaryEl.textContent = `${sessionChangedPasswords.length} mot(s) de passe modifié(s) dans cette session · ${totalChangedEver} au total`;
+                    exportBtn.style.display = 'inline-flex';
+                } else {
+                    summaryEl.textContent = totalChangedEver > 0
+                        ? `${totalChangedEver} compte(s) déjà modifié(s) · Aucun changement dans cette session`
+                        : 'Aucun changement effectué dans cette session';
+                    exportBtn.style.display = 'none';
+                }
+
+                const filtered = accounts.filter(acc => {
+                    if (aff !== 'ALL' && acc.affectation !== aff) return false;
+                    if (search) {
+                        const hay = `${acc.num} ${acc.username} ${acc.fonction} ${acc.affectation} ${acc.authEmail}`.toLowerCase();
+                        if (!hay.includes(search)) return false;
+                    }
+                    return true;
+                });
+
+                document.getElementById('pwdTableCountInfo').textContent =
+                    `Affichage : ${filtered.length} / ${accounts.length} comptes (1 Administrateur + 40 collaborateurs)`;
+
+                const tbody = document.getElementById('passwordsTableBody');
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;font-weight:700;">Aucun compte ne correspond aux critères de recherche.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(acc => {
+                    const isChanged = Boolean(acc.passwordUpdatedAt);
+                    const draft = drafts[acc.username] || null;
+                    const oldType = draft ? draft.oldType : 'password';
+                    const newType = draft ? draft.newType : 'password';
+                    const lockTip = !unlocked ? 'Déverrouillez la session Administrateur en haut de page' : '';
+
+                    return `<tr data-username="${esc(acc.username)}">
+                        <td class="col-num">${acc.num}</td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span class="ident-code">${esc(acc.username)}</span>
+                                ${acc.isAdminAccount ? '<span class="color-pill tone-blue">Administrateur</span>' : ''}
+                            </div>
+                            <div style="font-size:0.79rem;font-weight:700;margin-top:3px;">${esc(acc.fonction)}</div>
+                            <span class="state-meta">${esc(acc.affectation)}</span>
+                        </td>
+                        <td>
+                            <div class="pwd-cell-wrap">
+                                <input type="${oldType === 'text' ? 'text' : 'password'}" class="pwd-cell-input input-old-pwd" placeholder="Ancien mot de passe" autocomplete="new-password" value="${draft ? esc(draft.oldVal) : ''}" ${!unlocked ? 'disabled' : ''}>
+                                <button type="button" class="btn btn-xs btn-toggle-pwd-eye" title="Afficher / Masquer">${oldType === 'text' ? 'Cacher' : 'Voir'}</button>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="pwd-cell-wrap">
+                                <input type="${newType === 'text' ? 'text' : 'password'}" class="pwd-cell-input input-new-pwd" placeholder="Nouveau mot de passe" autocomplete="new-password" value="${draft ? esc(draft.newVal) : ''}" ${!unlocked ? 'disabled' : ''}>
+                                <button type="button" class="btn btn-xs btn-toggle-pwd-eye" title="Afficher / Masquer">${newType === 'text' ? 'Cacher' : 'Voir'}</button>
+                                <button type="button" class="btn btn-xs btn-gen-pwd" data-username="${esc(acc.username)}" title="Générer un mot de passe fort" ${!unlocked ? 'disabled' : ''}>Générer</button>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <button type="button" class="btn btn-xs btn-validate-pwd" data-username="${esc(acc.username)}" ${!unlocked ? 'disabled' : ''} title="${esc(lockTip || 'Valider et enregistrer le nouveau mot de passe')}">Valider</button>
+                                <span class="color-pill ${isChanged ? 'tone-green' : 'tone-yellow'}">
+                                    ${isChanged ? '✓ Mot de passe a été changé' : 'Non modifié'}
+                                </span>
+                            </div>
+                            ${isChanged ? `<span class="state-meta">Modifié le ${esc(formatDateFr(acc.passwordUpdatedAt))}</span>` : ''}
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            async function handleValidatePasswordChange(tr, uname) {
+                if (!isAdminUnlocked()) {
+                    setInlineAlert('passwordsAlert', 'error', "Veuillez d'abord déverrouiller la session Administrateur en haut de page.");
+                    return;
+                }
+                const oldIn = tr.querySelector('.input-old-pwd');
+                const newIn = tr.querySelector('.input-new-pwd');
+                const oldPwd = String(oldIn ? oldIn.value : '').trim();
+                const newPwd = String(newIn ? newIn.value : '').trim();
+                setInlineAlert('passwordsAlert', '', '');
+
+                if (!oldPwd) {
+                    setInlineAlert('passwordsAlert', 'error', `Veuillez saisir l'ancien mot de passe du compte « ${uname} ».`);
+                    if (oldIn) oldIn.focus();
+                    return;
+                }
+                if (!newPwd) {
+                    setInlineAlert('passwordsAlert', 'error', `Veuillez saisir le nouveau mot de passe du compte « ${uname} ».`);
+                    if (newIn) newIn.focus();
+                    return;
+                }
+                if (newPwd.length < 6) {
+                    setInlineAlert('passwordsAlert', 'error', `Le nouveau mot de passe de « ${uname} » doit contenir au moins 6 caractères (8+ recommandés).`);
+                    if (newIn) newIn.focus();
+                    return;
+                }
+                if (newPwd === oldPwd) {
+                    setInlineAlert('passwordsAlert', 'error', `Le nouveau mot de passe de « ${uname} » doit être différent de l'ancien mot de passe.`);
+                    if (newIn) newIn.focus();
+                    return;
+                }
+
+                const metaMap = loadPwdMetaMap();
+                const existing = metaMap[uname];
+                const oldHash = await sha256Hex(oldPwd);
+                if (existing && existing.hash && existing.hash !== oldHash) {
+                    setInlineAlert('passwordsAlert', 'error', `L'ancien mot de passe saisi pour « ${uname} » ne correspond pas à l'empreinte enregistrée.`);
+                    if (oldIn) oldIn.focus();
+                    return;
+                }
+
+                const newHash = await sha256Hex(newPwd);
+                const now = new Date().toISOString();
+                const sess = getAdminSession();
+                metaMap[uname] = {
+                    ...(existing || {}),
+                    hash: newHash,
+                    passwordUpdatedAt: now,
+                    passwordUpdatedBy: sess ? sess.email : 'admin-siege'
+                };
+                savePwdMetaMap(metaMap);
+
+                const acc = ALL_DIRECTORY.find(a => a.username === uname);
+                sessionChangedPasswords = sessionChangedPasswords.filter(x => x.username !== uname);
+                sessionChangedPasswords.push({
+                    username: uname,
+                    fonction: acc ? acc.fonction : '',
+                    affectation: acc ? acc.affectation : '',
+                    newPassword: newPwd,
+                    updatedAt: now
+                });
+
+                if (oldIn) oldIn.value = '';
+                if (newIn) newIn.value = '';
+
+                addAuditLog('CHANGEMENT_MOT_DE_PASSE', uname, 'Mot de passe mis à jour par l\'Administrateur (empreinte SHA-256 uniquement).');
+                renderPasswordsTab(true);
+                renderAuditLogsTable();
+                setInlineAlert('passwordsAlert', 'success', `Le mot de passe du compte « ${uname} » a été changé avec succès. Vous pouvez télécharger la fiche Excel de cette session ci-dessus.`);
+                showToast(`Mot de passe de « ${uname} » mis à jour.`);
+            }
+
+            function exportChangedPasswordsExcel() {
+                if (sessionChangedPasswords.length === 0) {
+                    showToast('Aucun mot de passe modifié dans cette session.');
+                    return;
+                }
+                const stamp = new Date().toISOString().slice(0, 10);
+                const rows = sessionChangedPasswords.map((item, idx) => ({
+                    'N°': idx + 1,
+                    'Identifiant GA': item.username,
+                    'Fonction': item.fonction,
+                    'Affectation': item.affectation,
+                    'Nouveau mot de passe (confidentiel)': item.newPassword,
+                    'Date de modification': formatDateFr(item.updatedAt)
+                }));
+                if (window.XLSX && typeof window.XLSX.utils !== 'undefined') {
+                    const ws = window.XLSX.utils.json_to_sheet(rows);
+                    const wb = window.XLSX.utils.book_new();
+                    window.XLSX.utils.book_append_sheet(wb, ws, 'Mots de passe GA');
+                    window.XLSX.writeFile(wb, `GA_Mots_De_Passe_Modifies_${stamp}.xlsx`);
+                } else {
+                    const headers = Object.keys(rows[0]);
+                    const csv = [headers.join(';')]
+                        .concat(rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(';')))
+                        .join('\r\n');
+                    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `GA_Mots_De_Passe_Modifies_${stamp}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }
+                showToast(`Export Excel généré (${rows.length} mot(s) de passe modifié(s)).`);
+            }
+
+            // =========================================================================
+            // 8. RENDU GLOBAL & ÉVÉNEMENTS
+            // =========================================================================
+            function renderAll() {
+                updateAdminPanelUI();
+                populateLicAffectationFilter();
+                renderLicencesTab();
+                populateBackupUserSelector();
+                renderUserRecoveryStats();
+                renderSnapshotsTable();
+                renderAuditLogsTable();
+                renderProvisionTab();
+                populatePwdAffectationFilter();
+                renderPasswordsTab(true);
+            }
+
+            // Initialisation email Admin mémorisé
+            const savedEmail = localStorage.getItem(ADMIN_EMAIL_KEY);
+            if (savedEmail) {
+                document.getElementById('gaAdminEmail').value = savedEmail;
+            }
+
+            // Navigation mobile & Actualiser
+            document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+                document.getElementById('app-sidebar').classList.toggle('open');
+            });
+            document.getElementById('btn-refresh-page').addEventListener('click', () => window.location.reload());
+            document.getElementById('btn-refresh-data').addEventListener('click', () => {
+                renderAll();
+                showToast('Données d\'administration GA actualisées.');
+            });
+            document.getElementById('btn-logout').addEventListener('click', () => {
+                sessionStorage.removeItem(ADMIN_SESSION_KEY);
+                renderAll();
+                showToast('Session Administrateur verrouillée. La connexion globale Firebase sera reliée à l\'étape suivante.');
+            });
+
+            // Déverrouillage / Verrouillage Administrateur
+            document.getElementById('btnToggleAdminPass').addEventListener('click', () => {
+                const inp = document.getElementById('gaAdminPass');
+                const btn = document.getElementById('btnToggleAdminPass');
+                if (inp.type === 'password') {
+                    inp.type = 'text';
+                    btn.textContent = 'Cacher';
+                } else {
+                    inp.type = 'password';
+                    btn.textContent = 'Voir';
+                }
+            });
+
+            document.getElementById('adminUnlockForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                setInlineAlert('adminAuthAlert', '', '');
+                const email = document.getElementById('gaAdminEmail').value.trim();
+                const pass = document.getElementById('gaAdminPass').value.trim();
+
+                if (!email || !email.includes('@')) {
+                    setInlineAlert('adminAuthAlert', 'error', 'Veuillez saisir une adresse e-mail Administrateur valide.');
+                    return;
+                }
+                if (pass.length < 6) {
+                    setInlineAlert('adminAuthAlert', 'error', 'Le mot de passe Administrateur doit contenir au moins 6 caractères.');
+                    return;
+                }
+
+                const metaMap = loadPwdMetaMap();
+                const hash = await sha256Hex(pass);
+                const adminMeta = metaMap['admin-siege'];
+
+                if (adminMeta && adminMeta.hash && adminMeta.hash !== hash) {
+                    setInlineAlert('adminAuthAlert', 'error', 'Mot de passe Administrateur incorrect pour cette session locale GA.');
+                    return;
+                }
+
+                // Première initialisation locale : mémorise uniquement l'empreinte SHA-256 (jamais en clair)
+                if (!adminMeta || !adminMeta.hash) {
+                    metaMap['admin-siege'] = {
+                        hash,
+                        passwordUpdatedAt: null,
+                        initializedAt: new Date().toISOString()
+                    };
+                    savePwdMetaMap(metaMap);
+                }
+
+                localStorage.setItem(ADMIN_EMAIL_KEY, email);
+                sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({
+                    unlocked: true,
+                    email,
+                    unlockedAt: new Date().toISOString()
+                }));
+                document.getElementById('gaAdminPass').value = '';
+                addAuditLog('DEVERROUILLAGE_ADMIN', 'admin-siege', `Session Administrateur déverrouillée (${email}).`);
+                renderAll();
+                showToast('Session Administrateur GA déverrouillée.');
+            });
+
+            document.getElementById('btnLockAdmin').addEventListener('click', () => {
+                addAuditLog('VERROUILLAGE_ADMIN', 'admin-siege', 'Session Administrateur verrouillée manuellement.');
+                sessionStorage.removeItem(ADMIN_SESSION_KEY);
+                renderAll();
+                showToast('Session Administrateur verrouillée.');
+            });
+
+            // Onglets internes
+            document.querySelectorAll('.admin-tabs-bar [data-tab]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = btn.dataset.tab;
+                    document.querySelectorAll('.admin-tabs-bar [data-tab]').forEach(b => b.classList.toggle('is-active-tab', b.dataset.tab === target));
+                    document.querySelectorAll('.admin-tab-panel').forEach(p => p.classList.toggle('active', p.id === target));
+                });
+            });
+
+            // Events Onglet 1 : Licences
+            document.getElementById('searchLicInput').addEventListener('input', renderLicencesTab);
+            document.getElementById('filterLicAffectation').addEventListener('change', renderLicencesTab);
+            document.getElementById('filterLicState').addEventListener('change', renderLicencesTab);
+            document.getElementById('btnResetLicFilters').addEventListener('click', () => {
+                document.getElementById('searchLicInput').value = '';
+                document.getElementById('filterLicAffectation').value = 'ALL';
+                document.getElementById('filterLicState').value = 'ALL';
+                renderLicencesTab();
+            });
+
+            document.getElementById('accessTableBody').addEventListener('click', (e) => {
+                const actBtn = e.target.closest('.btn-activate');
+                if (actBtn && !actBtn.disabled) {
+                    setSingleLicense(actBtn.dataset.username, true);
+                    return;
+                }
+                const deactBtn = e.target.closest('.btn-deactivate');
+                if (deactBtn && !deactBtn.disabled) {
+                    setSingleLicense(deactBtn.dataset.username, false);
+                }
+            });
+
+            document.getElementById('btnInitMissing').addEventListener('click', () => {
+                if (!isAdminUnlocked()) return;
+                const map = loadLicensesMap();
+                const now = new Date().toISOString();
+                const sess = getAdminSession();
+                let created = 0;
+                MANAGED_ACCOUNTS.forEach(acc => {
+                    if (!map[acc.username]) {
+                        map[acc.username] = { active: false, updatedAt: now, updatedBy: sess ? sess.email : 'admin-siege' };
+                        created++;
+                    }
+                });
+                saveLicensesMap(map);
+                addAuditLog('INIT_LICENCES_MANQUANTES', 'GLOBAL', `${created} licence(s) initialisée(s) à l'état Désactivé par défaut.`);
+                renderLicencesTab();
+                renderAuditLogsTable();
+                showToast(created > 0 ? `${created} licence(s) manquante(s) initialisée(s) (Désactivé).` : 'Les 40 licences sont déjà initialisées.');
+            });
+
+            document.getElementById('btnActivateAll').addEventListener('click', () => {
+                openConfirmModal(
+                    'Activer les 40 comptes collaborateurs',
+                    'Confirmez-vous l\'<strong>activation simultanée des 40 comptes collaborateurs</strong> GA V1 (6 Siège + 34 Directions Régionales) ?',
+                    () => {
+                        const map = loadLicensesMap();
+                        const now = new Date().toISOString();
+                        const sess = getAdminSession();
+                        MANAGED_ACCOUNTS.forEach(acc => {
+                            map[acc.username] = { active: true, updatedAt: now, updatedBy: sess ? sess.email : 'admin-siege' };
+                        });
+                        saveLicensesMap(map);
+                        addAuditLog('ACTIVATION_GLOBALE', 'GLOBAL', 'Les 40 comptes collaborateurs ont été activés.');
+                        renderLicencesTab();
+                        renderAuditLogsTable();
+                        showToast('Les 40 comptes collaborateurs ont été activés.');
+                    }
+                );
+            });
+
+            document.getElementById('btnDeactivateAll').addEventListener('click', () => {
+                openConfirmModal(
+                    'Désactiver les 40 comptes collaborateurs',
+                    'Confirmez-vous la <strong>désactivation simultanée des 40 comptes collaborateurs</strong> ? Le compte Administrateur (<code>admin-siege</code>) restera toujours actif.',
+                    () => {
+                        const map = loadLicensesMap();
+                        const now = new Date().toISOString();
+                        const sess = getAdminSession();
+                        MANAGED_ACCOUNTS.forEach(acc => {
+                            map[acc.username] = { active: false, updatedAt: now, updatedBy: sess ? sess.email : 'admin-siege' };
+                        });
+                        saveLicensesMap(map);
+                        addAuditLog('DESACTIVATION_GLOBALE', 'GLOBAL', 'Les 40 comptes collaborateurs ont été désactivés (admin-siege préservé).');
+                        renderLicencesTab();
+                        renderAuditLogsTable();
+                        showToast('Les 40 comptes collaborateurs ont été désactivés.');
+                    }
+                );
+            });
+
+            // Events Onglet 2 : Sauvegarde & Restauration BDD GA
+            document.getElementById('selectBackupUser').addEventListener('change', () => {
+                setInlineAlert('backupUserAlert', '', '');
+                renderUserRecoveryStats();
+            });
+            document.getElementById('btnDownloadUserJson').addEventListener('click', downloadUserBackupJson);
+            document.getElementById('btnDownloadUserExcel').addEventListener('click', downloadUserBackupExcel);
+
+            document.getElementById('btnUnmaskUser').addEventListener('click', () => {
+                if (!isAdminUnlocked()) return;
+                const target = document.getElementById('selectBackupUser').value;
+                const masks = loadMasksMap();
+                const count = Array.isArray(masks[target]) ? masks[target].length : 0;
+                delete masks[target];
+                saveMasksMap(masks);
+                addAuditLog('RESTAURATION_MASQUES', target, `${count} alerte(s) masquée(s) rendue(s) à nouveau visibles.`);
+                renderUserRecoveryStats();
+                renderAuditLogsTable();
+                setInlineAlert('backupUserAlert', 'success', `Données masquées restaurées pour « ${target} » (${count} masque(s) levé(s)).`);
+                showToast(`Masques réinitialisés pour « ${target} ».`);
+            });
+
+            document.getElementById('btnTriggerRestoreFile').addEventListener('click', () => {
+                if (!isAdminUnlocked()) return;
+                document.getElementById('inputRestoreUserJson').click();
+            });
+
+            document.getElementById('inputRestoreUserJson').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                e.target.value = '';
+                if (!file) return;
+                const target = document.getElementById('selectBackupUser').value;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = JSON.parse(String(reader.result || '{}'));
+                        const imported = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.alerts) ? parsed.alerts : null);
+                        if (!imported) throw new Error('Format JSON non reconnu (tableau alerts attendu).');
+                        const current = loadAlerts();
+                        const byId = new Map(current.map(a => [a.id, a]));
+                        let added = 0, updated = 0;
+                        imported.forEach(item => {
+                            if (!item || typeof item !== 'object') return;
+                            const id = item.id || ('al-rest-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+                            if (byId.has(id)) updated++;
+                            else added++;
+                            byId.set(id, { ...item, id });
+                        });
+                        saveAlerts([...byId.values()]);
+                        addAuditLog('RESTAURATION_JSON', target, `Import fusionné : ${added} ajoutée(s), ${updated} mise(s) à jour sans écraser les autres comptes.`);
+                        renderUserRecoveryStats();
+                        renderAuditLogsTable();
+                        setInlineAlert('backupUserAlert', 'success', `Restauration JSON réussie : ${added} alerte(s) ajoutée(s) et ${updated} mise(s) à jour.`);
+                        showToast(`Restauration JSON terminée (${added + updated} alerte(s)).`);
+                    } catch (err) {
+                        setInlineAlert('backupUserAlert', 'error', err.message || 'Fichier JSON invalide.');
+                    }
+                };
+                reader.readAsText(file, 'utf-8');
+            });
+
+            document.getElementById('btnCreateSnapshot').addEventListener('click', () => {
+                if (!isAdminUnlocked()) return;
+                const motifInput = document.getElementById('inputSnapshotMotif');
+                const snap = createSnapshot(motifInput.value, false);
+                motifInput.value = '';
+                renderSnapshotsTable();
+                renderAuditLogsTable();
+                setInlineAlert('snapshotsAlert', 'success', `Point de sauvegarde créé : « ${snap.motif} » (${snap.count} alerte(s)).`);
+                showToast('Point de sauvegarde BDD GA créé.');
+            });
+
+            document.getElementById('btnReloadBackups').addEventListener('click', () => {
+                renderUserRecoveryStats();
+                renderSnapshotsTable();
+                renderAuditLogsTable();
+                showToast('Liste des sauvegardes et statistiques actualisée.');
+            });
+
+            document.getElementById('btnViderBddAdmin').addEventListener('click', () => {
+                if (!isAdminUnlocked()) return;
+                openConfirmModal(
+                    'Vider la BDD des alertes (base vierge)',
+                    'Un <strong>point de sauvegarde automatique</strong> sera créé avant l\'opération, puis toutes les alertes actuellement présentes dans <code>ga_v1_bdd_alertes_store_v4</code> et les masques utilisateurs seront vidés pour livrer une base vierge. Continuer ?',
+                    () => {
+                        const autoSnap = createSnapshot('Snapshot automatique avant vidage global Administrateur', true);
+                        saveAlerts([]);
+                        saveMasksMap({});
+                        addAuditLog('VIDAGE_GLOBAL_BDD', 'GLOBAL', `BDD GA vidée (${autoSnap.count} alerte(s) archivées dans le snapshot ${autoSnap.id}).`);
+                        renderUserRecoveryStats();
+                        renderSnapshotsTable();
+                        renderAuditLogsTable();
+                        setInlineAlert('snapshotsAlert', 'success', `BDD GA vidée avec succès. Snapshot de secours conservé (${autoSnap.count} alerte(s)).`);
+                        showToast('BDD GA vidée (snapshot de sécurité créé).');
+                    }
+                );
+            });
+
+            document.getElementById('snapshotsTableBody').addEventListener('click', (e) => {
+                const snaps = loadSnapshots();
+                const restoreBtn = e.target.closest('.btn-restore-snap');
+                if (restoreBtn && !restoreBtn.disabled) {
+                    const snap = snaps.find(s => s.id === restoreBtn.dataset.snapId);
+                    if (!snap) return;
+                    openConfirmModal(
+                        'Restaurer ce point de sauvegarde',
+                        `Confirmez-vous la restauration du snapshot <strong>« ${esc(snap.motif)} »</strong> (${snap.count} alerte(s) du ${esc(formatDateFr(snap.createdAt))}) dans la BDD active GA ?`,
+                        () => {
+                            saveAlerts(Array.isArray(snap.alerts) ? snap.alerts : []);
+                            addAuditLog('RESTAURATION_SNAPSHOT', 'GLOBAL', `Snapshot restauré : ${snap.motif} (${snap.count} alerte(s)).`);
+                            renderUserRecoveryStats();
+                            renderAuditLogsTable();
+                            setInlineAlert('snapshotsAlert', 'success', `Snapshot « ${snap.motif} » restauré dans la BDD active (${snap.count} alerte(s)).`);
+                            showToast(`Snapshot restauré (${snap.count} alerte(s)).`);
+                        }
+                    );
+                    return;
+                }
+
+                const dlBtn = e.target.closest('.btn-dl-snap');
+                if (dlBtn) {
+                    const snap = snaps.find(s => s.id === dlBtn.dataset.snapId);
+                    if (!snap) return;
+                    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `GA_Snapshot_${snap.createdAt.slice(0, 10)}_${snap.id}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast('Snapshot JSON téléchargé.');
+                    return;
+                }
+
+                const delBtn = e.target.closest('.btn-del-snap');
+                if (delBtn && !delBtn.disabled) {
+                    const snap = snaps.find(s => s.id === delBtn.dataset.snapId);
+                    if (!snap) return;
+                    openConfirmModal(
+                        'Supprimer ce point de sauvegarde',
+                        `Supprimer définitivement le snapshot <strong>« ${esc(snap.motif)} »</strong> ?`,
+                        () => {
+                            saveSnapshots(snaps.filter(s => s.id !== snap.id));
+                            addAuditLog('SUPPRESSION_SNAPSHOT', 'GLOBAL', `Snapshot supprimé : ${snap.motif}.`);
+                            renderSnapshotsTable();
+                            renderAuditLogsTable();
+                            showToast('Point de sauvegarde supprimé.');
+                        }
+                    );
+                }
+            });
+
+            // Events Onglet 3 : Provisionnement
+            document.getElementById('btnReloadProvision').addEventListener('click', () => {
+                renderProvisionTab();
+                showToast('Statut des 40 comptes collaborateurs GA vérifié.');
+            });
+
+            document.getElementById('btnProvisionMissing').addEventListener('click', () => {
+                if (!isAdminUnlocked()) return;
+                const provMap = loadProvisionMap();
+                const missing = MANAGED_ACCOUNTS.filter(a => !provMap[a.username]);
+                if (missing.length === 0) {
+                    setInlineAlert('provisionAlert', 'info', 'Tous les 40 comptes collaborateurs GA sont déjà provisionnés.');
+                    return;
+                }
+                openConfirmModal(
+                    'Provisionner les comptes manquants',
+                    `Créer et générer les identifiants sécurisés pour <strong>${missing.length} compte(s) collaborateur(s) GA</strong> ? Téléchargez la fiche confidentielle immédiatement après création.`,
+                    async () => {
+                        let created = 0;
+                        for (const acc of missing) {
+                            const res = await provisionAccount(acc);
+                            if (res) {
+                                newlyCreatedCreds.push(res);
+                                created++;
+                            }
+                        }
+                        addAuditLog('PROVISIONNEMENT_GROUPE', 'GLOBAL', `${created} compte(s) collaborateur(s) GA provisionné(s).`);
+                        renderProvisionTab();
+                        renderAuditLogsTable();
+                        setInlineAlert('provisionAlert', 'success', `${created} compte(s) GA provisionné(s). Téléchargez immédiatement la fiche confidentielle Excel ou CSV ci-dessus !`);
+                        showToast(`${created} compte(s) GA provisionné(s).`);
+                    }
+                );
+            });
+
+            document.getElementById('provisionTableBody').addEventListener('click', async (e) => {
+                const btn = e.target.closest('.btn-prov-one');
+                if (!btn || btn.disabled) return;
+                const acc = MANAGED_ACCOUNTS.find(a => a.username === btn.dataset.username);
+                if (!acc) return;
+                const res = await provisionAccount(acc);
+                if (res) {
+                    newlyCreatedCreds.push(res);
+                    addAuditLog('PROVISIONNEMENT_COMPTE', acc.username, `Compte GA provisionné (${acc.authEmail}).`);
+                    renderProvisionTab();
+                    renderAuditLogsTable();
+                    setInlineAlert('provisionAlert', 'success', `Compte « ${acc.username} » provisionné. Téléchargez la fiche confidentielle ci-dessus.`);
+                    showToast(`Compte « ${acc.username} » provisionné.`);
+                }
+            });
+
+            document.getElementById('btnExportCredsExcel').addEventListener('click', () => exportCreatedCredentials('xlsx'));
+            document.getElementById('btnExportCredsCsv').addEventListener('click', () => exportCreatedCredentials('csv'));
+
+            // Events Onglet 4 : Gestion des mots de passe
+            document.getElementById('searchPwdInput').addEventListener('input', () => renderPasswordsTab(true));
+            document.getElementById('filterPwdAffectation').addEventListener('change', () => renderPasswordsTab(true));
+            document.getElementById('btnResetPwdFilters').addEventListener('click', () => {
+                document.getElementById('searchPwdInput').value = '';
+                document.getElementById('filterPwdAffectation').value = 'ALL';
+                renderPasswordsTab(true);
+            });
+            document.getElementById('btnReloadPasswords').addEventListener('click', () => {
+                renderPasswordsTab(true);
+                showToast('Liste des 41 comptes actualisée.');
+            });
+            document.getElementById('btnExportChangedPwdsExcel').addEventListener('click', exportChangedPasswordsExcel);
+
+            document.getElementById('passwordsTableBody').addEventListener('click', (e) => {
+                const eyeBtn = e.target.closest('.btn-toggle-pwd-eye');
+                if (eyeBtn) {
+                    const wrap = eyeBtn.closest('.pwd-cell-wrap');
+                    const input = wrap ? wrap.querySelector('input') : null;
+                    if (input) {
+                        if (input.type === 'password') {
+                            input.type = 'text';
+                            eyeBtn.textContent = 'Cacher';
+                        } else {
+                            input.type = 'password';
+                            eyeBtn.textContent = 'Voir';
+                        }
+                    }
+                    return;
+                }
+
+                const genBtn = e.target.closest('.btn-gen-pwd');
+                if (genBtn && !genBtn.disabled) {
+                    const wrap = genBtn.closest('.pwd-cell-wrap');
+                    const input = wrap ? wrap.querySelector('.input-new-pwd') : null;
+                    const toggleBtn = wrap ? wrap.querySelector('.btn-toggle-pwd-eye') : null;
+                    if (input) {
+                        input.value = generateStrongPassword(genBtn.dataset.username);
+                        input.type = 'text';
+                        if (toggleBtn) toggleBtn.textContent = 'Cacher';
+                        input.focus();
+                        input.select();
+                    }
+                    return;
+                }
+
+                const valBtn = e.target.closest('.btn-validate-pwd');
+                if (valBtn && !valBtn.disabled) {
+                    const tr = valBtn.closest('tr[data-username]');
+                    if (tr) handleValidatePasswordChange(tr, valBtn.dataset.username);
+                }
+            });
+
+            // Modale
+            document.getElementById('btnCancelModal').addEventListener('click', closeConfirmModal);
+            document.getElementById('confirmModal').addEventListener('click', (e) => {
+                if (e.target.id === 'confirmModal') closeConfirmModal();
+            });
+            document.getElementById('btnConfirmModal').addEventListener('click', () => {
+                const fn = pendingModalAction;
+                closeConfirmModal();
+                if (typeof fn === 'function') fn();
+            });
+
+            // Synchronisation temps réel avec la BDD des alertes
+            window.addEventListener('storage', (evt) => {
+                if (evt.key === ALERTS_STORAGE_KEY) {
+                    renderUserRecoveryStats();
+                }
+            });
+            window.addEventListener('pageshow', renderAll);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) renderUserRecoveryStats();
+            });
+
+            renderAll();
+        })();
+    </script>
+</body>
+</html>
