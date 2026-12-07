@@ -583,6 +583,10 @@
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
                     Actualiser
                 </button>
+                <button type="button" id="btn-vider-bdd" class="btn btn-sm" title="Vider la BDD des alertes (snapshot automatique pour l'Admin ; masquage personnel sécurisé pour un collaborateur)">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    Vider BDD
+                </button>
                 <button type="button" id="btn-export-excel" class="btn btn-sm">Exporter Excel</button>
                 <button type="button" id="btn-print" class="btn btn-sm">Imprimer / PDF</button>
                 <button type="button" id="btn-reset-filters" class="btn btn-sm">Vider filtres</button>
@@ -884,6 +888,7 @@
                 sidebar: document.getElementById('app-sidebar'),
                 btnMobileMenu: document.getElementById('btn-mobile-menu'),
                 btnRefresh: document.getElementById('btn-refresh'),
+                btnViderBdd: document.getElementById('btn-vider-bdd'),
                 btnExportExcel: document.getElementById('btn-export-excel'),
                 btnPrint: document.getElementById('btn-print'),
                 btnResetFilters: document.getElementById('btn-reset-filters'),
@@ -1136,9 +1141,56 @@
                 renderTable();
             }
 
+            async function viderBddAction() {
+                const visible = getVisibleAlerts();
+                if (visible.length === 0) {
+                    showToast('La BDD des alertes est déjà vide pour votre espace.');
+                    return;
+                }
+
+                const adminMode = isAdmin(currentUser);
+                const confirmMsg = adminMode
+                    ? `Voulez-vous vraiment vider la BDD des alertes (${visible.length} alerte(s)) ?\n\n• Un point de sauvegarde automatique (snapshot) sera d'abord enregistré dans Cloud Firestore.\n• Vous pourrez restaurer la BDD à tout moment depuis la Feuille 4 (Gestion des accès).`
+                    : `Voulez-vous vraiment vider votre affichage BDD (${visible.length} alerte(s)) ?\n\n• Seule la vue de votre compte (${currentUser.username}) est vidée.\n• Les données réelles des autres utilisateurs restent protégées dans Cloud Firestore et restaurables par l'Administrateur.`;
+
+                if (!window.confirm(confirmMsg)) return;
+
+                el.btnViderBdd.disabled = true;
+                try {
+                    if (adminMode && window.GADatabase && typeof window.GADatabase.viderBaseDonneesAdmin === 'function') {
+                        const snap = await window.GADatabase.viderBaseDonneesAdmin();
+                        showToast(`BDD des alertes vidée (${snap.count} alerte(s) archivées dans un snapshot automatique).`);
+                    } else if (window.GADatabase && typeof window.GADatabase.masquerAlertesUtilisateurActuel === 'function') {
+                        const res = await window.GADatabase.masquerAlertesUtilisateurActuel();
+                        showToast(`Votre affichage BDD a été vidé (${res.newlyMasked} alerte(s) masquée(s) pour votre compte).`);
+                    } else {
+                        alerts = [];
+                        saveStore();
+                        showToast('BDD locale vidée.');
+                    }
+
+                    activeTabFilter = 'TOUTES';
+                    el.fDateDebut.value = '';
+                    el.fDateFin.value = '';
+                    el.fRegion.value = '';
+                    el.fCentre.value = '';
+                    el.fControleur.value = '';
+                    el.fEtat.value = '';
+                    el.fRisque.value = '';
+                    el.fSearch.value = '';
+                    loadStore();
+                    renderAll();
+                } catch (err) {
+                    showToast(err && err.message ? err.message : 'Erreur lors du vidage de la BDD.');
+                } finally {
+                    el.btnViderBdd.disabled = false;
+                }
+            }
+
             // Événements
             el.btnMobileMenu.addEventListener('click', () => el.sidebar.classList.toggle('open'));
             el.btnRefresh.addEventListener('click', () => window.location.reload());
+            el.btnViderBdd.addEventListener('click', viderBddAction);
             el.btnExportExcel.addEventListener('click', exporterExcel);
             el.btnPrint.addEventListener('click', () => window.print());
 
