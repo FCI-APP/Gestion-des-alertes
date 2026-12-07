@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light">
+    <title>Gestion Des Alertes (GA) V1 — Connexion</title>
+    <meta name="description" content="Portail d'authentification sécurisé — Gestion Des Alertes (GA) V1 — Direction Contrôle Générale — Barid Al-Maghrib.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="ga-auth.js"></script>
+    <style>
+        html, :root, body {
+            color-scheme: light only !important;
+            forced-color-adjust: none !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            forced-color-adjust: none !important;
+        }
+
+        :root {
+            --yellow-canvas: #FFF3B0;
+            --yellow-surface: #FFF9D2;
+            --yellow-band: #FFE45E;
+            --yellow-sidebar-top: #F2C000;
+            --yellow-sidebar: #FFD60A;
+            --yellow-input: #FFFDF2;
+
+            --blue-ink: #082567;
+            --blue-strong: #0D3B8E;
+            --blue-btn: #0D3B8E;
+            --blue-btn-hover: #1554C4;
+            --blue-btn-active: #072059;
+            --blue-muted: #244B8F;
+            --blue-border: rgba(8, 37, 103, 0.35);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background-color: var(--yellow-canvas);
+            background-image: radial-gradient(circle at top left, #FFD60A 0%, #FFF3B0 45%, #FFF8CC 100%);
+            color: var(--blue-ink);
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 470px;
+            background: var(--yellow-surface);
+            border: 2.5px solid var(--blue-ink);
+            border-radius: 16px;
+            box-shadow: 0 18px 42px rgba(8, 37, 103, 0.22);
+            overflow: hidden;
+        }
+
+        .login-header {
+            background: linear-gradient(180deg, var(--yellow-sidebar-top) 0%, var(--yellow-sidebar) 100%);
+            border-bottom: 2.5px solid var(--blue-ink);
+            padding: 22px 20px 18px;
+            text-align: center;
+        }
+
+        .login-org {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            line-height: 1.5;
+            color: var(--blue-ink);
+        }
+
+        .login-app-title {
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top: 1.5px solid rgba(8, 37, 103, 0.30);
+            font-size: 1.32rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            letter-spacing: -0.01em;
+        }
+
+        .login-subtitle {
+            margin-top: 4px;
+            font-size: 0.80rem;
+            font-weight: 700;
+            color: var(--blue-strong);
+        }
+
+        .login-body {
+            padding: 22px 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .alert-error {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 13px;
+            border-radius: 8px;
+            background: #FEE2E2;
+            border: 1.5px solid #B91C1C;
+            border-left: 5px solid #B91C1C;
+            color: #7F1D1D;
+            font-size: 0.82rem;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--blue-ink);
+        }
+
+        .input-ctrl {
+            width: 100%;
+            background: var(--yellow-input);
+            color: var(--blue-ink);
+            border: 1.8px solid var(--blue-strong);
+            border-radius: 8px;
+            padding: 11px 13px;
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 700;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .input-ctrl:focus {
+            outline: none;
+            border-color: var(--blue-ink);
+            box-shadow: 0 0 0 3px rgba(21, 84, 196, 0.22);
+            background: #FFFFF8;
+        }
+
+        .pass-row {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .pass-row .input-ctrl { flex: 1; }
+
+        .btn {
+            font-family: inherit;
+            font-weight: 800;
+            border-radius: 8px;
+            border: 1.5px solid var(--blue-ink);
+            background: var(--blue-btn);
+            color: var(--yellow-sidebar);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(8, 37, 103, 0.24);
+            transition: background 0.18s ease, transform 0.16s ease;
+        }
+
+        .btn:hover:not(:disabled) { background: var(--blue-btn-hover); transform: translateY(-1px); }
+        .btn:active:not(:disabled) { background: var(--blue-btn-active); transform: translateY(0); }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+        .btn-toggle { padding: 0 13px; font-size: 0.78rem; white-space: nowrap; }
+        .btn-submit { width: 100%; padding: 12px 18px; font-size: 0.94rem; margin-top: 4px; }
+
+        .hint-box {
+            background: var(--yellow-band);
+            border: 1.5px solid var(--blue-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--blue-ink);
+            line-height: 1.48;
+        }
+
+        .login-footer {
+            background: var(--yellow-sidebar-top);
+            border-top: 1.5px solid var(--blue-ink);
+            padding: 12px 18px;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--blue-ink);
+            line-height: 1.45;
+        }
+    </style>
+</head>
+<body>
+    <main class="login-card">
+        <header class="login-header">
+            <div class="login-org">
+                DIRECTION CONTRÔLE GÉNÉRALE<br>
+                DIVISION CONTRÔLE PERMANENT<br>
+                BARID AL-MAGHRIB
+            </div>
+            <div class="login-app-title">Gestion Des Alertes (GA)</div>
+            <div class="login-subtitle">Portail d'authentification sécurisé — V1</div>
+        </header>
+
+        <div class="login-body">
+            <div class="alert-error" id="loginError" role="alert">
+                <span id="loginErrorMsg"></span>
+            </div>
+
+            <form id="loginForm" autocomplete="off" novalidate>
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                    <div class="form-group">
+                        <label for="username">Identifiant GA (ou e-mail Administrateur)</label>
+                        <input type="text" id="username" class="input-ctrl" placeholder="Ex. admin-siege, RABAT-001, CASA-001..." autocomplete="off" autocapitalize="off" spellcheck="false" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Mot de passe</label>
+                        <div class="pass-row">
+                            <input type="password" id="password" class="input-ctrl" placeholder="Saisissez votre mot de passe" autocomplete="new-password" required>
+                            <button type="button" class="btn btn-toggle" id="btnTogglePass" title="Afficher / Masquer le mot de passe">Voir</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-submit" id="btnSubmitLogin">Se connecter</button>
+                </div>
+            </form>
+
+            <div class="hint-box">
+                Session sécurisée Firebase Authentication : la fermeture du navigateur déconnecte automatiquement votre session. L'activation des comptes collaborateurs relève exclusivement de l'Administrateur.
+            </div>
+        </div>
+
+        <footer class="login-footer">
+            Accès réservé aux utilisateurs habilités (Siège &amp; Directions Régionales)<br>
+            Gestion Des Alertes (GA) V1 © 2026 - 2027
+        </footer>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            function getLandingPage() {
+                return 'FichesAlertes.html';
+            }
+
+            if (window.GAAuth && window.GAAuth.getCurrentUser()) {
+                window.location.replace(getLandingPage());
+                return;
+            }
+
+            function resetFieldsAntiAutofill() {
+                const u = document.getElementById('username');
+                const p = document.getElementById('password');
+                const suffix = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                if (u) {
+                    u.setAttribute('name', 'ga_u_' + suffix);
+                    u.setAttribute('readonly', 'readonly');
+                    u.value = '';
+                }
+                if (p) {
+                    p.setAttribute('name', 'ga_p_' + suffix);
+                    p.setAttribute('readonly', 'readonly');
+                    p.value = '';
+                }
+            }
+
+            function unlockOnInteract(inp) {
+                if (!inp) return;
+                const unlock = () => { if (inp.hasAttribute('readonly')) inp.removeAttribute('readonly'); };
+                inp.addEventListener('pointerdown', unlock);
+                inp.addEventListener('focus', unlock);
+                inp.addEventListener('keydown', unlock);
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const u = document.getElementById('username');
+                const p = document.getElementById('password');
+                resetFieldsAntiAutofill();
+                unlockOnInteract(u);
+                unlockOnInteract(p);
+                setTimeout(resetFieldsAntiAutofill, 50);
+                setTimeout(resetFieldsAntiAutofill, 150);
+
+                if (window.GAAuth && typeof window.GAAuth.consumeAccessDeniedNotice === 'function') {
+                    const denied = window.GAAuth.consumeAccessDeniedNotice();
+                    if (denied) {
+                        document.getElementById('loginErrorMsg').textContent = denied;
+                        document.getElementById('loginError').style.display = 'flex';
+                    }
+                }
+            });
+
+            window.addEventListener('pageshow', resetFieldsAntiAutofill);
+
+            document.getElementById('btnTogglePass').addEventListener('click', function () {
+                const p = document.getElementById('password');
+                if (p.type === 'password') {
+                    p.type = 'text';
+                    this.textContent = 'Cacher';
+                } else {
+                    p.type = 'password';
+                    this.textContent = 'Voir';
+                }
+            });
+
+            let inFlight = false;
+            async function submitLogin(e) {
+                if (e) e.preventDefault();
+                if (inFlight) return;
+
+                const uIn = document.getElementById('username');
+                const pIn = document.getElementById('password');
+                const errBox = document.getElementById('loginError');
+                const errMsg = document.getElementById('loginErrorMsg');
+                const btn = document.getElementById('btnSubmitLogin');
+
+                const oldRetry = document.getElementById('btnLoginRetry');
+                if (oldRetry) oldRetry.remove();
+                errBox.style.display = 'none';
+
+                inFlight = true;
+                btn.disabled = true;
+                btn.textContent = 'Vérification en cours...';
+
+                try {
+                    const res = await window.GAAuth.loginAsync(uIn.value, pIn.value);
+                    if (res && res.success) {
+                        uIn.value = '';
+                        pIn.value = '';
+                        uIn.removeAttribute('name');
+                        pIn.removeAttribute('name');
+                        window.location.replace(getLandingPage());
+                        return;
+                    }
+
+                    errMsg.textContent = (res && res.message) || 'Identifiant ou mot de passe incorrect.';
+                    if (res && res.unavailable) {
+                        const retry = document.createElement('button');
+                        retry.type = 'button';
+                        retry.id = 'btnLoginRetry';
+                        retry.className = 'btn';
+                        retry.style.cssText = 'margin-left:auto;padding:5px 10px;font-size:0.74rem;flex-shrink:0;';
+                        retry.textContent = 'Réessayer';
+                        retry.addEventListener('click', () => submitLogin());
+                        errBox.appendChild(retry);
+                    }
+                    errBox.style.display = 'flex';
+                } finally {
+                    inFlight = false;
+                    btn.disabled = false;
+                    btn.textContent = 'Se connecter';
+                }
+            }
+
+            document.getElementById('loginForm').addEventListener('submit', submitLogin);
+        })();
+    </script>
+</body>
+</html>

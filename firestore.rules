@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(/databases/$(database)/documents/utilisateurs/$(request.auth.uid));
+    }
+
+    function userProfile() {
+      return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data;
+    }
+
+    function isAdminGA() {
+      return isSignedIn() && (
+        request.auth.uid == 'CzJ0Rweahke8AZmqN4GXvOS6BWD3' ||
+        (hasUserProfile() && userProfile().role == 'ADMIN' && userProfile().actif == true)
+      );
+    }
+
+    function isActiveCollaborator() {
+      return hasUserProfile() &&
+        userProfile().actif == true &&
+        userProfile().licenseDocId is string &&
+        exists(/databases/$(database)/documents/access_licenses/$(userProfile().licenseDocId)) &&
+        get(/databases/$(database)/documents/access_licenses/$(userProfile().licenseDocId)).data.active == true;
+    }
+
+    function isSiegeGA() {
+      return hasUserProfile() && (
+        userProfile().role in ['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE'] ||
+        userProfile().region == 'SIEGE'
+      );
+    }
+
+    function userRegion() {
+      return userProfile().region;
+    }
+
+    function userUsername() {
+      return userProfile().username;
+    }
+
+    // 1. Profils utilisateurs GA (zéro mot de passe stocké)
+    match /utilisateurs/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdminGA());
+      allow list, create, update, delete: if isAdminGA();
+    }
+
+    // 2. Licences d'accès des 40 collaborateurs GA (gestion exclusive Administrateur)
+    match /access_licenses/{accountId} {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if isAdminGA();
+    }
+
+    // 3. Collection métier centrale GA : Alertes (règle de visibilité validée côté serveur :
+    //    Contrôleur créateur + Région concernée + Siège [Admin + Directeur + 5 Chefs de service])
+    match /ga_alertes/{docId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          (resource.data.regionConcernee == userRegion() && resource.data.espaceSaisie == 'REGIONAL') ||
+          resource.data.creePar == userUsername() ||
+          resource.data.controleur == userUsername()
+        )
+      );
+      allow create, update: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          request.resource.data.creePar == userUsername() ||
+          request.resource.data.controleur == userUsername() ||
+          request.resource.data.regionConcernee == userRegion()
+        )
+      );
+      allow delete: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.creePar == userUsername() ||
+          resource.data.controleur == userUsername()
+        )
+      );
+    }
+
+    // 4. Masques individuels « Vider » par utilisateur
+    match /ga_user_hidden/{uid} {
+      allow read, write: if isAdminGA() || (isActiveCollaborator() && request.auth.uid == uid);
+    }
+
+    // 5. Points de sauvegarde (Snapshots) & Journal d'audit — exclusivement Administrateur
+    match /ga_backups/{backupId} {
+      allow read, write: if isAdminGA();
+    }
+
+    match /ga_audit_logs/{logId} {
+      allow read, write: if isAdminGA();
+    }
+
+    // Fermeture par défaut
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
