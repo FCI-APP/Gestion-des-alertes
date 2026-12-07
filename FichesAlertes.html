@@ -10,6 +10,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Authentification & Base Cloud Firestore GA V1 (gestion-des-alertes-8f5ef) -->
+    <script src="ga-auth.js"></script>
+    <script src="ga-db-manager.js"></script>
     <style>
         html, :root, body {
             color-scheme: light only !important;
@@ -564,7 +567,7 @@
                         <span class="badge-status badge-active">Actif</span>
                     </a>
                 </li>
-                <li id="nav-acces-item">
+                <li id="nav-acces-item" style="display:none;">
                     <a href="GestionAcces.html" id="nav-acces">
                         <span>4. Gestion des accès</span>
                         <span class="badge-status badge-admin">Admin</span>
@@ -1009,11 +1012,14 @@
                 CRITIQUE: { label: 'Critique', cls: 'tone-red' }
             };
 
+            const sessionUser = window.GAAuth && window.GAAuth.getCurrentUser();
+            if (!sessionUser) {
+                window.location.replace('login.html');
+                return;
+            }
             const currentUser = {
-                username: 'RABAT-001',
-                accountLabel: 'Compte contrôleur',
-                role: 'CONTROLEUR',
-                region: 'RABAT'
+                ...sessionUser,
+                accountLabel: window.GAAuth.getAccountDisplayLabel(sessionUser)
             };
 
             const SIEGE_ROLES = new Set(['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE']);
@@ -1163,27 +1169,17 @@
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (Array.isArray(parsed)) {
-                            let repaired = false;
-                            alerts = parsed.map(a => {
-                                const isLocalCreated = !a.firebaseUid && !String(a.id || '').startsWith('al-seed-');
-                                const fixedCreePar = isLocalCreated ? currentUser.username : (a.creePar || currentUser.username);
-                                const fixedEspace = isLocalCreated ? (isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL') : (a.espaceSaisie || 'REGIONAL');
-                                if (a.creePar !== fixedCreePar || a.espaceSaisie !== fixedEspace) repaired = true;
-                                return {
-                                    ...a,
-                                    creePar: fixedCreePar,
-                                    espaceSaisie: fixedEspace,
-                                    etatAlerte: normalizeEtat(a.etatAlerte || a.statut) || 'NON_CLOTUREE',
-                                    niveauRisque: normalizeRisque(a.niveauRisque) || 'ELEVE'
-                                };
-                            });
-                            if (repaired) saveStore();
+                            alerts = parsed.map(a => ({
+                                ...a,
+                                regionConcernee: normaliserRegion(a.regionConcernee),
+                                etatAlerte: normalizeEtat(a.etatAlerte || a.statut) || 'NON_CLOTUREE',
+                                niveauRisque: normalizeRisque(a.niveauRisque) || 'ELEVE'
+                            }));
                             return;
                         }
                     }
                 } catch (e) {}
-                alerts = createSeedAlerts();
-                saveStore();
+                alerts = [];
             }
 
             function saveStore() {
@@ -1657,7 +1653,7 @@
                 updateNavigationButtons();
             }
 
-            function archiverNouvelleAlerte() {
+            async function archiverNouvelleAlerte() {
                 if (selectedAlertId) {
                     showToast('Cette fiche est déjà en BDD. Utilisez « Modifier » ou « Suivi » dans l\'Espace de modification, ou « Vider » en haut pour saisir une nouvelle alerte.');
                     return;
@@ -1676,6 +1672,7 @@
                     reference: ref,
                     ...v,
                     creePar: currentUser.username,
+                    firebaseUid: currentUser.uid || '',
                     regionCreateur: normaliserRegion(currentUser.region),
                     espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
                     estModifiee: false,
@@ -1684,14 +1681,19 @@
                     dateMaj: nowIso
                 };
                 alerts.unshift(newAlert);
-                const saved = saveStore();
-                if (!saved) {
-                    showToast('Erreur d\'enregistrement local (stockage navigateur bloqué ou plein).');
-                    return;
+                saveStore();
+                if (window.GADatabase && typeof window.GADatabase.upsertAlert === 'function') {
+                    try {
+                        await window.GADatabase.upsertAlert(newAlert);
+                    } catch (err) {
+                        showToast(`Enregistré localement (synchro Cloud en attente : ${err.message || 'Firestore'}).`);
+                        renderAll(null);
+                        return;
+                    }
                 }
                 // Transfère vers la BDD et vide immédiatement la Fiche des alertes
                 renderAll(null);
-                showToast(`Alerte enregistrée dans la BDD (${formatDateFR(v.dateAlerte)} — ${v.centreConcerne}). La fiche a été vidée.`);
+                showToast(`Alerte enregistrée dans la BDD Cloud (${formatDateFR(v.dateAlerte)} — ${v.centreConcerne}). La fiche a été vidée.`);
             }
 
             function resetModifFiltersAndEmptyFA() {
@@ -1703,7 +1705,7 @@
                 renderAll(null);
             }
 
-            function modifierAlerteFCI() {
+            async function modifierAlerteFCI() {
                 const current = getSelectedAlert();
                 if (!current) {
                     showToast('Recherchez et chargez d\'abord une alerte avec le bouton « Charger » avant de cliquer sur Modifier.');
@@ -1733,11 +1735,20 @@
                     dateMaj: new Date().toISOString()
                 });
                 saveStore();
+                if (window.GADatabase && typeof window.GADatabase.upsertAlert === 'function') {
+                    try {
+                        await window.GADatabase.upsertAlert(target);
+                    } catch (err) {
+                        showToast(`Modifié localement (synchro Cloud en attente : ${err.message || 'Firestore'}).`);
+                        resetModifFiltersAndEmptyFA();
+                        return;
+                    }
+                }
                 resetModifFiltersAndEmptyFA();
-                showToast('Alerte mise à jour dans la BDD avec le logo Modifié. La fiche a été vidée.');
+                showToast('Alerte mise à jour dans la BDD Cloud avec le logo Modifié. La fiche a été vidée.');
             }
 
-            function suiviAlerteFCI() {
+            async function suiviAlerteFCI() {
                 const current = getSelectedAlert();
                 if (!current) {
                     showToast('Recherchez et chargez d\'abord une alerte avec le bouton « Charger » avant de cliquer sur Suivi.');
@@ -1762,6 +1773,7 @@
                     alerteParentRef: current.reference,
                     ...v,
                     creePar: currentUser.username,
+                    firebaseUid: currentUser.uid || '',
                     regionCreateur: normaliserRegion(currentUser.region),
                     espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
                     estModifiee: false,
@@ -1771,11 +1783,20 @@
                 };
                 alerts.unshift(suiviRecord);
                 saveStore();
+                if (window.GADatabase && typeof window.GADatabase.upsertAlert === 'function') {
+                    try {
+                        await window.GADatabase.upsertAlert(suiviRecord);
+                    } catch (err) {
+                        showToast(`Suivi enregistré localement (synchro Cloud en attente : ${err.message || 'Firestore'}).`);
+                        resetModifFiltersAndEmptyFA();
+                        return;
+                    }
+                }
                 resetModifFiltersAndEmptyFA();
-                showToast('Suivi (2ᵉ contrôle) enregistré dans la BDD avec le logo Suivi ! La fiche initiale est conservée intacte et la fiche a été vidée.');
+                showToast('Suivi (2ᵉ contrôle) enregistré dans la BDD Cloud avec le logo Suivi ! La fiche initiale est conservée intacte et la fiche a été vidée.');
             }
 
-            function supprimerAlerteFCI() {
+            async function supprimerAlerteFCI() {
                 const current = getSelectedAlert();
                 if (!current) {
                     showToast('Recherchez et chargez d\'abord une alerte avec le bouton « Charger » avant de cliquer sur Supprimer.');
@@ -1786,8 +1807,17 @@
                 loadStore();
                 alerts = alerts.filter(a => a.id !== current.id);
                 saveStore();
+                if (window.GADatabase && typeof window.GADatabase.deleteAlert === 'function') {
+                    try {
+                        await window.GADatabase.deleteAlert(current.id);
+                    } catch (err) {
+                        showToast(`Supprimé localement (synchro Cloud en attente : ${err.message || 'Firestore'}).`);
+                        resetModifFiltersAndEmptyFA();
+                        return;
+                    }
+                }
                 resetModifFiltersAndEmptyFA();
-                showToast('Alerte supprimée de la BDD. La fiche a été vidée.');
+                showToast('Alerte supprimée de la BDD Cloud. La fiche a été vidée.');
             }
 
             function exporterWord() {
@@ -1936,8 +1966,7 @@
                 el.sidebarAccountType.textContent = currentUser.accountLabel;
                 el.sidebarUserName.textContent = currentUser.username;
                 el.sidebarUserRegion.textContent = isSiegeUser(currentUser) ? 'Espace Siège' : `Région ${currentUser.region}`;
-                // Provisoire avant branchement Firebase Auth : accès direct à GestionAcces.html pour tests (sera réservé à isAdmin() avec login.html)
-                el.navAccesItem.style.display = 'block';
+                el.navAccesItem.style.display = isAdmin(currentUser) ? 'block' : 'none';
 
                 const visible = getVisibleAlerts();
                 el.kpiTotal.textContent = visible.length;
@@ -2095,9 +2124,16 @@
             el.navAcces.addEventListener('click', () => {
                 el.sidebar.classList.remove('open');
             });
-            el.btnLogout.addEventListener('click', () => showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.'));
+            el.btnLogout.addEventListener('click', () => window.GAAuth.logout());
 
-            // Synchronisation automatique (multi-onglets & retour navigateur)
+            // Synchronisation automatique (Cloud Firestore, multi-onglets & retour navigateur)
+            window.addEventListener('ga-db-synced', () => {
+                loadStore();
+                renderKpisAndSidebar();
+                syncLinkedModifFilters();
+                updateNavigationButtons();
+            });
+
             window.addEventListener('storage', (evt) => {
                 if (evt.key === STORAGE_KEY) {
                     loadStore();
@@ -2114,6 +2150,7 @@
                     syncLinkedModifFilters();
                     updateNavigationButtons();
                 }
+                if (window.GADatabase) window.GADatabase.syncFromFirestore(true);
             });
 
             // Initialisation
@@ -2121,6 +2158,7 @@
             populateFormControleurs('');
             loadStore();
             renderAll(null);
+            if (window.GADatabase) window.GADatabase.syncFromFirestore(false);
         })();
     </script>
 </body>

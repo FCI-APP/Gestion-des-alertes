@@ -10,6 +10,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Authentification & Base Cloud Firestore GA V1 (gestion-des-alertes-8f5ef) -->
+    <script src="ga-auth.js"></script>
+    <script src="ga-db-manager.js"></script>
     <!-- Chart.js (graphiques interactifs) & SheetJS (Export Excel multi-onglets) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -682,7 +685,7 @@
                         <span class="badge-status badge-active">Actif</span>
                     </a>
                 </li>
-                <li id="nav-acces-item">
+                <li id="nav-acces-item" style="display:none;">
                     <a href="GestionAcces.html" id="nav-acces">
                         <span>4. Gestion des accès</span>
                         <span class="badge-status badge-admin">Admin</span>
@@ -1251,11 +1254,14 @@
             const ETAT_ORDER = ['NON_CLOTUREE', 'EN_COURS', 'CLOTUREE'];
             const RISQUE_ORDER = ['CRITIQUE', 'ELEVE', 'MOYEN', 'FAIBLE'];
 
+            const sessionUser = window.GAAuth && window.GAAuth.getCurrentUser();
+            if (!sessionUser) {
+                window.location.replace('login.html');
+                return;
+            }
             const currentUser = {
-                username: 'RABAT-001',
-                accountLabel: 'Compte contrôleur',
-                role: 'CONTROLEUR',
-                region: 'RABAT'
+                ...sessionUser,
+                accountLabel: window.GAAuth.getAccountDisplayLabel(sessionUser)
             };
 
             const SIEGE_ROLES = new Set(['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE']);
@@ -1380,28 +1386,17 @@
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (Array.isArray(parsed)) {
-                            let repaired = false;
-                            alerts = parsed.map(a => {
-                                const isLocalCreated = !a.firebaseUid && !String(a.id || '').startsWith('al-seed-');
-                                const fixedCreePar = isLocalCreated ? currentUser.username : (a.creePar || currentUser.username);
-                                const fixedEspace = isLocalCreated ? (isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL') : (a.espaceSaisie || 'REGIONAL');
-                                if (a.creePar !== fixedCreePar || a.espaceSaisie !== fixedEspace) repaired = true;
-                                return {
-                                    ...a,
-                                    creePar: fixedCreePar,
-                                    espaceSaisie: fixedEspace,
-                                    regionConcernee: normaliserRegion(a.regionConcernee),
-                                    etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
-                                    niveauRisque: normalizeRisque(a.niveauRisque)
-                                };
-                            });
-                            if (repaired) saveStore();
+                            alerts = parsed.map(a => ({
+                                ...a,
+                                regionConcernee: normaliserRegion(a.regionConcernee),
+                                etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
+                                niveauRisque: normalizeRisque(a.niveauRisque)
+                            }));
                             return;
                         }
                     }
                 } catch (e) {}
-                alerts = createSeedAlerts();
-                saveStore();
+                alerts = [];
             }
 
             function saveStore() {
@@ -1797,8 +1792,7 @@
                 el.sidebarAccountType.textContent = currentUser.accountLabel;
                 el.sidebarUserName.textContent = currentUser.username;
                 el.sidebarUserRegion.textContent = isSiegeUser(currentUser) ? 'Espace Siège' : `Région ${currentUser.region}`;
-                // Provisoire avant branchement Firebase Auth : accès direct à GestionAcces.html pour tests (sera réservé à isAdmin() avec login.html)
-                el.navAccesItem.style.display = 'block';
+                el.navAccesItem.style.display = isAdmin(currentUser) ? 'block' : 'none';
 
                 el.scopeBadge.textContent = `Périmètre : ${describeActiveScope()}`;
                 el.filteredCountBadge.textContent = `${filteredRows.length} alerte(s) analysée(s)`;
@@ -2549,11 +2543,14 @@
                 el.sidebar.classList.remove('open');
             });
 
-            el.btnLogout.addEventListener('click', () => {
-                showToast('La déconnexion sera reliée à la page de connexion Firebase à l\'étape d\'authentification.');
+            el.btnLogout.addEventListener('click', () => window.GAAuth.logout());
+
+            // Synchronisation automatique (Cloud Firestore, multi-onglets, retour navigateur & visibilité)
+            window.addEventListener('ga-db-synced', () => {
+                loadStore();
+                renderAll();
             });
 
-            // Synchronisation automatique (multi-onglets, retour navigateur & visibilité)
             window.addEventListener('storage', (evt) => {
                 if (evt.key === STORAGE_KEY) {
                     loadStore();
@@ -2564,18 +2561,21 @@
             window.addEventListener('pageshow', () => {
                 loadStore();
                 renderAll();
+                if (window.GADatabase) window.GADatabase.syncFromFirestore(true);
             });
 
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     loadStore();
                     renderAll();
+                    if (window.GADatabase) window.GADatabase.syncFromFirestore(true);
                 }
             });
 
             loadStore();
             applyViewMode('ALL');
             renderAll();
+            if (window.GADatabase) window.GADatabase.syncFromFirestore(false);
         })();
     </script>
 </body>
