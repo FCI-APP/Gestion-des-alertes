@@ -736,7 +736,7 @@
             throw new Error('La diffusion nationale est strictement réservée aux comptes du Siège.');
         }
 
-        const alertId = sanitizeDocId(alertObj.id);
+        const alertId = sanitizeDocId(alertObj.alertId || alertObj.id);
         const existingLocal = readLocalSharedAlerts();
         if (existingLocal.some(s => s.alertId === alertId && s.typePartage === typePartage)) {
             return { alreadySent: true, typePartage };
@@ -748,7 +748,7 @@
         if (typePartage === 'DIFFUSION_NATIONALE') {
             audienceKey = 'NATIONALE';
             portee = 'NATIONALE';
-            regionOrigine = window.GAAuth.normaliserRegion(alertObj.regionConcernee) || 'SIEGE';
+            regionOrigine = window.GAAuth.normaliserRegion(alertObj.regionOrigine || alertObj.regionConcernee) || 'SIEGE';
         } else if (isSiege) {
             audienceKey = 'SIEGE_ONLY';
             portee = 'SIEGE_UNIQUEMENT';
@@ -779,8 +779,8 @@
             dateAlerte: alertObj.dateAlerte || '',
             regionConcernee: window.GAAuth.normaliserRegion(alertObj.regionConcernee),
             centreConcerne: alertObj.centreConcerne || '',
-            controleur: alertObj.controleur || cur.username,
-            creePar: alertObj.creePar || cur.username,
+            controleur: alertObj.controleur || alertObj.emetteur || cur.username,
+            creePar: alertObj.creePar || alertObj.emetteur || cur.username,
             etatAlerte: alertObj.etatAlerte || 'NON_CLOTUREE',
             objet: alertObj.objet || '',
             description: alertObj.description || '',

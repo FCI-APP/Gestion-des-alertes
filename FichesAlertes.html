@@ -288,6 +288,18 @@
             border-color: rgba(255, 214, 10, 0.55);
             box-shadow: none;
         }
+        .notif-badge-publish {
+            background: #FFD60A;
+            color: #082567;
+            border-color: #082567;
+            box-shadow: 0 2px 6px rgba(8, 37, 103, 0.35);
+        }
+        .notif-badge-publish.is-zero {
+            background: rgba(255, 253, 242, 0.20);
+            color: #FFFDF2;
+            border-color: rgba(255, 253, 242, 0.55);
+            box-shadow: none;
+        }
 
         .btn.is-sent-badge {
             box-shadow: inset 0 0 0 2px #FFD60A, 0 3px 9px rgba(8, 37, 103, 0.22);
@@ -530,6 +542,45 @@
             font-size: 0.88rem;
             font-weight: 700;
             color: var(--blue-muted);
+        }
+
+        .publish-quick-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: #FFF4B8;
+            border-bottom: 1.5px solid var(--blue-ink);
+            padding: 10px 18px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--blue-ink);
+        }
+        .publish-quick-bar.is-visible { display: flex; }
+
+        .publish-item-card {
+            background: var(--yellow-surface);
+            border: 1.5px solid var(--blue-ink);
+            border-left: 5px solid #B45309;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .publish-item-card.is-done {
+            border-left-color: #DC2626;
+            background: var(--yellow-surface-elevated);
+        }
+        .publish-item-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 6px;
+            border-top: 1px dashed var(--blue-border-strong);
         }
 
         /* ==================== FEUILLE « FICHE DES ALERTES » ==================== */
@@ -883,9 +934,10 @@
                             <span>Afficher les alertes</span>
                             <span class="notif-badge is-zero" id="received-unread-badge">0</span>
                         </button>
-                        <button type="button" id="btn-diffusion-nationale" class="btn btn-sm btn-diffusion" style="display:none;" title="Publier (Siège uniquement) : diffuser cette alerte à l'ensemble du réseau (toutes régions + Siège)">
+                        <button type="button" id="btn-diffusion-nationale" class="btn btn-sm btn-diffusion" style="display:none;" title="Publier (Siège uniquement) : afficher toutes les alertes déjà partagées à publier sur l'ensemble du réseau (toutes régions + Siège)">
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
                             <span id="btn-diffusion-label">Publier</span>
+                            <span class="notif-badge notif-badge-publish is-zero" id="publish-pending-badge">0</span>
                         </button>
                     </div>
                 </div>
@@ -1146,6 +1198,39 @@
         </div>
     </div>
 
+    <!-- PANNEAU « PUBLIER » SIÈGE (ALERTES DÉJÀ PARTAGÉES À PUBLIER AU RÉSEAU NATIONAL) -->
+    <div class="received-backdrop" id="publish-alerts-modal" role="dialog" aria-modal="true" aria-labelledby="publish-modal-title">
+        <div class="received-panel">
+            <div class="received-head">
+                <div>
+                    <h3 id="publish-modal-title">Publier — Diffusion au réseau national (Siège)</h3>
+                    <p>Toutes les alertes déjà partagées prêtes à être publiées à l'ensemble du réseau (Siège + toutes les régions). Publier une alerte réduit automatiquement le compteur.</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="btn-refresh-publish" class="btn btn-sm">Actualiser</button>
+                    <button type="button" id="btn-close-publish" class="btn btn-sm">Fermer</button>
+                </div>
+            </div>
+
+            <div class="publish-quick-bar" id="publish-current-form-bar">
+                <span id="publish-current-form-label"></span>
+                <button type="button" id="btn-publish-current-form" class="btn btn-sm btn-diffusion">Publier la fiche active</button>
+            </div>
+
+            <div class="received-tabs">
+                <div class="received-tabs-group" role="tablist">
+                    <button type="button" class="btn btn-sm is-active-rcv-tab" id="tab-pub-pending" data-pub-tab="PENDING">À publier (<span id="pub-pending-count">0</span>)</button>
+                    <button type="button" class="btn btn-sm" id="tab-pub-done" data-pub-tab="DONE">Déjà publiées (<span id="pub-done-count">0</span>)</button>
+                </div>
+                <span style="font-size:0.76rem;font-weight:800;color:var(--blue-muted);">Alimenté automatiquement par toutes les alertes partagées</span>
+            </div>
+
+            <div class="received-list" id="publish-alerts-list">
+                <div class="received-empty">Chargement des alertes partagées...</div>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
@@ -1275,6 +1360,7 @@
             let loadedReceivedShare = null;
             let pendingSharedDraft = null;
             let receivedTab = 'UNREAD';
+            let publishTab = 'PENDING';
 
             // =========================================================================
             // 2. UTILITAIRES & NORMALISATION
@@ -1503,6 +1589,7 @@
                 receivedUnreadBadge: document.getElementById('received-unread-badge'),
                 btnDiffusionNationale: document.getElementById('btn-diffusion-nationale'),
                 btnDiffusionLabel: document.getElementById('btn-diffusion-label'),
+                publishPendingBadge: document.getElementById('publish-pending-badge'),
 
                 modifCountBadge: document.getElementById('modif-count-badge'),
                 modifDate: document.getElementById('modif-date'),
@@ -1535,6 +1622,18 @@
                 rcvHistoryCount: document.getElementById('rcv-history-count'),
                 rcvScopeLabel: document.getElementById('rcv-scope-label'),
                 receivedAlertsList: document.getElementById('received-alerts-list'),
+
+                publishAlertsModal: document.getElementById('publish-alerts-modal'),
+                btnRefreshPublish: document.getElementById('btn-refresh-publish'),
+                btnClosePublish: document.getElementById('btn-close-publish'),
+                publishCurrentFormBar: document.getElementById('publish-current-form-bar'),
+                publishCurrentFormLabel: document.getElementById('publish-current-form-label'),
+                btnPublishCurrentForm: document.getElementById('btn-publish-current-form'),
+                tabPubPending: document.getElementById('tab-pub-pending'),
+                tabPubDone: document.getElementById('tab-pub-done'),
+                pubPendingCount: document.getElementById('pub-pending-count'),
+                pubDoneCount: document.getElementById('pub-done-count'),
+                publishAlertsList: document.getElementById('publish-alerts-list'),
 
                 date: document.getElementById('ga-date'),
                 regionConcernee: document.getElementById('ga-region-concernee'),
@@ -1654,7 +1753,7 @@
                     el.btnTransmettre.classList.toggle('is-sent-badge', isTransmiseFlag);
                 }
                 if (el.btnDiffusionLabel) {
-                    el.btnDiffusionLabel.textContent = isDiffuseeFlag ? 'Publiée ✓' : 'Publier';
+                    el.btnDiffusionLabel.textContent = 'Publier';
                 }
                 if (el.btnDiffusionNationale) {
                     el.btnDiffusionNationale.classList.toggle('is-sent-badge', isDiffuseeFlag);
@@ -2475,6 +2574,7 @@
                     }
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
+                    renderPublishQueueBadge();
                     const baseMsg = isSiegeUser(currentUser)
                         ? 'Alerte partagée avec les comptes du Siège uniquement.'
                         : `Alerte partagée avec le Siège et votre région (${normaliserRegion(currentUser.region)}).`;
@@ -2492,31 +2592,149 @@
                 }
             }
 
-            async function diffuserNationaleAction() {
+            function getPublishQueuePartition() {
+                if (!isSiegeUser(currentUser) || !window.GADatabase || typeof window.GADatabase.readLocalSharedAlerts !== 'function') {
+                    return { pending: [], done: [] };
+                }
+                const all = window.GADatabase.readLocalSharedAlerts()
+                    .slice()
+                    .sort((a, b) => String(b.dateEnvoi || '').localeCompare(String(a.dateEnvoi || '')));
+
+                const done = [];
+                const publishedAlertIds = new Set();
+                all.forEach(s => {
+                    const isNat = s.typePartage === 'DIFFUSION_NATIONALE' || s.portee === 'NATIONALE';
+                    if (isNat) {
+                        done.push(s);
+                        if (s.alertId) publishedAlertIds.add(s.alertId);
+                    }
+                });
+
+                const pending = [];
+                const seenPendingAlertIds = new Set();
+                all.forEach(s => {
+                    const isShared = s.typePartage === 'PARTAGEE' && s.portee !== 'NATIONALE';
+                    if (!isShared) return;
+                    const aid = s.alertId || s.id;
+                    if (publishedAlertIds.has(aid) || seenPendingAlertIds.has(aid)) return;
+                    seenPendingAlertIds.add(aid);
+                    pending.push(s);
+                });
+
+                return { pending, done };
+            }
+
+            function getCurrentFormPublishCandidate(pending, done) {
+                if (!isSiegeUser(currentUser)) return null;
+                const cur = getSelectedAlert() || pendingSharedDraft || loadedReceivedShare;
+                if (!cur) return null;
+                const aid = cur.alertId || cur.id;
+                if (!aid) return null;
+                const alreadyPublished = done.some(d => (d.alertId || d.id) === aid);
+                const alreadyInPending = pending.some(p => (p.alertId || p.id) === aid);
+                if (alreadyPublished || alreadyInPending) return null;
+                return cur;
+            }
+
+            function renderPublishQueueBadge() {
+                if (!el.publishPendingBadge) return;
+                const { pending, done } = getPublishQueuePartition();
+                const n = pending.length;
+                el.publishPendingBadge.textContent = String(n);
+                el.publishPendingBadge.classList.toggle('is-zero', n === 0);
+                if (el.pubPendingCount) el.pubPendingCount.textContent = String(n);
+                if (el.pubDoneCount) el.pubDoneCount.textContent = String(done.length);
+                if (el.publishAlertsModal && el.publishAlertsModal.classList.contains('open')) {
+                    renderPublishPanel();
+                }
+            }
+
+            function renderPublishPanel() {
+                const { pending, done } = getPublishQueuePartition();
+                el.pubPendingCount.textContent = String(pending.length);
+                el.pubDoneCount.textContent = String(done.length);
+                el.tabPubPending.classList.toggle('is-active-rcv-tab', publishTab === 'PENDING');
+                el.tabPubDone.classList.toggle('is-active-rcv-tab', publishTab === 'DONE');
+
+                const quickCandidate = getCurrentFormPublishCandidate(pending, done);
+                if (quickCandidate && el.publishCurrentFormBar && el.publishCurrentFormLabel) {
+                    el.publishCurrentFormLabel.innerHTML = `Fiche active prête à publier : <strong>${escapeHtml(truncate(quickCandidate.objet || 'Alerte active', 65))}</strong> (${escapeHtml(quickCandidate.centreConcerne || '—')})`;
+                    el.publishCurrentFormBar.classList.add('is-visible');
+                } else if (el.publishCurrentFormBar) {
+                    el.publishCurrentFormBar.classList.remove('is-visible');
+                }
+
+                const items = publishTab === 'PENDING' ? pending : done;
+                if (items.length === 0) {
+                    el.publishAlertsList.innerHTML = publishTab === 'PENDING'
+                        ? '<div class="received-empty">Aucune alerte partagée en attente de publication. Toutes les alertes partagées apparaissent automatiquement ici.</div>'
+                        : '<div class="received-empty">Aucune alerte publiée au réseau national pour le moment.</div>';
+                    return;
+                }
+
+                el.publishAlertsList.innerHTML = items.map(s => {
+                    const sid = s.shareId || s.id;
+                    const isDone = publishTab === 'DONE';
+                    const isArchivedInBdd = Boolean(s.alertId && alerts.some(a => a.id === s.alertId));
+                    const typeBadge = isDone
+                        ? '<span class="diffusee-tag">Publiée au réseau</span>'
+                        : '<span class="transmise-tag">Partagée — À publier</span>';
+                    const archiveBadge = isArchivedInBdd
+                        ? ''
+                        : '<span class="modif-tag" style="background:#FEF3C7;color:#92400E;border-color:#D97706;">Non archivée</span>';
+                    const rMeta = RISQUE_META[normalizeRisque(s.niveauRisque)] || RISQUE_META.ELEVE;
+                    const eMeta = ETAT_META[normalizeEtat(s.etatAlerte)] || ETAT_META.NON_CLOTUREE;
+                    const dot = !isDone ? '<span class="unread-dot" title="À publier au réseau national"></span>' : '';
+
+                    const publishBtnHtml = !isDone
+                        ? `<button type="button" class="btn btn-sm btn-diffusion" data-pub-send="${escapeHtml(sid)}">Publier au réseau</button>`
+                        : '';
+
+                    return `<div class="publish-item-card ${isDone ? 'is-done' : ''}">
+                        <div class="received-item-top">
+                            <span class="received-item-title">${dot}${escapeHtml(s.objet || 'Alerte sans objet')}</span>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                ${typeBadge}
+                                ${archiveBadge}
+                                <span class="color-pill ${rMeta.cls}" style="padding:2px 8px;font-size:0.71rem;">▲ ${escapeHtml(rMeta.label)}</span>
+                                <span class="color-pill ${eMeta.cls}" style="padding:2px 8px;font-size:0.71rem;">● ${escapeHtml(eMeta.label)}</span>
+                            </div>
+                        </div>
+                        <div class="received-item-meta">
+                            <span><strong>${isDone ? 'Publiée par' : 'Partagée par'} :</strong> ${escapeHtml(s.emetteur || s.controleur || '—')}</span>
+                            <span><strong>Région d'origine :</strong> ${escapeHtml(s.regionOrigine || s.regionConcernee || '—')}</span>
+                            <span><strong>Centre :</strong> ${escapeHtml(s.centreConcerne || '—')}</span>
+                            <span><strong>${isDone ? 'Publiée le' : 'Partagée le'} :</strong> ${escapeHtml(formatDateTimeFR(s.dateEnvoi))}</span>
+                        </div>
+                        <div class="publish-item-actions">
+                            <button type="button" class="btn btn-sm" data-pub-open="${escapeHtml(sid)}">Consulter la fiche</button>
+                            ${publishBtnHtml}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            async function publishRecordToNetwork(record, triggerBtn = null) {
                 if (!isSiegeUser(currentUser)) {
                     showToast('La publication nationale est strictement réservée au Siège.');
                     return;
                 }
-                const record = await ensureAlertRecordForSharing();
                 if (!record) return;
                 if (!window.GADatabase || typeof window.GADatabase.publishSharedAlert !== 'function') {
                     showToast('Module de publication indisponible.');
                     return;
                 }
-                const isPendingDraft = Boolean(pendingSharedDraft && record.id === pendingSharedDraft.id && !selectedAlertId && !loadedReceivedShare);
-                el.btnDiffusionNationale.disabled = true;
+                const canonicalAlertId = record.alertId || record.id;
+                const isPendingDraft = Boolean(pendingSharedDraft && canonicalAlertId === pendingSharedDraft.id && !selectedAlertId && !loadedReceivedShare);
+                if (triggerBtn) triggerBtn.disabled = true;
                 try {
                     const res = await window.GADatabase.publishSharedAlert(record, 'DIFFUSION_NATIONALE');
                     if (res.alreadySent) {
-                        if (isPendingDraft) {
-                            pendingSharedDraft.estDiffuseeNationale = true;
-                            updateColorVisualsAndCenterSummary();
-                            showToast('Cette alerte a déjà été publiée au réseau national. Cliquez maintenant sur « Archiver » pour l\'enregistrer dans la BDD.');
-                            try { el.btnArchiver.focus({ preventScroll: true }); } catch (e) {}
-                        } else {
-                            showToast('Cette alerte a déjà été publiée au réseau national.');
-                            updateColorVisualsAndCenterSummary();
-                        }
+                        if (isPendingDraft) pendingSharedDraft.estDiffuseeNationale = true;
+                        updateColorVisualsAndCenterSummary();
+                        renderReceivedAlertsBadge();
+                        renderPublishQueueBadge();
+                        showToast('Cette alerte a déjà été publiée au réseau national.');
                         return;
                     }
                     if (isPendingDraft) {
@@ -2525,30 +2743,45 @@
                         el.saisieModeBadge.textContent = 'Publiée — prête à archiver';
                         el.saisieSummaryText.innerHTML = '<strong>Alerte publiée au réseau national !</strong> Cliquez maintenant sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
                         el.editLockHint.textContent = 'Étape 1/2 effectuée (Publiée) — cliquez maintenant sur « Archiver » pour enregistrer en BDD et vider la fiche.';
-                    } else {
-                        loadStore();
-                        const stored = alerts.find(a => a.id === record.id);
-                        if (stored) {
-                            stored.estDiffuseeNationale = true;
-                            stored.dateMaj = new Date().toISOString();
-                            saveStore();
-                            try { await window.GADatabase.upsertAlert(stored); } catch (e) {}
-                        }
+                    }
+                    // Mettre à jour le statut estDiffuseeNationale en BDD si l'alerte est déjà archivée
+                    loadStore();
+                    const stored = alerts.find(a => a.id === canonicalAlertId);
+                    if (stored) {
+                        stored.estDiffuseeNationale = true;
+                        stored.dateMaj = new Date().toISOString();
+                        saveStore();
+                        try { await window.GADatabase.upsertAlert(stored); } catch (e) {}
                     }
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
-                    const baseMsg = 'Alerte publiée sur l\'ensemble du réseau national (Siège et toutes les régions).';
-                    const msg = isPendingDraft
-                        ? `${baseMsg} Cliquez maintenant sur « Archiver » pour l'enregistrer dans la BDD.`
-                        : baseMsg;
-                    showToast(res.cloudSynced ? msg : `${msg} (synchro Cloud : publiez les règles firestore.rules)`);
-                    if (isPendingDraft) {
-                        try { el.btnArchiver.focus({ preventScroll: true }); } catch (e) {}
-                    }
+                    renderPublishQueueBadge();
+                    const baseMsg = `Alerte « ${truncate(record.objet || 'Alerte', 50)} » publiée sur l'ensemble du réseau national (Siège et toutes les régions).`;
+                    showToast(res.cloudSynced ? baseMsg : `${baseMsg} (synchro Cloud : publiez les règles firestore.rules)`);
                 } catch (err) {
                     showToast(err && err.message ? err.message : 'Erreur lors de la publication.');
                 } finally {
-                    el.btnDiffusionNationale.disabled = false;
+                    if (triggerBtn) triggerBtn.disabled = false;
+                }
+            }
+
+            async function openPublishModalAction() {
+                if (!isSiegeUser(currentUser)) {
+                    showToast('La publication nationale est strictement réservée au Siège.');
+                    return;
+                }
+                const before = getPublishQueuePartition();
+                publishTab = before.pending.length > 0 ? 'PENDING' : 'DONE';
+                el.publishAlertsModal.classList.add('open');
+                renderPublishPanel();
+                if (window.GADatabase) {
+                    await window.GADatabase.syncSharedAlertsFromFirestore(true);
+                    const after = getPublishQueuePartition();
+                    if (before.pending.length === 0 && after.pending.length > 0) {
+                        publishTab = 'PENDING';
+                    }
+                    renderReceivedAlertsBadge();
+                    renderPublishQueueBadge();
                 }
             }
 
@@ -2580,6 +2813,7 @@
                 if (el.receivedAlertsModal.classList.contains('open')) {
                     renderReceivedAlertsPanel();
                 }
+                renderPublishQueueBadge();
             }
 
             function renderReceivedAlertsPanel() {
@@ -2696,6 +2930,7 @@
                 }
 
                 el.receivedAlertsModal.classList.remove('open');
+                if (el.publishAlertsModal) el.publishAlertsModal.classList.remove('open');
                 if (window.GADatabase && typeof window.GADatabase.markSharedAlertAsRead === 'function') {
                     await window.GADatabase.markSharedAlertAsRead(sid);
                 }
@@ -2705,7 +2940,49 @@
 
             el.btnArchiver.addEventListener('click', archiverNouvelleAlerte);
             el.btnTransmettre.addEventListener('click', transmettreAlerteAction);
-            el.btnDiffusionNationale.addEventListener('click', diffuserNationaleAction);
+            el.btnDiffusionNationale.addEventListener('click', openPublishModalAction);
+
+            el.btnClosePublish.addEventListener('click', () => el.publishAlertsModal.classList.remove('open'));
+            el.publishAlertsModal.addEventListener('click', (e) => {
+                if (e.target === el.publishAlertsModal) el.publishAlertsModal.classList.remove('open');
+            });
+            el.btnRefreshPublish.addEventListener('click', async () => {
+                if (window.GADatabase) await window.GADatabase.syncSharedAlertsFromFirestore(false);
+                renderReceivedAlertsBadge();
+                showToast('File des alertes à publier actualisée.');
+            });
+            [el.tabPubPending, el.tabPubDone].forEach(btn => {
+                btn.addEventListener('click', () => {
+                    publishTab = btn.dataset.pubTab;
+                    renderPublishPanel();
+                });
+            });
+            el.btnPublishCurrentForm.addEventListener('click', async () => {
+                const { pending, done } = getPublishQueuePartition();
+                const candidate = getCurrentFormPublishCandidate(pending, done);
+                if (!candidate) {
+                    showToast('Aucune fiche active supplémentaire à publier.');
+                    return;
+                }
+                await publishRecordToNetwork(candidate, el.btnPublishCurrentForm);
+            });
+            el.publishAlertsList.addEventListener('click', async (e) => {
+                const sendBtn = e.target.closest('button[data-pub-send]');
+                if (sendBtn) {
+                    const sid = sendBtn.dataset.pubSend;
+                    const all = window.GADatabase ? window.GADatabase.readLocalSharedAlerts() : [];
+                    const found = all.find(s => (s.shareId || s.id) === sid);
+                    if (found) await publishRecordToNetwork(found, sendBtn);
+                    return;
+                }
+                const openBtn = e.target.closest('button[data-pub-open]');
+                if (openBtn) {
+                    const sid = openBtn.dataset.pubOpen;
+                    const all = window.GADatabase ? window.GADatabase.readLocalSharedAlerts() : [];
+                    const found = all.find(s => (s.shareId || s.id) === sid);
+                    if (found) openReceivedShareInForm(found);
+                }
+            });
 
             el.btnAlertesRecues.addEventListener('click', async () => {
                 const before = getReceivedSharesPartition();
