@@ -661,12 +661,17 @@
                 <div>
                     <h1>Feuille 2 : BDD des alertes</h1>
                     <p>Gestion des alertes V1 — Base de données &amp; Archives des alertes | BARID AL-MAGHRIB</p>
+                    <div id="bdd-storage-status-line" style="font-size:0.74rem; color:var(--blue-strong); margin-top:4px; font-weight:700;"></div>
                 </div>
             </div>
             <div class="page-header-actions">
                 <button type="button" id="btn-refresh" class="btn btn-sm" title="Recharger et actualiser la page">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
                     Actualiser
+                </button>
+                <button type="button" id="btn-archives-annee-mois" class="btn btn-sm" title="Dossier d'archivage haute capacité séparé par Année / Mois (archives/AAAA/MM/) — IndexedDB + GitHub">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+                    Archives Année/Mois
                 </button>
                 <button type="button" id="btn-historique-actions" class="btn btn-sm" title="Afficher l'historique complet des actions (Création, Modification, Suivi, Suppression, Partage, Publication) avec le nom d'utilisateur">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
@@ -845,6 +850,75 @@
         </div>
     </div>
 
+    <!-- PANNEAU ARCHIVAGE HAUTE CAPACITÉ PAR ANNÉE / MOIS (PROCÉDURE FCI : archives/AAAA/MM/) -->
+    <div class="hist-backdrop" id="archives-modal" role="dialog" aria-modal="true" aria-labelledby="archives-modal-title">
+        <div class="hist-panel" style="max-width:980px;">
+            <div class="hist-head">
+                <div>
+                    <h3 id="archives-modal-title">Dossier d'archivage Haute Capacité — Année / Mois (archives/AAAA/MM/)</h3>
+                    <p>Stockage local haute capacité (IndexedDB + localStorage) &amp; Archivage automatique GitHub privé séparé par Année / Mois avec auto-partitionnement (&gt; 12 Mo).</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="btn-close-archives" class="btn btn-sm">Fermer</button>
+                </div>
+            </div>
+            <div class="hist-body" style="gap:12px;">
+                <div id="archives-config-summary" style="background:var(--yellow-surface-elevated);border:1.5px solid var(--blue-ink);border-radius:8px;padding:10px 12px;font-size:0.80rem;font-weight:700;color:var(--blue-ink);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
+                    <span>Chargement de la configuration d'archivage...</span>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+                    <div id="archives-siege-actions" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                        <button type="button" id="btn-arch-push-all" class="btn btn-sm">Archiver toute la BDD (Année/Mois)</button>
+                        <button type="button" id="btn-arch-list-gh" class="btn btn-sm">Lister archives GitHub</button>
+                        <button type="button" id="btn-arch-restore-gh" class="btn btn-sm">Restaurer depuis GitHub</button>
+                        <button type="button" id="btn-arch-config-repo" class="btn btn-sm">Configurer Dépôt</button>
+                        <button type="button" id="btn-arch-config-token" class="btn btn-sm">Configurer Token GitHub</button>
+                    </div>
+                    <button type="button" id="btn-arch-export-json" class="btn btn-sm">Exporter Backup JSON (Année/Mois)</button>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--yellow-input);border:1px solid var(--blue-border-strong);border-radius:8px;padding:8px 10px;">
+                    <label for="arch-filter-year" style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--blue-ink);">Filtrer Année :</label>
+                    <select id="arch-filter-year" style="background:#FFF;border:1.5px solid var(--blue-strong);border-radius:6px;padding:4px 8px;font-family:inherit;font-size:0.78rem;font-weight:700;color:var(--blue-ink);">
+                        <option value="">Toutes les années</option>
+                    </select>
+                    <label for="arch-filter-month" style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--blue-ink);margin-left:6px;">Mois :</label>
+                    <select id="arch-filter-month" style="background:#FFF;border:1.5px solid var(--blue-strong);border-radius:6px;padding:4px 8px;font-family:inherit;font-size:0.78rem;font-weight:700;color:var(--blue-ink);">
+                        <option value="">Tous les mois</option>
+                        <option value="01">01 - Janvier</option>
+                        <option value="02">02 - Février</option>
+                        <option value="03">03 - Mars</option>
+                        <option value="04">04 - Avril</option>
+                        <option value="05">05 - Mai</option>
+                        <option value="06">06 - Juin</option>
+                        <option value="07">07 - Juillet</option>
+                        <option value="08">08 - Août</option>
+                        <option value="09">09 - Septembre</option>
+                        <option value="10">10 - Octobre</option>
+                        <option value="11">11 - Novembre</option>
+                        <option value="12">12 - Décembre</option>
+                    </select>
+                    <span id="archives-op-status" style="font-size:0.76rem;font-weight:800;color:var(--blue-strong);margin-left:auto;"></span>
+                </div>
+
+                <div>
+                    <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:var(--blue-ink);margin-bottom:6px;">1. Classement local actuel par Année / Mois (dossier <code>archives/AAAA/MM/</code>)</div>
+                    <div id="archives-local-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                </div>
+
+                <div>
+                    <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:var(--blue-ink);margin-bottom:6px;">2. Volumes mensuels sur GitHub (<code>FCI-APP/Gestion-des-alertes-archives</code>)</div>
+                    <div id="archives-github-list" style="display:flex;flex-direction:column;gap:6px;">
+                        <div style="padding:10px;border:1px dashed var(--blue-border-strong);border-radius:8px;font-size:0.78rem;font-weight:700;color:var(--blue-muted);">
+                            Cliquez sur « Lister archives GitHub » (après configuration du Token GitHub) pour explorer les fichiers mensuels archivés.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
@@ -969,18 +1043,17 @@
 
             function loadStore() {
                 try {
-                    const raw = localStorage.getItem(STORAGE_KEY);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (Array.isArray(parsed)) {
-                            alerts = parsed.map(a => ({
-                                ...a,
-                                regionConcernee: normaliserRegion(a.regionConcernee),
-                                etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
-                                niveauRisque: normalizeRisque(a.niveauRisque)
-                            }));
-                            return;
-                        }
+                    const source = (window.GADatabase && typeof window.GADatabase.readLocalAlerts === 'function')
+                        ? window.GADatabase.readLocalAlerts()
+                        : JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                    if (Array.isArray(source)) {
+                        alerts = source.map(a => ({
+                            ...a,
+                            regionConcernee: normaliserRegion(a.regionConcernee),
+                            etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
+                            niveauRisque: normalizeRisque(a.niveauRisque)
+                        }));
+                        return;
                     }
                 } catch (e) {}
                 alerts = [];
@@ -988,7 +1061,11 @@
 
             function saveStore() {
                 try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+                    if (window.GADatabase && typeof window.GADatabase.writeLocalAlerts === 'function') {
+                        window.GADatabase.writeLocalAlerts(alerts);
+                    } else {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+                    }
                     return true;
                 } catch (e) {
                     return false;
@@ -1557,10 +1634,231 @@
                 }
             })();
 
+            // =========================================================================
+            // STATUT STOCKAGE HAUTE CAPACITÉ & MODALE ARCHIVES ANNÉE / MOIS (PROCÉDURE FCI)
+            // =========================================================================
+            const archEl = {
+                statusLine: document.getElementById('bdd-storage-status-line'),
+                btnOpen: document.getElementById('btn-archives-annee-mois'),
+                modal: document.getElementById('archives-modal'),
+                btnClose: document.getElementById('btn-close-archives'),
+                configSummary: document.getElementById('archives-config-summary'),
+                siegeActions: document.getElementById('archives-siege-actions'),
+                btnPushAll: document.getElementById('btn-arch-push-all'),
+                btnListGh: document.getElementById('btn-arch-list-gh'),
+                btnRestoreGh: document.getElementById('btn-arch-restore-gh'),
+                btnConfigRepo: document.getElementById('btn-arch-config-repo'),
+                btnConfigToken: document.getElementById('btn-arch-config-token'),
+                btnExportJson: document.getElementById('btn-arch-export-json'),
+                filterYear: document.getElementById('arch-filter-year'),
+                filterMonth: document.getElementById('arch-filter-month'),
+                opStatus: document.getElementById('archives-op-status'),
+                localList: document.getElementById('archives-local-list'),
+                githubList: document.getElementById('archives-github-list')
+            };
+
+            async function afficherStatutStockageBDD() {
+                if (!archEl.statusLine || !window.GADatabase || typeof window.GADatabase.getStorageStats !== 'function') return;
+                try {
+                    const stats = await window.GADatabase.getStorageStats();
+                    const tailleKo = (stats.bytesApprox / 1024).toFixed(1);
+                    const quotaMo = stats.quotaBytes ? `${Math.round(stats.quotaBytes / (1024 * 1024))} Mo` : 'Haute capacité';
+                    const ghTag = stats.githubConfigured
+                        ? `<span style="color:#15803D;">● Auto-archivage GitHub actif (${escapeHtml(stats.githubRepo)}/${escapeHtml(stats.archiveFolder)}/AAAA/MM/)</span>`
+                        : `<span style="color:#0D3B8E;">● Dépôt d'archives : ${escapeHtml(stats.githubRepo)}/${escapeHtml(stats.archiveFolder)}/AAAA/MM/</span>`;
+                    archEl.statusLine.innerHTML =
+                        `Stockage local : <strong>${escapeHtml(stats.engine)}</strong> (${tailleKo} Ko utilisés / quota ${quotaMo}) &nbsp;•&nbsp; ` +
+                        `<span style="color:#15803D;">Cloud Firestore actif</span> &nbsp;•&nbsp; ${ghTag}`;
+                } catch (e) {}
+            }
+
+            async function renderArchivesModal() {
+                if (!window.GADatabase) return;
+                const siege = isSiegeUser(currentUser);
+                if (archEl.siegeActions) {
+                    archEl.siegeActions.style.display = siege ? 'flex' : 'none';
+                }
+
+                const stats = await window.GADatabase.getStorageStats();
+                const tailleKo = (stats.bytesApprox / 1024).toFixed(1);
+                const quotaMo = stats.quotaBytes ? `${Math.round(stats.quotaBytes / (1024 * 1024))} Mo` : 'Haute capacité';
+                archEl.configSummary.innerHTML = `
+                    <span>Moteur local : <strong>${escapeHtml(stats.engine)}</strong> (${tailleKo} Ko / ${quotaMo})</span>
+                    <span>Dépôt GitHub : <strong>${escapeHtml(stats.githubRepo)}</strong> (branche <strong>${escapeHtml(stats.githubBranch)}</strong> · dossier <strong>${escapeHtml(stats.archiveFolder)}/AAAA/MM/</strong>)</span>
+                    <span class="color-pill ${stats.githubConfigured ? 'tone-green' : 'tone-yellow'}">${stats.githubConfigured ? '✓ Token GitHub configuré' : 'Token GitHub non configuré'}</span>
+                `;
+
+                const rows = window.GADatabase.construireResumeArchivesLocales();
+                const years = [...new Set(rows.map(r => r.annee).concat([String(new Date().getFullYear())]))].sort((a, b) => b.localeCompare(a));
+                const curYear = archEl.filterYear.value;
+                archEl.filterYear.innerHTML = ['<option value="">Toutes les années</option>']
+                    .concat(years.map(y => `<option value="${escapeHtml(y)}"${y === curYear ? ' selected' : ''}>${escapeHtml(y)}</option>`)).join('');
+
+                const fy = archEl.filterYear.value;
+                const fm = archEl.filterMonth.value;
+                const filtered = rows.filter(r => (!fy || r.annee === fy) && (!fm || r.mois === fm));
+
+                if (filtered.length === 0) {
+                    archEl.localList.innerHTML = '<div style="padding:12px;border:1px dashed var(--blue-border-strong);border-radius:8px;font-size:0.78rem;font-weight:700;color:var(--blue-muted);">Aucune alerte locale pour cette période Année/Mois.</div>';
+                } else {
+                    archEl.localList.innerHTML = filtered.map(r => `
+                        <div class="hist-card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+                            <div>
+                                <strong style="color:var(--blue-ink);">📁 ${escapeHtml(stats.archiveFolder)}/${escapeHtml(r.dossier)}/</strong>
+                                <span style="font-size:0.74rem;color:var(--blue-muted);margin-left:8px;">GA_ALERTES_${escapeHtml(r.tag)}.json &amp; GA_HISTORIQUE_${escapeHtml(r.tag)}.json</span>
+                            </div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                <span class="color-pill tone-blue">${r.alertes} alerte(s)</span>
+                                <span class="color-pill tone-green">${r.cloturees} clôturée(s)</span>
+                                <span class="color-pill ${r.ouvertes > 0 ? 'tone-red' : 'tone-green'}">${r.ouvertes} ouverte(s)</span>
+                                <span class="color-pill tone-yellow">${r.historique} action(s)</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            if (archEl.btnOpen) {
+                archEl.btnOpen.addEventListener('click', () => {
+                    archEl.opStatus.textContent = '';
+                    archEl.modal.classList.add('open');
+                    renderArchivesModal();
+                });
+            }
+            if (archEl.btnClose) {
+                archEl.btnClose.addEventListener('click', () => archEl.modal.classList.remove('open'));
+            }
+            if (archEl.modal) {
+                archEl.modal.addEventListener('click', (e) => {
+                    if (e.target === archEl.modal) archEl.modal.classList.remove('open');
+                });
+            }
+            if (archEl.filterYear) archEl.filterYear.addEventListener('change', renderArchivesModal);
+            if (archEl.filterMonth) archEl.filterMonth.addEventListener('change', renderArchivesModal);
+
+            if (archEl.btnConfigRepo) {
+                archEl.btnConfigRepo.addEventListener('click', () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    const cfg = window.GADatabase.configurerStockageGitHub();
+                    renderArchivesModal();
+                    afficherStatutStockageBDD();
+                    showToast(`Dépôt d'archives configuré : ${cfg.owner}/${cfg.repo} (${cfg.branch}).`);
+                });
+            }
+            if (archEl.btnConfigToken) {
+                archEl.btnConfigToken.addEventListener('click', () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    const tok = window.GADatabase.configurerGitHubToken();
+                    renderArchivesModal();
+                    afficherStatutStockageBDD();
+                    showToast(tok ? 'Token GitHub enregistré pour l\'archivage automatique Année/Mois.' : 'Token GitHub supprimé.');
+                });
+            }
+            if (archEl.btnPushAll) {
+                archEl.btnPushAll.addEventListener('click', async () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    archEl.btnPushAll.disabled = true;
+                    archEl.opStatus.textContent = 'Archivage en cours vers GitHub...';
+                    try {
+                        const res = await window.GADatabase.archiverTouteLaBDDSurGitHub((done, total, path) => {
+                            archEl.opStatus.textContent = `Archivage ${done}/${total} : ${path}`;
+                        });
+                        archEl.opStatus.textContent = res.message || '';
+                        showToast(res.message || 'Archivage terminé.');
+                        renderArchivesModal();
+                        afficherStatutStockageBDD();
+                    } catch (err) {
+                        archEl.opStatus.textContent = err.message || 'Erreur lors de l\'archivage.';
+                        showToast(archEl.opStatus.textContent);
+                    } finally {
+                        archEl.btnPushAll.disabled = false;
+                    }
+                });
+            }
+            if (archEl.btnListGh) {
+                archEl.btnListGh.addEventListener('click', async () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    if (!window.GADatabase.getGitHubToken()) {
+                        window.GADatabase.configurerGitHubToken();
+                        if (!window.GADatabase.getGitHubToken()) {
+                            showToast('Token GitHub requis pour lister les archives.');
+                            return;
+                        }
+                    }
+                    archEl.btnListGh.disabled = true;
+                    archEl.opStatus.textContent = 'Lecture de l\'arborescence GitHub archives/AAAA/MM/...';
+                    try {
+                        const files = await window.GADatabase.listerArchivesGitHub({
+                            annee: archEl.filterYear.value,
+                            mois: archEl.filterMonth.value
+                        });
+                        if (files.length === 0) {
+                            archEl.githubList.innerHTML = '<div style="padding:10px;border:1px dashed var(--blue-border-strong);border-radius:8px;font-size:0.78rem;font-weight:700;color:var(--blue-muted);">Aucun fichier JSON archivé trouvé sur GitHub pour ce filtre.</div>';
+                        } else {
+                            archEl.githubList.innerHTML = files.map(f => `
+                                <div class="hist-card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+                                    <div>
+                                        <strong>📄 ${escapeHtml(f.path)}</strong>
+                                    </div>
+                                    <div style="display:flex;gap:6px;align-items:center;">
+                                        <span class="color-pill tone-blue">Période ${escapeHtml(f.periode)}</span>
+                                        <span class="color-pill tone-green">${(f.size / 1024).toFixed(1)} Ko</span>
+                                    </div>
+                                </div>
+                            `).join('');
+                        }
+                        archEl.opStatus.textContent = `${files.length} volume(s) mensuel(s) trouvé(s) sur GitHub.`;
+                        renderArchivesModal();
+                    } catch (err) {
+                        archEl.opStatus.textContent = err.message || 'Erreur lecture GitHub.';
+                        showToast(archEl.opStatus.textContent);
+                    } finally {
+                        archEl.btnListGh.disabled = false;
+                    }
+                });
+            }
+            if (archEl.btnRestoreGh) {
+                archEl.btnRestoreGh.addEventListener('click', async () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    const fy = archEl.filterYear.value;
+                    const fm = archEl.filterMonth.value;
+                    const labelPer = fy ? (fm ? `${fy}/${fm}` : `année ${fy}`) : 'TOUTES les années et mois';
+                    if (!window.confirm(`Restaurer les archives GitHub (${labelPer}) dans votre base locale haute capacité (IndexedDB) ?`)) return;
+                    const pushCloud = isAdmin(currentUser) && window.confirm('Voulez-vous également resynchroniser ces alertes restaurées dans Cloud Firestore (Mode Administrateur) ?');
+                    archEl.btnRestoreGh.disabled = true;
+                    archEl.opStatus.textContent = 'Restauration des archives GitHub en cours...';
+                    try {
+                        const res = await window.GADatabase.restaurerDepuisGitHub({
+                            annee: fy,
+                            mois: fm,
+                            pushToFirestore: pushCloud
+                        });
+                        archEl.opStatus.textContent = res.message || '';
+                        loadStore();
+                        renderAll();
+                        renderArchivesModal();
+                        afficherStatutStockageBDD();
+                        showToast(res.message || 'Restauration terminée.');
+                    } catch (err) {
+                        archEl.opStatus.textContent = err.message || 'Erreur lors de la restauration.';
+                        showToast(archEl.opStatus.textContent);
+                    } finally {
+                        archEl.btnRestoreGh.disabled = false;
+                    }
+                });
+            }
+            if (archEl.btnExportJson) {
+                archEl.btnExportJson.addEventListener('click', () => {
+                    const tot = window.GADatabase.exporterBackupJsonParMois();
+                    showToast(`Archive JSON générée par Année/Mois (${tot.alertes} alerte(s), ${tot.periodes} période(s)).`);
+                });
+            }
+
             loadStore();
             renderAll();
+            afficherStatutStockageBDD();
             if (window.GADatabase) {
-                window.GADatabase.syncFromFirestore(false);
+                window.GADatabase.syncFromFirestore(false).finally(() => afficherStatutStockageBDD());
                 if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
                     window.GADatabase.syncActionsLogFromFirestore(true);
                 }

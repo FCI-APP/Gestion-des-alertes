@@ -1,7 +1,9 @@
 /**
- * Gestion Des Alertes (GA) V1 — Gestionnaire de Base de Données Cloud Firestore + Cache Local
+ * Gestion Des Alertes (GA) V1 — Gestionnaire de Base de Données Haute Capacité
+ * (IndexedDB + localStorage + Cloud Firestore) & Archivage Automatique GitHub par Année / Mois (archives/AAAA/MM/)
  * Projet Firebase dédié : gestion-des-alertes-8f5ef
- * Collections Firestore : ga_alertes, ga_backups, ga_audit_logs, ga_user_hidden
+ * Dépôt privé d'archivage dédié : FCI-APP/Gestion-des-alertes-archives
+ * Collections Firestore : ga_alertes, ga_alertes_partagees, ga_alertes_lues, ga_actions_historique, ga_backups, ga_audit_logs, ga_user_hidden
  */
 (function () {
     'use strict';
@@ -20,6 +22,102 @@
     const AUDIT_COLLECTION = 'ga_audit_logs';
     const HIDDEN_COLLECTION = 'ga_user_hidden';
     const FETCH_TIMEOUT_MS = 12000;
+
+    // Moteur Haute Capacité IndexedDB (identique à la procédure FCI)
+    const IDB_NAME = 'GA_V1_HighCapacity_DB';
+    const IDB_VERSION = 1;
+    const IDB_STORE_NAME = 'ga_store';
+    const IDB_ALERTS_KEY = 'alerts_main';
+    const IDB_ACTIONS_KEY = 'actions_log_main';
+    // Seuil sûr localStorage (~4 Mo pour éviter QuotaExceededError à 5 Mo)
+    const LOCALSTORAGE_SAFE_CHAR_LIMIT = 4000000;
+    // Seuil d'auto-partitionnement mensuel GitHub (12 Mo brut -> bien en dessous de la limite GitHub 50/100 Mo)
+    const GITHUB_SHARD_MAX_BYTES = 12 * 1024 * 1024;
+
+    const GITHUB_CONFIG_KEY = 'ga_v1_github_archive_config';
+    const GITHUB_TOKEN_KEY = 'ga_v1_github_archive_token';
+    const GITHUB_PROMPT_DISMISSED_KEY = 'ga_v1_github_prompt_dismissed';
+
+    const DEFAULT_GITHUB_CONFIG = {
+        owner: 'FCI-APP',
+        repo: 'Gestion-des-alertes-archives',
+        branch: 'main',
+        archiveFolder: 'archives'
+    };
+
+    let memoryAlertsCache = null;
+    let memoryActionsCache = null;
+    let storedInIndexedDBOnly = false;
+    let idbInstancePromise = null;
+    let githubWriteQueue = Promise.resolve();
+    let broadcastChannel = null;
+
+    try {
+        if (typeof BroadcastChannel !== 'undefined') {
+            broadcastChannel = new BroadcastChannel('ga_database_sync');
+            broadcastChannel.onmessage = (event) => {
+                if (event && event.data && event.data.type === 'GA_DB_UPDATED') {
+                    hydraterDepuisIndexedDB(true);
+                }
+            };
+        }
+    } catch (e) {}
+
+    function openIndexedDB() {
+        if (idbInstancePromise) return idbInstancePromise;
+        idbInstancePromise = new Promise((resolve) => {
+            if (typeof indexedDB === 'undefined') {
+                resolve(null);
+                return;
+            }
+            try {
+                const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+                req.onupgradeneeded = (evt) => {
+                    const db = evt.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+                        db.createObjectStore(IDB_STORE_NAME);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => resolve(null);
+            } catch (e) {
+                resolve(null);
+            }
+        });
+        return idbInstancePromise;
+    }
+
+    async function idbGet(key) {
+        const db = await openIndexedDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+            try {
+                const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+                const store = tx.objectStore(IDB_STORE_NAME);
+                const req = store.get(key);
+                req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+                req.onerror = () => resolve(null);
+            } catch (e) {
+                resolve(null);
+            }
+        });
+    }
+
+    async function idbSet(key, value) {
+        const db = await openIndexedDB();
+        if (!db) return false;
+        return new Promise((resolve) => {
+            try {
+                const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+                const store = tx.objectStore(IDB_STORE_NAME);
+                store.put(value, key);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            } catch (e) {
+                resolve(false);
+            }
+        });
+    }
 
     function getBaseUrl() {
         return (window.GAAuth && window.GAAuth.FIRESTORE_BASE_URL)
@@ -102,22 +200,92 @@
             .replace(/[^A-Za-z0-9_-]/g, '_');
     }
 
-    function readLocalAlerts() {
+    function readLocalStorageAlertsRaw() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return [];
+            if (!raw) return null;
             const parsed = JSON.parse(raw);
+            if (parsed && !Array.isArray(parsed) && parsed.__storedInIndexedDB) {
+                storedInIndexedDBOnly = true;
+                return null;
+            }
             return Array.isArray(parsed) ? parsed : [];
         } catch (e) {
-            return [];
+            return null;
         }
     }
 
-    function writeLocalAlerts(list) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
-        } catch (e) {}
+    function readLocalAlerts() {
+        if (Array.isArray(memoryAlertsCache)) return memoryAlertsCache;
+        const fromLs = readLocalStorageAlertsRaw();
+        if (Array.isArray(fromLs)) {
+            memoryAlertsCache = fromLs;
+            return fromLs;
+        }
+        return [];
     }
+
+    function writeLocalAlerts(list, notifyBroadcast = true) {
+        const arr = Array.isArray(list) ? list : [];
+        memoryAlertsCache = arr;
+
+        // 1. Écriture principale haute capacité dans IndexedDB (centaines de Mo / Go)
+        idbSet(IDB_ALERTS_KEY, arr).catch(() => {});
+
+        // 2. Miroir localStorage si la taille reste sous le seuil sûr (< 4 Mo)
+        try {
+            const serialized = JSON.stringify(arr);
+            if (serialized.length <= LOCALSTORAGE_SAFE_CHAR_LIMIT) {
+                localStorage.setItem(STORAGE_KEY, serialized);
+                storedInIndexedDBOnly = false;
+            } else {
+                storedInIndexedDBOnly = true;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    __storedInIndexedDB: true,
+                    count: arr.length,
+                    lastSync: new Date().toISOString()
+                }));
+            }
+        } catch (e) {
+            // Quota localStorage dépassé -> bascule transparente en mode IndexedDB exclusif sans blocage
+            storedInIndexedDBOnly = true;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    __storedInIndexedDB: true,
+                    count: arr.length,
+                    lastSync: new Date().toISOString()
+                }));
+            } catch (_) {}
+        }
+
+        if (notifyBroadcast && broadcastChannel) {
+            try { broadcastChannel.postMessage({ type: 'GA_DB_UPDATED', count: arr.length }); } catch (e) {}
+        }
+    }
+
+    async function hydraterDepuisIndexedDB(forceReplace = false) {
+        try {
+            const fromIdb = await idbGet(IDB_ALERTS_KEY);
+            const fromLs = readLocalStorageAlertsRaw();
+            if (Array.isArray(fromIdb) && (forceReplace || !Array.isArray(memoryAlertsCache) || fromIdb.length >= (fromLs ? fromLs.length : 0))) {
+                memoryAlertsCache = fromIdb;
+                try {
+                    window.dispatchEvent(new CustomEvent('ga-db-synced', { detail: { count: fromIdb.length, source: 'indexeddb' } }));
+                } catch (e) {}
+            } else if (Array.isArray(fromLs) && fromLs.length > 0) {
+                memoryAlertsCache = fromLs;
+                idbSet(IDB_ALERTS_KEY, fromLs).catch(() => {});
+            }
+
+            const actIdb = await idbGet(IDB_ACTIONS_KEY);
+            if (Array.isArray(actIdb) && (forceReplace || !Array.isArray(memoryActionsCache))) {
+                memoryActionsCache = actIdb;
+            }
+        } catch (e) {}
+        return readLocalAlerts();
+    }
+
+    const readyPromise = hydraterDepuisIndexedDB(false);
 
     async function getAuthHeaders(requireAdmin = false) {
         const token = requireAdmin
@@ -382,11 +550,18 @@
         try {
             window.dispatchEvent(new CustomEvent('ga-db-synced', { detail: { id: docId, source: 'firestore-upsert' } }));
         } catch (e) {}
+
+        // Archivage automatique GitHub par Année/Mois (archives/AAAA/MM/) en arrière-plan si token configuré
+        if (getGitHubToken()) {
+            const ctx = normalized.centreConcerne || normalized.regionConcernee || normalized.reference || docId;
+            archiverSurGitHub('GA_ALERTES', ctx, [normalized]).catch(() => {});
+        }
         return normalized;
     }
 
     async function deleteAlert(alertId) {
         const docId = sanitizeDocId(alertId);
+        const existingTarget = readLocalAlerts().find(a => a && a.id === docId) || null;
         writeLocalAlerts(readLocalAlerts().filter(a => a.id !== docId));
 
         const headers = await getAuthHeaders(false);
@@ -396,6 +571,9 @@
         });
         if (!resp.ok && resp.status !== 404) {
             throw new Error(`Échec suppression Firestore (HTTP ${resp.status}).`);
+        }
+        if (existingTarget && getGitHubToken()) {
+            supprimerDeArchiveGitHub('GA_ALERTES', [docId], existingTarget).catch(() => {});
         }
         return true;
     }
@@ -1145,19 +1323,27 @@
     // HISTORIQUE DES ACTIONS BDD (CRÉATION, MODIFICATION, SUIVI, SUPPRESSION...)
     // =========================================================================
     function readLocalActionsLog() {
+        if (Array.isArray(memoryActionsCache)) return memoryActionsCache;
         try {
             const raw = localStorage.getItem(ACTIONS_LOG_STORAGE_KEY);
             if (!raw) return [];
             const parsed = JSON.parse(raw);
-            return Array.isArray(parsed) ? parsed : [];
+            if (Array.isArray(parsed)) {
+                memoryActionsCache = parsed;
+                return parsed;
+            }
+            return [];
         } catch (e) {
             return [];
         }
     }
 
     function writeLocalActionsLog(list) {
+        const arr = Array.isArray(list) ? list : [];
+        memoryActionsCache = arr;
+        idbSet(IDB_ACTIONS_KEY, arr).catch(() => {});
         try {
-            const trimmed = Array.isArray(list) ? list.slice(0, 500) : [];
+            const trimmed = arr.slice(0, 500);
             localStorage.setItem(ACTIONS_LOG_STORAGE_KEY, JSON.stringify(trimmed));
         } catch (e) {}
     }
@@ -1204,6 +1390,10 @@
                 } catch (e) {}
             }
         } catch (e) {}
+
+        if (getGitHubToken()) {
+            archiverSurGitHub('GA_HISTORIQUE', `${doc.action} (${doc.par})`, [doc]).catch(() => {});
+        }
         return doc;
     }
 
@@ -1282,12 +1472,737 @@
         }
     }
 
+    // =========================================================================
+    // ARCHIVAGE HAUTE CAPACITÉ GITHUB PAR ANNÉE / MOIS (archives/AAAA/MM/)
+    // MÊME PROCÉDURE QUE LA FCI (AUTO-PARTITIONNEMENT > 12 MO & GIT BLOBS API)
+    // =========================================================================
+    function getGitHubConfig() {
+        try {
+            const raw = localStorage.getItem(GITHUB_CONFIG_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    return {
+                        owner: String(parsed.owner || DEFAULT_GITHUB_CONFIG.owner).trim(),
+                        repo: String(parsed.repo || DEFAULT_GITHUB_CONFIG.repo).trim(),
+                        branch: String(parsed.branch || DEFAULT_GITHUB_CONFIG.branch).trim(),
+                        archiveFolder: String(parsed.archiveFolder || DEFAULT_GITHUB_CONFIG.archiveFolder).replace(/^\/+|\/+$/g, '') || 'archives'
+                    };
+                }
+            }
+        } catch (e) {}
+        return { ...DEFAULT_GITHUB_CONFIG };
+    }
+
+    function setGitHubConfig(cfg = {}) {
+        const current = getGitHubConfig();
+        const next = {
+            owner: String(cfg.owner || current.owner).trim(),
+            repo: String(cfg.repo || current.repo).trim(),
+            branch: String(cfg.branch || current.branch).trim(),
+            archiveFolder: String(cfg.archiveFolder || current.archiveFolder).replace(/^\/+|\/+$/g, '') || 'archives'
+        };
+        try { localStorage.setItem(GITHUB_CONFIG_KEY, JSON.stringify(next)); } catch (e) {}
+        return next;
+    }
+
+    function configurerStockageGitHub() {
+        const cfg = getGitHubConfig();
+        const repoActuel = `${cfg.owner}/${cfg.repo}`;
+        const saisieRepo = prompt(
+            "Configuration de l'espace d'archivage GitHub GA V1 (Multi-années / Haute capacité)\n\n" +
+            "Dépôt cible au format proprietaire/depot :\n" +
+            "• Par défaut (recommandé, privé) : FCI-APP/Gestion-des-alertes-archives\n" +
+            "• Dépôt applicatif : FCI-APP/Gestion-des-alertes",
+            repoActuel
+        );
+        if (saisieRepo === null) return cfg;
+        const cleanRepo = saisieRepo.trim();
+        const parts = cleanRepo.split('/').map(s => s.trim()).filter(Boolean);
+        if (parts.length !== 2) return cfg;
+        const [owner, repo] = parts;
+
+        const saisieBranche = prompt(
+            `Branche GitHub pour les archives (${owner}/${repo}) :\n• Par défaut : main`,
+            cfg.branch
+        );
+        if (saisieBranche === null) return cfg;
+        const branch = saisieBranche.trim() || 'main';
+        return setGitHubConfig({ owner, repo, branch, archiveFolder: 'archives' });
+    }
+
+    function getGitHubToken() {
+        try {
+            return String(localStorage.getItem(GITHUB_TOKEN_KEY) || '').trim();
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function setGitHubToken(token) {
+        const clean = String(token || '').trim();
+        try {
+            if (clean) localStorage.setItem(GITHUB_TOKEN_KEY, clean);
+            else localStorage.removeItem(GITHUB_TOKEN_KEY);
+        } catch (e) {}
+        return clean;
+    }
+
+    function configurerGitHubToken() {
+        const cfg = getGitHubConfig();
+        const actuel = getGitHubToken();
+        const saisie = prompt(
+            `Configuration Archivage GitHub GA V1 (${cfg.owner}/${cfg.repo} — dossier ${cfg.archiveFolder}/AAAA/MM/)\n` +
+            "Veuillez coller votre Fine-grained Personal Access Token (droits Contents : Read & Write) :\n" +
+            "(Laissez vide pour supprimer le token enregistré)",
+            actuel
+        );
+        if (saisie === null) {
+            try { sessionStorage.setItem(GITHUB_PROMPT_DISMISSED_KEY, '1'); } catch (e) {}
+            return actuel;
+        }
+        return setGitHubToken(saisie);
+    }
+
+    function encodeBase64UTF8(str) {
+        const bytes = new TextEncoder().encode(String(str || ''));
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+    }
+
+    function decodeBase64UTF8(b64) {
+        const clean = String(b64 || '').replace(/\s+/g, '');
+        const binary = atob(clean);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder().decode(bytes);
+    }
+
+    function extraireAnneeMois(record) {
+        const candidates = [];
+        if (record && typeof record === 'object') {
+            if (record.dateAlerte) candidates.push(record.dateAlerte);
+            if (record.date) candidates.push(record.date);
+            if (record.dateCreation) candidates.push(record.dateCreation);
+            if (record.dateMaj) candidates.push(record.dateMaj);
+            if (record.dateEnvoi) candidates.push(record.dateEnvoi);
+        } else if (typeof record === 'string') {
+            candidates.push(record);
+        }
+
+        for (const raw of candidates) {
+            const str = String(raw || '').trim();
+            if (!str) continue;
+            // Format JJ/MM/AAAA
+            if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(str)) {
+                const [, m, y] = str.slice(0, 10).split('/');
+                const mois = String(m).padStart(2, '0');
+                if (Number(mois) >= 1 && Number(mois) <= 12) {
+                    return { annee: y, mois, dossier: `${y}/${mois}`, tag: `${y}-${mois}` };
+                }
+            }
+            // Format AAAA-MM-JJ ou ISO
+            const isoMatch = str.match(/^(\d{4})-(\d{1,2})/);
+            if (isoMatch) {
+                const y = isoMatch[1];
+                const mois = String(isoMatch[2]).padStart(2, '0');
+                if (Number(mois) >= 1 && Number(mois) <= 12) {
+                    return { annee: y, mois, dossier: `${y}/${mois}`, tag: `${y}-${mois}` };
+                }
+            }
+        }
+
+        const now = new Date();
+        const annee = String(now.getFullYear());
+        const mois = String(now.getMonth() + 1).padStart(2, '0');
+        return { annee, mois, dossier: `${annee}/${mois}`, tag: `${annee}-${mois}` };
+    }
+
+    function buildGitHubHeaders(token, withJsonContent = false) {
+        const headers = {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28'
+        };
+        if (withJsonContent) headers['Content-Type'] = 'application/json';
+        return headers;
+    }
+
+    function enfilerEcritureGitHub(taskFn) {
+        const next = githubWriteQueue.then(taskFn, taskFn);
+        githubWriteQueue = next.catch(() => {});
+        return next;
+    }
+
+    /**
+     * Lit un fichier JSON sur GitHub (<= 1 Mo via Contents API, > 1 Mo jusqu'à 100 Mo via Git Blobs API).
+     */
+    async function lireFichierGitHub(cfg, token, cheminGitHub, knownSha = '') {
+        const headers = buildGitHubHeaders(token, false);
+        const contentsUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cheminGitHub}?ref=${encodeURIComponent(cfg.branch)}`;
+
+        if (knownSha) {
+            const blobUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/blobs/${knownSha}`;
+            const blobRes = await fetchWithTimeout(blobUrl, { headers }, 25000);
+            if (blobRes.ok) {
+                const blobJson = await blobRes.json();
+                const text = decodeBase64UTF8(blobJson.content || '');
+                return { exists: true, sha: knownSha, json: JSON.parse(text) };
+            }
+        }
+
+        const res = await fetchWithTimeout(contentsUrl, { headers }, 25000);
+        if (res.status === 404) {
+            return { exists: false, sha: '', json: null };
+        }
+        if (res.ok) {
+            const fileData = await res.json();
+            if (fileData && fileData.content) {
+                const text = decodeBase64UTF8(fileData.content);
+                return { exists: true, sha: fileData.sha || '', json: JSON.parse(text) };
+            }
+            if (fileData && fileData.sha) {
+                const blobUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/blobs/${fileData.sha}`;
+                const blobRes = await fetchWithTimeout(blobUrl, { headers }, 25000);
+                if (blobRes.ok) {
+                    const blobJson = await blobRes.json();
+                    const text = decodeBase64UTF8(blobJson.content || '');
+                    return { exists: true, sha: fileData.sha, json: JSON.parse(text) };
+                }
+            }
+        }
+
+        // Repli si le fichier dépasse 1 Mo et que Contents API renvoie 403 too_large
+        if (res.status === 403) {
+            const parentDir = cheminGitHub.split('/').slice(0, -1).join('/');
+            const fileName = cheminGitHub.split('/').pop();
+            const dirUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${parentDir}?ref=${encodeURIComponent(cfg.branch)}`;
+            const dirRes = await fetchWithTimeout(dirUrl, { headers }, 20000);
+            if (dirRes.ok) {
+                const entries = await dirRes.json();
+                const entry = Array.isArray(entries) ? entries.find(e => e.name === fileName) : null;
+                if (entry && entry.sha) {
+                    return lireFichierGitHub(cfg, token, cheminGitHub, entry.sha);
+                }
+            }
+        }
+
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(`HTTP ${res.status} : ${errData.message || 'Lecture GitHub impossible'}`);
+    }
+
+    function cheminFichierMensuel(cfg, typeArchive, infoPeriode, partie = 1) {
+        const suffixePartie = partie > 1 ? `_part${partie}` : '';
+        return `${cfg.archiveFolder}/${infoPeriode.dossier}/${typeArchive}_${infoPeriode.tag}${suffixePartie}.json`;
+    }
+
+    function mergeByIdArrays(existingArr, incomingArr) {
+        const map = new Map();
+        (Array.isArray(existingArr) ? existingArr : []).forEach(item => {
+            if (item && typeof item === 'object' && item.id) {
+                map.set(item.id, item);
+            }
+        });
+        (Array.isArray(incomingArr) ? incomingArr : []).forEach(item => {
+            if (item && typeof item === 'object' && item.id) {
+                const clean = { ...item };
+                delete clean._pendingCloudSync;
+                map.set(item.id, { ...(map.get(item.id) || {}), ...clean });
+            }
+        });
+        return [...map.values()];
+    }
+
+    /**
+     * Archive un lot dans archives/AAAA/MM/{TYPE}_AAAA-MM.json
+     * avec fusion sans écrasement par ID, gestion des conflits HTTP 409/422 et auto-partitionnement (> 12 Mo).
+     */
+    async function upsertMensuelGitHub(typeArchive, infoPeriode, donneesEntrantes, commitContext = '', tokenForce = '') {
+        const token = tokenForce || getGitHubToken();
+        if (!token) {
+            return { success: false, reason: 'NO_TOKEN', message: 'Token GitHub non configuré.' };
+        }
+
+        const cfg = getGitHubConfig();
+        const headers = buildGitHubHeaders(token, true);
+        let partie = 1;
+
+        while (partie <= 25) {
+            const cheminGitHub = cheminFichierMensuel(cfg, typeArchive, infoPeriode, partie);
+            const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cheminGitHub}`;
+
+            for (let tentative = 1; tentative <= 4; tentative++) {
+                try {
+                    const lecture = await lireFichierGitHub(cfg, token, cheminGitHub);
+                    const existantDonnees = lecture.json && Array.isArray(lecture.json.donnees) ? lecture.json.donnees : [];
+                    const fusionne = mergeByIdArrays(existantDonnees, donneesEntrantes);
+
+                    const enveloppe = {
+                        application: 'Gestion Des Alertes (GA) V1 © 2026 - 2027',
+                        organisme: 'Barid Al-Maghrib - Direction Contrôle Générale - Division Contrôle Permanent',
+                        formatVersion: '2.0-monthly',
+                        typeArchive,
+                        periode: infoPeriode.tag,
+                        partie,
+                        dateArchivage: new Date().toISOString(),
+                        nbEnregistrements: fusionne.length,
+                        donnees: fusionne
+                    };
+
+                    const jsonText = JSON.stringify(enveloppe);
+
+                    // Auto-partitionnement : si le fichier dépasse 12 Mo, basculer sur _part2, _part3...
+                    if (lecture.exists && jsonText.length > GITHUB_SHARD_MAX_BYTES) {
+                        partie++;
+                        break;
+                    }
+
+                    const bodyPayload = {
+                        message: `[GA Archive ${infoPeriode.dossier}] ${typeArchive}${commitContext ? ' - ' + commitContext : ''} (${enveloppe.nbEnregistrements} élément(s))`,
+                        content: encodeBase64UTF8(jsonText),
+                        branch: cfg.branch
+                    };
+                    if (lecture.sha) bodyPayload.sha = lecture.sha;
+
+                    const putRes = await fetchWithTimeout(apiUrl, {
+                        method: 'PUT',
+                        headers,
+                        body: JSON.stringify(bodyPayload)
+                    }, 30000);
+
+                    if (putRes.status === 409 || putRes.status === 422) {
+                        await new Promise(r => setTimeout(r, 250 * tentative));
+                        continue;
+                    }
+
+                    if (!putRes.ok) {
+                        const err = await putRes.json().catch(() => ({}));
+                        throw new Error(`HTTP ${putRes.status} : ${err.message || 'Échec PUT GitHub'}`);
+                    }
+
+                    const result = await putRes.json();
+                    return {
+                        success: true,
+                        path: cheminGitHub,
+                        url: (result && result.content && result.content.html_url) || '',
+                        count: enveloppe.nbEnregistrements
+                    };
+                } catch (error) {
+                    if (tentative === 4) {
+                        return { success: false, path: cheminGitHub, error: error.message || String(error) };
+                    }
+                    await new Promise(r => setTimeout(r, 300 * tentative));
+                }
+            }
+        }
+
+        return { success: false, error: 'Nombre maximal de volumes mensuels atteint (25).' };
+    }
+
+    async function archiverSurGitHub(typeArchive, commitContext, records, tokenForce = '') {
+        const list = Array.isArray(records) ? records : (records ? [records] : []);
+        if (list.length === 0) return { success: true, filesUpdated: 0, paths: [] };
+        const byPeriod = new Map();
+        list.forEach(item => {
+            const info = extraireAnneeMois(item);
+            if (!byPeriod.has(info.dossier)) byPeriod.set(info.dossier, { info, rows: [] });
+            byPeriod.get(info.dossier).rows.push(item);
+        });
+        const paths = [];
+        for (const bucket of byPeriod.values()) {
+            const res = await enfilerEcritureGitHub(() =>
+                upsertMensuelGitHub(typeArchive, bucket.info, bucket.rows, commitContext, tokenForce)
+            );
+            if (res.success && res.path) paths.push(res.path);
+        }
+        return { success: paths.length > 0, filesUpdated: paths.length, paths };
+    }
+
+    async function supprimerDeArchiveGitHub(typeArchive, idsToRemove, refRecord) {
+        const token = getGitHubToken();
+        if (!token || !Array.isArray(idsToRemove) || idsToRemove.length === 0) return { success: false, reason: 'NO_TOKEN' };
+        const idSet = new Set(idsToRemove.map(String));
+        const info = extraireAnneeMois(refRecord);
+        const cfg = getGitHubConfig();
+        const headers = buildGitHubHeaders(token, true);
+
+        return enfilerEcritureGitHub(async () => {
+            let updated = 0;
+            for (let partie = 1; partie <= 25; partie++) {
+                const cheminGitHub = cheminFichierMensuel(cfg, typeArchive, info, partie);
+                try {
+                    const lecture = await lireFichierGitHub(cfg, token, cheminGitHub);
+                    if (!lecture.exists || !lecture.json || !Array.isArray(lecture.json.donnees)) {
+                        if (partie === 1) break;
+                        break;
+                    }
+                    const before = lecture.json.donnees.length;
+                    const filtered = lecture.json.donnees.filter(x => x && !idSet.has(String(x.id)));
+                    if (filtered.length === before) continue;
+
+                    const enveloppe = {
+                        ...lecture.json,
+                        dateArchivage: new Date().toISOString(),
+                        nbEnregistrements: filtered.length,
+                        donnees: filtered
+                    };
+                    const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cheminGitHub}`;
+                    const putRes = await fetchWithTimeout(apiUrl, {
+                        method: 'PUT',
+                        headers,
+                        body: JSON.stringify({
+                            message: `[GA Archive ${info.dossier}] Suppression ${typeArchive} (${filtered.length} restant(s))`,
+                            content: encodeBase64UTF8(JSON.stringify(enveloppe)),
+                            sha: lecture.sha,
+                            branch: cfg.branch
+                        })
+                    }, 25000);
+                    if (putRes.ok) updated++;
+                } catch (e) {
+                    break;
+                }
+            }
+            return { success: true, updated };
+        });
+    }
+
+    /**
+     * Liste toutes les archives JSON dans archives/AAAA/MM/ via Git Trees API (récursif, haute capacité).
+     */
+    async function listerArchivesGitHub(filtre = {}) {
+        const token = getGitHubToken();
+        if (!token) throw new Error('Token GitHub requis pour lister les archives.');
+        const cfg = getGitHubConfig();
+        const headers = buildGitHubHeaders(token, false);
+
+        let prefixeCible = `${cfg.archiveFolder}/`;
+        if (filtre && filtre.annee) {
+            prefixeCible += `${String(filtre.annee).trim()}/`;
+            if (filtre.mois) {
+                prefixeCible += `${String(filtre.mois).trim().padStart(2, '0')}/`;
+            }
+        }
+
+        const treeUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/trees/${encodeURIComponent(cfg.branch)}?recursive=1`;
+        const res = await fetchWithTimeout(treeUrl, { headers }, 25000);
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(`HTTP ${res.status} : ${err.message || 'Impossible de lister le dépôt d\'archives'}`);
+        }
+        const data = await res.json();
+        const tree = Array.isArray(data.tree) ? data.tree : [];
+
+        return tree
+            .filter(item => {
+                if (!item || item.type !== 'blob') return false;
+                if (!item.path.startsWith(prefixeCible) || !item.path.endsWith('.json')) return false;
+                if (filtre && filtre.typeArchive) {
+                    const name = item.path.split('/').pop() || '';
+                    if (!name.startsWith(`${filtre.typeArchive}_`)) return false;
+                }
+                return true;
+            })
+            .map(item => {
+                const segs = item.path.split('/');
+                const folderOffset = cfg.archiveFolder.split('/').length;
+                const annee = segs[folderOffset] || '—';
+                const mois = segs[folderOffset + 1] || '—';
+                return {
+                    name: segs[segs.length - 1],
+                    path: item.path,
+                    annee,
+                    mois,
+                    periode: `${annee}-${mois}`,
+                    sha: item.sha,
+                    size: item.size || 0
+                };
+            })
+            .sort((a, b) => b.path.localeCompare(a.path));
+    }
+
+    /**
+     * Archive en masse toutes les alertes et l'historique présents en BDD locale vers GitHub
+     * en les classant automatiquement par Année / Mois (archives/AAAA/MM/).
+     */
+    async function archiverTouteLaBDDSurGitHub(onProgress = null) {
+        await readyPromise;
+
+        let token = getGitHubToken();
+        if (!token) token = configurerGitHubToken();
+        if (!token) {
+            return { success: false, message: 'Token GitHub requis pour archiver la BDD sur GitHub.' };
+        }
+
+        const cfg = getGitHubConfig();
+        const allAlerts = readLocalAlerts();
+        const allActions = readLocalActionsLog();
+
+        const buckets = new Map();
+        const addBucket = (type, item) => {
+            if (!item || typeof item !== 'object') return;
+            const info = extraireAnneeMois(item);
+            const k = `${type}__${info.dossier}`;
+            if (!buckets.has(k)) buckets.set(k, { type, info, data: [] });
+            buckets.get(k).data.push(item);
+        };
+
+        allAlerts.forEach(a => addBucket('GA_ALERTES', a));
+        allActions.forEach(h => addBucket('GA_HISTORIQUE', h));
+
+        if (buckets.size === 0) {
+            return { success: true, filesUpdated: 0, paths: [], message: 'Aucune alerte ou action en BDD locale à archiver.' };
+        }
+
+        const totalBuckets = buckets.size;
+        let done = 0;
+        const paths = [];
+        const erreurs = [];
+
+        for (const bucket of buckets.values()) {
+            const res = await enfilerEcritureGitHub(() =>
+                upsertMensuelGitHub(bucket.type, bucket.info, bucket.data, 'Archivage complet BDD GA V1', token)
+            );
+            done++;
+            if (typeof onProgress === 'function') {
+                try { onProgress(done, totalBuckets, res.path || bucket.info.dossier); } catch (e) {}
+            }
+            if (res.success && res.path) paths.push(res.path);
+            else erreurs.push(`${bucket.type} ${bucket.info.dossier}: ${res.error || 'Erreur'}`);
+        }
+
+        if (paths.length === 0 && erreurs.length > 0) {
+            return { success: false, filesUpdated: 0, paths, message: `Échec de l'archivage GitHub : ${erreurs[0]}` };
+        }
+
+        return {
+            success: erreurs.length === 0,
+            filesUpdated: paths.length,
+            paths,
+            message: `${paths.length} fichier(s) mensuel(s) archivé(s) dans ${cfg.owner}/${cfg.repo}/${cfg.archiveFolder}/AAAA/MM/` +
+                (erreurs.length > 0 ? ` (${erreurs.length} erreur(s) partielle(s))` : '.')
+        };
+    }
+
+    /**
+     * Restaure les archives GitHub (toutes années/mois ou filtrées par annee/mois)
+     * dans le stockage haute capacité IndexedDB + localStorage (et optionnellement Firestore).
+     */
+    async function restaurerDepuisGitHub(filtre = {}) {
+        await readyPromise;
+
+        let token = getGitHubToken();
+        if (!token) token = configurerGitHubToken();
+        if (!token) {
+            return { success: false, message: 'Token GitHub requis pour restaurer les archives.' };
+        }
+
+        const cfg = getGitHubConfig();
+        const fichiers = await listerArchivesGitHub(filtre);
+        if (fichiers.length === 0) {
+            return {
+                success: true,
+                count: 0,
+                message: `Aucune archive JSON trouvée dans ${cfg.owner}/${cfg.repo}/${cfg.archiveFolder}/ pour ce filtre.`
+            };
+        }
+
+        let alertsMerged = readLocalAlerts();
+        let actionsMerged = readLocalActionsLog();
+        const stats = { fichiers: 0, alertes: 0, historique: 0 };
+
+        for (const f of fichiers) {
+            try {
+                const lecture = await lireFichierGitHub(cfg, token, f.path, f.sha);
+                const archive = lecture.json;
+                if (!archive || !Array.isArray(archive.donnees)) continue;
+
+                const typeArch = String(archive.typeArchive || '').toUpperCase();
+                if (typeArch === 'GA_HISTORIQUE') {
+                    actionsMerged = mergeByIdArrays(actionsMerged, archive.donnees);
+                    stats.historique += archive.donnees.length;
+                    stats.fichiers++;
+                } else {
+                    alertsMerged = mergeByIdArrays(alertsMerged, archive.donnees);
+                    stats.alertes += archive.donnees.length;
+                    stats.fichiers++;
+                }
+            } catch (e) {
+                console.warn(`[GA GitHub] Lecture ignorée pour ${f.path} :`, e);
+            }
+        }
+
+        writeLocalAlerts(alertsMerged);
+        writeLocalActionsLog(actionsMerged);
+
+        // Optionnel : pousser les alertes restaurées vers Firestore si demandé par l'Administrateur
+        if (filtre && filtre.pushToFirestore && window.GAAuth && window.GAAuth.isAdmin(window.GAAuth.getCurrentUser())) {
+            try {
+                const headers = await getAuthHeaders(true);
+                for (const a of alertsMerged) {
+                    if (!a || !a.id) continue;
+                    const docId = sanitizeDocId(a.id);
+                    const clean = { ...a, id: docId, bddAudienceKey: computeBddAudienceKey(a) };
+                    delete clean._pendingCloudSync;
+                    await fetchWithTimeout(`${getBaseUrl()}/${ALERTS_COLLECTION}/${encodeURIComponent(docId)}`, {
+                        method: 'PATCH',
+                        headers,
+                        body: JSON.stringify(objectToFields(clean))
+                    }).catch(() => {});
+                }
+            } catch (e) {}
+        }
+
+        try {
+            window.dispatchEvent(new CustomEvent('ga-db-synced', { detail: { count: alertsMerged.length, source: 'github-restore' } }));
+            window.dispatchEvent(new CustomEvent('ga-actions-synced', { detail: { count: actionsMerged.length, source: 'github-restore' } }));
+        } catch (e) {}
+
+        return {
+            success: true,
+            count: stats.fichiers,
+            stats,
+            message: `${stats.fichiers} fichier(s) mensuel(s) restauré(s) depuis ${cfg.owner}/${cfg.repo}/${cfg.archiveFolder}/ (${stats.alertes} alerte(s), ${stats.historique} action(s) historique) vers la BDD haute capacité.`
+        };
+    }
+
+    /**
+     * Regroupe les alertes et actions locales par Année / Mois (AAAA/MM) pour affichage instantané.
+     */
+    function construireResumeArchivesLocales() {
+        const allAlerts = readLocalAlerts();
+        const allActions = readLocalActionsLog();
+        const map = new Map();
+
+        const touch = (info) => {
+            if (!map.has(info.dossier)) {
+                map.set(info.dossier, {
+                    annee: info.annee,
+                    mois: info.mois,
+                    dossier: info.dossier,
+                    tag: info.tag,
+                    alertes: 0,
+                    cloturees: 0,
+                    ouvertes: 0,
+                    historique: 0
+                });
+            }
+            return map.get(info.dossier);
+        };
+
+        allAlerts.forEach(a => {
+            const info = extraireAnneeMois(a);
+            const row = touch(info);
+            row.alertes++;
+            if (String(a.etatAlerte || '').toUpperCase() === 'CLOTUREE') row.cloturees++;
+            else row.ouvertes++;
+        });
+
+        allActions.forEach(h => {
+            const info = extraireAnneeMois(h);
+            const row = touch(info);
+            row.historique++;
+        });
+
+        return [...map.values()].sort((a, b) => b.dossier.localeCompare(a.dossier));
+    }
+
+    /**
+     * Exporte un fichier JSON haute capacité structuré par Année / Mois (archives/AAAA/MM).
+     */
+    function exporterBackupJsonParMois() {
+        const allAlerts = readLocalAlerts();
+        const allActions = readLocalActionsLog();
+        const parPeriode = {};
+
+        allAlerts.forEach(a => {
+            const info = extraireAnneeMois(a);
+            if (!parPeriode[info.dossier]) parPeriode[info.dossier] = { alertes: [], historique: [] };
+            parPeriode[info.dossier].alertes.push(a);
+        });
+        allActions.forEach(h => {
+            const info = extraireAnneeMois(h);
+            if (!parPeriode[info.dossier]) parPeriode[info.dossier] = { alertes: [], historique: [] };
+            parPeriode[info.dossier].historique.push(h);
+        });
+
+        const payload = {
+            application: 'Gestion Des Alertes (GA) V1 © 2026 - 2027',
+            organisme: 'Barid Al-Maghrib - Direction Contrôle Générale',
+            formatVersion: '2.0-monthly-bundle',
+            dateExport: new Date().toISOString(),
+            totaux: { alertes: allAlerts.length, historique: allActions.length, periodes: Object.keys(parPeriode).length },
+            archivesParAnneeMois: parPeriode
+        };
+
+        const stamp = new Date().toISOString().slice(0, 10);
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `GA_V1_Archives_AnneeMois_${stamp}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        return payload.totaux;
+    }
+
+    async function getStorageStats() {
+        await readyPromise;
+        const alertsArr = readLocalAlerts();
+        const actionsArr = readLocalActionsLog();
+        const sharedArr = readLocalSharedAlerts();
+        let bytesApprox = 0;
+        try {
+            bytesApprox = JSON.stringify(alertsArr).length + JSON.stringify(actionsArr).length + JSON.stringify(sharedArr).length;
+        } catch (e) {}
+
+        let quotaBytes = 0;
+        let usageBytes = 0;
+        try {
+            if (navigator.storage && typeof navigator.storage.estimate === 'function') {
+                const est = await navigator.storage.estimate();
+                quotaBytes = est.quota || 0;
+                usageBytes = est.usage || 0;
+            }
+        } catch (e) {}
+
+        const idbOk = Boolean(await openIndexedDB());
+        const engine = idbOk
+            ? (storedInIndexedDBOnly ? 'IndexedDB (Haute capacité)' : 'IndexedDB + localStorage')
+            : 'localStorage';
+        const cfg = getGitHubConfig();
+
+        return {
+            engine,
+            storedInIndexedDBOnly,
+            bytesApprox,
+            quotaBytes,
+            usageBytes,
+            alertsCount: alertsArr.length,
+            actionsCount: actionsArr.length,
+            sharedCount: sharedArr.length,
+            githubRepo: `${cfg.owner}/${cfg.repo}`,
+            githubBranch: cfg.branch,
+            archiveFolder: cfg.archiveFolder,
+            githubConfigured: Boolean(getGitHubToken())
+        };
+    }
+
     window.GADatabase = {
+        ready: readyPromise,
         STORAGE_KEY,
         SHARED_STORAGE_KEY,
         ACTIONS_LOG_STORAGE_KEY,
+        DEFAULT_GITHUB_CONFIG,
         readLocalAlerts,
         writeLocalAlerts,
+        hydraterDepuisIndexedDB,
+        getStorageStats,
         syncFromFirestore,
         upsertAlert,
         deleteAlert,
@@ -1315,6 +2230,20 @@
         reinitialiserTousLesCompteursUtilisateur,
         readLocalActionsLog,
         enregistrerActionHistorique,
-        syncActionsLogFromFirestore
+        syncActionsLogFromFirestore,
+        getGitHubConfig,
+        setGitHubConfig,
+        configurerStockageGitHub,
+        getGitHubToken,
+        setGitHubToken,
+        configurerGitHubToken,
+        extraireAnneeMois,
+        archiverSurGitHub,
+        supprimerDeArchiveGitHub,
+        listerArchivesGitHub,
+        archiverTouteLaBDDSurGitHub,
+        restaurerDepuisGitHub,
+        construireResumeArchivesLocales,
+        exporterBackupJsonParMois
     };
 })();
