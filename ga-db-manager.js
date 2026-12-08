@@ -7,7 +7,11 @@
     'use strict';
 
     const STORAGE_KEY = 'ga_v1_bdd_alertes_store_v4';
+    const SHARED_STORAGE_KEY = 'ga_v1_shared_alerts_cache_v1';
+    const READ_STORAGE_PREFIX = 'ga_v1_read_shares_';
     const ALERTS_COLLECTION = 'ga_alertes';
+    const SHARED_COLLECTION = 'ga_alertes_partagees';
+    const READS_COLLECTION = 'ga_alertes_lues';
     const BACKUPS_COLLECTION = 'ga_backups';
     const AUDIT_COLLECTION = 'ga_audit_logs';
     const HIDDEN_COLLECTION = 'ga_user_hidden';
@@ -516,8 +520,288 @@
         return docs.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
     }
 
+    // =========================================================================
+    // PARTAGE CIBLÉ (TRANSMETTRE), DIFFUSION NATIONALE & ALERTES REÇUES (LU/NON LU)
+    // =========================================================================
+    function getReadKeyForUser(user) {
+        const u = user || (window.GAAuth && window.GAAuth.getCurrentUser());
+        const id = (u && (u.uid || u.username)) ? String(u.uid || u.username).toLowerCase() : 'anon';
+        return READ_STORAGE_PREFIX + id;
+    }
+
+    function readLocalSharedAlerts() {
+        try {
+            const raw = localStorage.getItem(SHARED_STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function writeLocalSharedAlerts(list) {
+        try {
+            localStorage.setItem(SHARED_STORAGE_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+        } catch (e) {}
+    }
+
+    function readLocalReadShareIds(user) {
+        try {
+            const raw = localStorage.getItem(getReadKeyForUser(user));
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function writeLocalReadShareIds(ids, user) {
+        try {
+            localStorage.setItem(getReadKeyForUser(user), JSON.stringify([...new Set(Array.isArray(ids) ? ids : [])]));
+        } catch (e) {}
+    }
+
+    function canReceiveSharedAlert(share, user) {
+        const u = user || (window.GAAuth && window.GAAuth.getCurrentUser());
+        if (!share || !u) return false;
+        const isSiege = window.GAAuth.isSiegeUser(u);
+        const audience = String(share.audienceKey || '').toUpperCase().trim();
+        if (audience === 'NATIONALE' || share.portee === 'NATIONALE') return true;
+        if (isSiege) return true;
+        if (audience === 'SIEGE_ONLY' || share.portee === 'SIEGE_UNIQUEMENT') return false;
+        const ur = window.GAAuth.normaliserRegion(u.region);
+        const orig = window.GAAuth.normaliserRegion(share.regionOrigine);
+        return (Boolean(ur) && (audience === `REGION_${ur}` || orig === ur)) ||
+               String(share.emetteur || '').toLowerCase() === String(u.username || '').toLowerCase();
+    }
+
+    async function runSharedAlertsQueryForRegionalUser(user, headers) {
+        const url = `${getBaseUrl()}:runQuery`;
+        const reg = window.GAAuth.normaliserRegion(user.region);
+        const queries = [
+            {
+                structuredQuery: {
+                    from: [{ collectionId: SHARED_COLLECTION }],
+                    where: { fieldFilter: { field: { fieldPath: 'audienceKey' }, op: 'EQUAL', value: { stringValue: 'NATIONALE' } } }
+                }
+            },
+            {
+                structuredQuery: {
+                    from: [{ collectionId: SHARED_COLLECTION }],
+                    where: { fieldFilter: { field: { fieldPath: 'audienceKey' }, op: 'EQUAL', value: { stringValue: `REGION_${reg}` } } }
+                }
+            },
+            {
+                structuredQuery: {
+                    from: [{ collectionId: SHARED_COLLECTION }],
+                    where: { fieldFilter: { field: { fieldPath: 'emetteur' }, op: 'EQUAL', value: { stringValue: user.username } } }
+                }
+            }
+        ];
+
+        const merged = new Map();
+        for (const body of queries) {
+            const resp = await fetchWithTimeout(url, { method: 'POST', headers, body: JSON.stringify(body) });
+            if (!resp.ok) {
+                const err = new Error(`Erreur requête alertes reçues Firestore (HTTP ${resp.status})`);
+                err.status = resp.status;
+                throw err;
+            }
+            const rows = await resp.json();
+            if (Array.isArray(rows)) {
+                rows.forEach(entry => {
+                    if (entry && entry.document) {
+                        const obj = docToObject(entry.document);
+                        const sid = obj.shareId || obj.id;
+                        if (sid) merged.set(sid, { ...obj, shareId: sid });
+                    }
+                });
+            }
+        }
+        return [...merged.values()];
+    }
+
+    async function syncSharedAlertsFromFirestore(silent = true) {
+        const cur = window.GAAuth && window.GAAuth.getCurrentUser();
+        if (!cur) return { shares: [], readIds: [] };
+        try {
+            const headers = await getAuthHeaders(false);
+            let remoteShares = [];
+            if (window.GAAuth.isAdmin(cur) || window.GAAuth.isSiegeUser(cur)) {
+                remoteShares = (await listCollectionDocs(SHARED_COLLECTION, headers)).map(d => ({ ...d, shareId: d.shareId || d.id }));
+            } else {
+                remoteShares = await runSharedAlertsQueryForRegionalUser(cur, headers);
+            }
+
+            remoteShares = remoteShares
+                .filter(s => canReceiveSharedAlert(s, cur))
+                .sort((a, b) => String(b.dateEnvoi || '').localeCompare(String(a.dateEnvoi || '')));
+
+            writeLocalSharedAlerts(remoteShares);
+
+            // Lectures individuelles de l'utilisateur connecté (ga_alertes_lues/{uid})
+            const localReads = new Set(readLocalReadShareIds(cur));
+            if (cur.uid) {
+                try {
+                    const rResp = await fetchWithTimeout(
+                        `${getBaseUrl()}/${READS_COLLECTION}/${encodeURIComponent(cur.uid)}`,
+                        { method: 'GET', headers }
+                    );
+                    if (rResp.ok) {
+                        const rObj = docToObject(await rResp.json());
+                        if (Array.isArray(rObj.readIds)) {
+                            rObj.readIds.forEach(id => localReads.add(id));
+                        }
+                    }
+                } catch (e) {}
+            }
+            const mergedReadIds = [...localReads];
+            writeLocalReadShareIds(mergedReadIds, cur);
+
+            try {
+                window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { count: remoteShares.length, readCount: mergedReadIds.length } }));
+            } catch (e) {}
+            return { shares: remoteShares, readIds: mergedReadIds };
+        } catch (err) {
+            if (!silent) console.warn('[GA Shared Alerts sync]', err.message || err);
+            const fallbackShares = readLocalSharedAlerts().filter(s => canReceiveSharedAlert(s, cur));
+            return { shares: fallbackShares, readIds: readLocalReadShareIds(cur) };
+        }
+    }
+
+    async function markSharedAlertAsRead(shareId) {
+        const cur = window.GAAuth && window.GAAuth.getCurrentUser();
+        if (!cur || !shareId) return [];
+        const currentIds = new Set(readLocalReadShareIds(cur));
+        const already = currentIds.has(shareId);
+        currentIds.add(shareId);
+        const list = [...currentIds];
+        writeLocalReadShareIds(list, cur);
+
+        try {
+            window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { readId: shareId } }));
+        } catch (e) {}
+
+        if (!already && cur.uid) {
+            try {
+                const headers = await getAuthHeaders(false);
+                await fetchWithTimeout(`${getBaseUrl()}/${READS_COLLECTION}/${encodeURIComponent(cur.uid)}`, {
+                    method: 'PATCH',
+                    headers,
+                    body: JSON.stringify(objectToFields({
+                        username: cur.username,
+                        readIds: list,
+                        updatedAt: new Date().toISOString()
+                    }))
+                });
+            } catch (e) {}
+        }
+        return list;
+    }
+
+    async function publishSharedAlert(alertObj, mode) {
+        const cur = window.GAAuth && window.GAAuth.getCurrentUser();
+        if (!cur || !alertObj) throw new Error('Données insuffisantes pour le partage.');
+        const isSiege = window.GAAuth.isSiegeUser(cur);
+        const typePartage = mode === 'DIFFUSION_NATIONALE' ? 'DIFFUSION_NATIONALE' : 'PARTAGEE';
+
+        if (typePartage === 'DIFFUSION_NATIONALE' && !isSiege) {
+            throw new Error('La diffusion nationale est strictement réservée aux comptes du Siège.');
+        }
+
+        const alertId = sanitizeDocId(alertObj.id);
+        const existingLocal = readLocalSharedAlerts();
+        if (existingLocal.some(s => s.alertId === alertId && s.typePartage === typePartage)) {
+            return { alreadySent: true, typePartage };
+        }
+
+        let audienceKey = '';
+        let portee = '';
+        let regionOrigine = '';
+        if (typePartage === 'DIFFUSION_NATIONALE') {
+            audienceKey = 'NATIONALE';
+            portee = 'NATIONALE';
+            regionOrigine = window.GAAuth.normaliserRegion(alertObj.regionConcernee) || 'SIEGE';
+        } else if (isSiege) {
+            audienceKey = 'SIEGE_ONLY';
+            portee = 'SIEGE_UNIQUEMENT';
+            regionOrigine = 'SIEGE';
+        } else {
+            const uReg = window.GAAuth.normaliserRegion(cur.region);
+            audienceKey = `REGION_${uReg}`;
+            portee = 'SIEGE_ET_REGION';
+            regionOrigine = uReg;
+        }
+
+        const nowIso = new Date().toISOString();
+        const shareId = sanitizeDocId(`sh-${typePartage === 'DIFFUSION_NATIONALE' ? 'nat' : 'trg'}-${alertId}`);
+        const shareDoc = {
+            id: shareId,
+            shareId,
+            alertId,
+            reference: alertObj.reference || '',
+            typePartage,
+            portee,
+            audienceKey,
+            emetteur: cur.username,
+            emetteurFonction: cur.fonction || cur.username,
+            emetteurRole: cur.role || '',
+            regionOrigine,
+            dateEnvoi: nowIso,
+            // Snapshot complet de la fiche pour consultation directe par tous les destinataires autorisés
+            dateAlerte: alertObj.dateAlerte || '',
+            regionConcernee: window.GAAuth.normaliserRegion(alertObj.regionConcernee),
+            centreConcerne: alertObj.centreConcerne || '',
+            controleur: alertObj.controleur || cur.username,
+            creePar: alertObj.creePar || cur.username,
+            etatAlerte: alertObj.etatAlerte || 'NON_CLOTUREE',
+            objet: alertObj.objet || '',
+            description: alertObj.description || '',
+            niveauRisque: alertObj.niveauRisque || 'ELEVE',
+            risqueIdentifie: alertObj.risqueIdentifie || '',
+            recommandation: alertObj.recommandation || '',
+            avisResponsable: alertObj.avisResponsable || '',
+            estModifiee: Boolean(alertObj.estModifiee),
+            estSuivi: Boolean(alertObj.estSuivi),
+            estTransmise: typePartage === 'PARTAGEE' ? true : Boolean(alertObj.estTransmise),
+            estDiffuseeNationale: typePartage === 'DIFFUSION_NATIONALE' ? true : Boolean(alertObj.estDiffuseeNationale)
+        };
+
+        // Mise à jour immédiate du cache local + marquage automatique comme lu pour l'émetteur
+        const updatedList = [shareDoc, ...existingLocal.filter(s => s.shareId !== shareId)];
+        writeLocalSharedAlerts(updatedList);
+        await markSharedAlertAsRead(shareId);
+
+        let cloudSynced = false;
+        let cloudError = '';
+        try {
+            const headers = await getAuthHeaders(false);
+            const resp = await fetchWithTimeout(`${getBaseUrl()}/${SHARED_COLLECTION}/${encodeURIComponent(shareId)}`, {
+                method: 'PATCH',
+                headers,
+                body: JSON.stringify(objectToFields(shareDoc))
+            });
+            if (resp.ok) {
+                cloudSynced = true;
+            } else {
+                cloudError = `HTTP ${resp.status}`;
+            }
+        } catch (err) {
+            cloudError = err.message || 'Réseau';
+        }
+
+        try {
+            window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { shareId, typePartage } }));
+        } catch (e) {}
+
+        return { alreadySent: false, shareDoc, cloudSynced, cloudError };
+    }
+
     window.GADatabase = {
         STORAGE_KEY,
+        SHARED_STORAGE_KEY,
         readLocalAlerts,
         writeLocalAlerts,
         syncFromFirestore,
@@ -533,6 +817,12 @@
         masquerAlertesUtilisateurActuel,
         listerMasquesUtilisateurs,
         restaurerMasquesUtilisateur,
-        listerJournalAudit
+        listerJournalAudit,
+        readLocalSharedAlerts,
+        readLocalReadShareIds,
+        canReceiveSharedAlert,
+        syncSharedAlertsFromFirestore,
+        publishSharedAlert,
+        markSharedAlertAsRead
     };
 })();
