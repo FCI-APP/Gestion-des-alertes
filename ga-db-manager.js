@@ -146,14 +146,64 @@
     }
 
     // Requête structurée pour les comptes régionaux (respecte les règles Firestore côté serveur)
+    function computeBddAudienceKey(alertObj) {
+        if (!alertObj) return 'SIEGE_ONLY';
+        if (Boolean(alertObj.estDiffuseeNationale) || String(alertObj.bddAudienceKey || '').toUpperCase() === 'NATIONALE') {
+            return 'NATIONALE';
+        }
+        const espace = String(alertObj.espaceSaisie || '').toUpperCase().trim();
+        const reg = window.GAAuth ? window.GAAuth.normaliserRegion(alertObj.regionConcernee) : String(alertObj.regionConcernee || '').toUpperCase().trim();
+        if (espace === 'SIEGE' || !reg || reg === 'SIEGE') {
+            return 'SIEGE_ONLY';
+        }
+        return `REGION_${reg}`;
+    }
+
     async function runAlertsQueryForRegionalUser(user, headers) {
         const baseParent = getBaseUrl().replace(/\/documents$/, '/documents');
         const url = `${baseParent}:runQuery`;
         const region = window.GAAuth.normaliserRegion(user.region);
         const username = user.username;
 
+        // Requêtes mono-champ (aucun index composite Firestore requis) + repli historique isolé
         const queries = [
-            // 1. Alertes régionales de sa région concernée
+            // 1. Alertes régionales de sa région concernée (clé mono-champ)
+            {
+                structuredQuery: {
+                    from: [{ collectionId: ALERTS_COLLECTION }],
+                    where: {
+                        fieldFilter: { field: { fieldPath: 'bddAudienceKey' }, op: 'EQUAL', value: { stringValue: `REGION_${region}` } }
+                    }
+                }
+            },
+            // 2. Alertes publiées au réseau national
+            {
+                structuredQuery: {
+                    from: [{ collectionId: ALERTS_COLLECTION }],
+                    where: {
+                        fieldFilter: { field: { fieldPath: 'bddAudienceKey' }, op: 'EQUAL', value: { stringValue: 'NATIONALE' } }
+                    }
+                }
+            },
+            // 3. Alertes créées par le contrôleur (y compris inter-régions)
+            {
+                structuredQuery: {
+                    from: [{ collectionId: ALERTS_COLLECTION }],
+                    where: {
+                        fieldFilter: { field: { fieldPath: 'creePar' }, op: 'EQUAL', value: { stringValue: username } }
+                    }
+                }
+            },
+            // 4. Alertes où il est désigné comme contrôleur
+            {
+                structuredQuery: {
+                    from: [{ collectionId: ALERTS_COLLECTION }],
+                    where: {
+                        fieldFilter: { field: { fieldPath: 'controleur' }, op: 'EQUAL', value: { stringValue: username } }
+                    }
+                }
+            },
+            // 5. Repli historique (anciennes alertes sans bddAudienceKey, isolé en try/catch)
             {
                 structuredQuery: {
                     from: [{ collectionId: ALERTS_COLLECTION }],
@@ -167,49 +217,39 @@
                         }
                     }
                 }
-            },
-            // 2. Alertes créées par le contrôleur (y compris inter-régions)
-            {
-                structuredQuery: {
-                    from: [{ collectionId: ALERTS_COLLECTION }],
-                    where: {
-                        fieldFilter: { field: { fieldPath: 'creePar' }, op: 'EQUAL', value: { stringValue: username } }
-                    }
-                }
-            },
-            // 3. Alertes où il est désigné comme contrôleur
-            {
-                structuredQuery: {
-                    from: [{ collectionId: ALERTS_COLLECTION }],
-                    where: {
-                        fieldFilter: { field: { fieldPath: 'controleur' }, op: 'EQUAL', value: { stringValue: username } }
-                    }
-                }
             }
         ];
 
         const merged = new Map();
+        let anySuccess = false;
+        let lastError = null;
         for (const body of queries) {
-            const resp = await fetchWithTimeout(url, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify(body)
-            });
-            if (!resp.ok) {
-                const err = new Error(`Erreur requête Firestore (${resp.status})`);
-                err.status = resp.status;
-                throw err;
-            }
-            const rows = await resp.json();
-            if (Array.isArray(rows)) {
-                rows.forEach(entry => {
-                    if (entry && entry.document) {
-                        const obj = docToObject(entry.document);
-                        if (obj.id) merged.set(obj.id, obj);
-                    }
+            try {
+                const resp = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify(body)
                 });
+                if (!resp.ok) {
+                    lastError = new Error(`Erreur requête Firestore (${resp.status})`);
+                    lastError.status = resp.status;
+                    continue;
+                }
+                anySuccess = true;
+                const rows = await resp.json();
+                if (Array.isArray(rows)) {
+                    rows.forEach(entry => {
+                        if (entry && entry.document) {
+                            const obj = docToObject(entry.document);
+                            if (obj.id) merged.set(obj.id, obj);
+                        }
+                    });
+                }
+            } catch (err) {
+                lastError = err;
             }
         }
+        if (!anySuccess && lastError) throw lastError;
         return [...merged.values()];
     }
 
@@ -245,12 +285,43 @@
                 } catch (e) {}
             }
 
-            const visibleRemote = remoteAlerts
-                .filter(a => !hiddenIds.has(a.id))
-                .map(a => ({
-                    ...a,
-                    regionConcernee: window.GAAuth.normaliserRegion(a.regionConcernee)
-                }));
+            const mergedMap = new Map();
+            remoteAlerts.forEach(a => {
+                if (a && a.id && !hiddenIds.has(a.id)) {
+                    mergedMap.set(a.id, {
+                        ...a,
+                        regionConcernee: window.GAAuth.normaliserRegion(a.regionConcernee)
+                    });
+                }
+            });
+
+            // Préserver et retenter la synchro des alertes archivées localement en attente de Cloud
+            const localPending = readLocalAlerts().filter(a => a && a._pendingCloudSync && a.id && !hiddenIds.has(a.id));
+            for (const pending of localPending) {
+                if (mergedMap.has(pending.id)) continue;
+                const cleanDoc = {
+                    ...pending,
+                    regionConcernee: window.GAAuth.normaliserRegion(pending.regionConcernee),
+                    bddAudienceKey: computeBddAudienceKey(pending)
+                };
+                delete cleanDoc._pendingCloudSync;
+                let pushed = false;
+                try {
+                    const pResp = await fetchWithTimeout(`${getBaseUrl()}/${ALERTS_COLLECTION}/${encodeURIComponent(sanitizeDocId(pending.id))}`, {
+                        method: 'PATCH',
+                        headers,
+                        body: JSON.stringify(objectToFields(cleanDoc))
+                    });
+                    if (pResp.ok) pushed = true;
+                } catch (e) {}
+                mergedMap.set(pending.id, pushed ? cleanDoc : pending);
+            }
+
+            const visibleRemote = [...mergedMap.values()].sort((a, b) => {
+                const ta = String(a.dateCreation || a.dateMaj || a.dateAlerte || '');
+                const tb = String(b.dateCreation || b.dateMaj || b.dateAlerte || '');
+                return tb.localeCompare(ta);
+            });
 
             writeLocalAlerts(visibleRemote);
             try {
@@ -269,20 +340,25 @@
         if (!alertObj) throw new Error('Alerte invalide.');
         const cur = window.GAAuth && window.GAAuth.getCurrentUser();
         const docId = sanitizeDocId(alertObj.id);
+        const normReg = window.GAAuth ? window.GAAuth.normaliserRegion(alertObj.regionConcernee) : alertObj.regionConcernee;
         const normalized = {
             ...alertObj,
             id: docId,
-            regionConcernee: window.GAAuth ? window.GAAuth.normaliserRegion(alertObj.regionConcernee) : alertObj.regionConcernee,
+            regionConcernee: normReg,
+            bddAudienceKey: computeBddAudienceKey({ ...alertObj, regionConcernee: normReg }),
             firebaseUid: (cur && cur.uid) || alertObj.firebaseUid || '',
             dateMaj: new Date().toISOString()
         };
+        delete normalized._pendingCloudSync;
 
-        // Mise à jour immédiate du cache local
-        const local = readLocalAlerts();
-        const idx = local.findIndex(a => a.id === docId);
-        if (idx >= 0) local[idx] = normalized;
-        else local.push(normalized);
+        // Mise à jour immédiate du cache local (en tête de liste)
+        const pendingLocal = { ...normalized, _pendingCloudSync: true };
+        const local = readLocalAlerts().filter(a => a.id !== docId);
+        local.unshift(pendingLocal);
         writeLocalAlerts(local);
+        try {
+            window.dispatchEvent(new CustomEvent('ga-db-synced', { detail: { id: docId, source: 'local-upsert' } }));
+        } catch (e) {}
 
         // Écriture Cloud Firestore
         const headers = await getAuthHeaders(false);
@@ -296,6 +372,14 @@
             err.status = resp.status;
             throw err;
         }
+
+        // Marquer comme synchronisé dans le cache local
+        const latestLocal = readLocalAlerts().filter(a => a.id !== docId);
+        latestLocal.unshift(normalized);
+        writeLocalAlerts(latestLocal);
+        try {
+            window.dispatchEvent(new CustomEvent('ga-db-synced', { detail: { id: docId, source: 'firestore-upsert' } }));
+        } catch (e) {}
         return normalized;
     }
 
