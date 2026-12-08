@@ -3363,6 +3363,13 @@
                 : (isSiegeUser(currentUser) ? 'NATIONAL' : 'REGION');
             changerNiveauAnalyse(initialLevel, { silent: true });
 
+            window.addEventListener('hashchange', () => {
+                const h = String(window.location.hash || '').replace('#', '').toUpperCase();
+                if (h === 'CENTRE' || h === 'REGION' || (h === 'NATIONAL' && isSiegeUser(currentUser))) {
+                    if (h !== activeLevel) changerNiveauAnalyse(h, { silent: true });
+                }
+            });
+
             if (window.GADatabase) {
                 window.GADatabase.syncFromFirestore(false);
                 setInterval(() => {
