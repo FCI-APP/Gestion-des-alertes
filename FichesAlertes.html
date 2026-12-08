@@ -1587,18 +1587,17 @@
 
             function loadStore() {
                 try {
-                    const raw = localStorage.getItem(STORAGE_KEY);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (Array.isArray(parsed)) {
-                            alerts = parsed.map(a => ({
-                                ...a,
-                                regionConcernee: normaliserRegion(a.regionConcernee),
-                                etatAlerte: normalizeEtat(a.etatAlerte || a.statut) || 'NON_CLOTUREE',
-                                niveauRisque: normalizeRisque(a.niveauRisque) || 'ELEVE'
-                            }));
-                            return;
-                        }
+                    const source = (window.GADatabase && typeof window.GADatabase.readLocalAlerts === 'function')
+                        ? window.GADatabase.readLocalAlerts()
+                        : JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                    if (Array.isArray(source)) {
+                        alerts = source.map(a => ({
+                            ...a,
+                            regionConcernee: normaliserRegion(a.regionConcernee),
+                            etatAlerte: normalizeEtat(a.etatAlerte || a.statut) || 'NON_CLOTUREE',
+                            niveauRisque: normalizeRisque(a.niveauRisque) || 'ELEVE'
+                        }));
+                        return;
                     }
                 } catch (e) {}
                 alerts = [];
@@ -1606,7 +1605,11 @@
 
             function saveStore() {
                 try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+                    if (window.GADatabase && typeof window.GADatabase.writeLocalAlerts === 'function') {
+                        window.GADatabase.writeLocalAlerts(alerts);
+                    } else {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+                    }
                     return true;
                 } catch (e) {
                     return false;
