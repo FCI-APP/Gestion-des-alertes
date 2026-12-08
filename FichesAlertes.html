@@ -874,18 +874,18 @@
                     </div>
                     <div class="space-actions">
                         <button type="button" id="btn-archiver" class="btn btn-sm">Archiver</button>
-                        <button type="button" id="btn-transmettre" class="btn btn-sm" title="Transmettre cette alerte (Contrôleur : Siège + votre région | Siège : comptes du Siège uniquement)">
+                        <button type="button" id="btn-transmettre" class="btn btn-sm" title="Partager cette alerte (Contrôleur : Siège + votre région | Siège : comptes du Siège uniquement)">
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                            <span id="btn-transmettre-label">Transmettre</span>
+                            <span id="btn-transmettre-label">Partager</span>
                         </button>
-                        <button type="button" id="btn-alertes-recues" class="btn btn-sm" title="Consulter les alertes transmises et les diffusions nationales reçues">
+                        <button type="button" id="btn-alertes-recues" class="btn btn-sm" title="Afficher les alertes partagées et publiées reçues">
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                            <span>Alertes reçues</span>
+                            <span>Afficher les alertes</span>
                             <span class="notif-badge is-zero" id="received-unread-badge">0</span>
                         </button>
-                        <button type="button" id="btn-diffusion-nationale" class="btn btn-sm btn-diffusion" style="display:none;" title="Diffusion nationale (Siège uniquement) : relayer cette alerte à l'ensemble du réseau (toutes régions + Siège)">
+                        <button type="button" id="btn-diffusion-nationale" class="btn btn-sm btn-diffusion" style="display:none;" title="Publier (Siège uniquement) : diffuser cette alerte à l'ensemble du réseau (toutes régions + Siège)">
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-                            <span id="btn-diffusion-label">Diffusion nationale</span>
+                            <span id="btn-diffusion-label">Publier</span>
                         </button>
                     </div>
                 </div>
@@ -960,11 +960,11 @@
                     </span>
                     <span id="form-transmise-tag" class="transmise-tag" style="display:none;">
                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                        Transmise
+                        Partagée
                     </span>
                     <span id="form-diffusee-tag" class="diffusee-tag" style="display:none;">
                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-                        Diffusée au réseau
+                        Publiée au réseau
                     </span>
                 </div>
                 <h2 id="sheet-main-title">Fiche des alertes</h2>
@@ -1123,7 +1123,7 @@
         <div class="received-panel">
             <div class="received-head">
                 <div>
-                    <h3 id="received-modal-title">Alertes reçues — Partages ciblés &amp; Diffusions nationales</h3>
+                    <h3 id="received-modal-title">Afficher les alertes — Partages ciblés &amp; Publications nationales</h3>
                     <p id="received-modal-subtitle">Cliquez sur une alerte pour l'ouvrir dans la Fiche des alertes (votre compteur personnel se décrémente automatiquement).</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1647,13 +1647,13 @@
                 el.formDiffuseeTag.style.display = isDiffuseeFlag ? 'inline-flex' : 'none';
 
                 if (el.btnTransmettreLabel) {
-                    el.btnTransmettreLabel.textContent = isTransmiseFlag ? 'Transmise ✓' : 'Transmettre';
+                    el.btnTransmettreLabel.textContent = isTransmiseFlag ? 'Partagée ✓' : 'Partager';
                 }
                 if (el.btnTransmettre) {
                     el.btnTransmettre.classList.toggle('is-sent-badge', isTransmiseFlag);
                 }
                 if (el.btnDiffusionLabel) {
-                    el.btnDiffusionLabel.textContent = isDiffuseeFlag ? 'Diffusée ✓' : 'Diffusion nationale';
+                    el.btnDiffusionLabel.textContent = isDiffuseeFlag ? 'Publiée ✓' : 'Publier';
                 }
                 if (el.btnDiffusionNationale) {
                     el.btnDiffusionNationale.classList.toggle('is-sent-badge', isDiffuseeFlag);
@@ -2365,11 +2365,11 @@
                 // Diffusion nationale : strictement réservée au Siège (Directeur, Administrateur, 5 Chefs de service)
                 el.btnDiffusionNationale.style.display = siege ? 'inline-flex' : 'none';
                 el.btnTransmettre.title = siege
-                    ? 'Transmettre cette alerte aux comptes du Siège uniquement (les contrôleurs régionaux sont exclus)'
-                    : `Transmettre cette alerte au Siège et à votre région (${normaliserRegion(currentUser.region)})`;
+                    ? 'Partager cette alerte aux comptes du Siège uniquement (les contrôleurs régionaux sont exclus)'
+                    : `Partager cette alerte avec le Siège et votre région (${normaliserRegion(currentUser.region)})`;
                 el.rcvScopeLabel.textContent = siege
-                    ? 'Périmètre reçu : Toutes les alertes transmises + Diffusions nationales'
-                    : `Périmètre reçu : Alertes de votre région (${normaliserRegion(currentUser.region)}) + Diffusions nationales`;
+                    ? 'Périmètre reçu : Toutes les alertes partagées + Publications nationales'
+                    : `Périmètre reçu : Alertes de votre région (${normaliserRegion(currentUser.region)}) + Publications nationales`;
             }
 
             async function ensureAlertRecordForSharing() {
@@ -2426,7 +2426,7 @@
                 try {
                     const res = await window.GADatabase.publishSharedAlert(record, 'PARTAGEE');
                     if (res.alreadySent) {
-                        showToast('Cette alerte a déjà été transmise.');
+                        showToast('Cette alerte a déjà été partagée.');
                         updateColorVisualsAndCenterSummary();
                         return;
                     }
@@ -2442,11 +2442,11 @@
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
                     const msg = isSiegeUser(currentUser)
-                        ? 'Alerte transmise aux comptes du Siège uniquement.'
-                        : `Alerte transmise au Siège et à votre région (${normaliserRegion(currentUser.region)}).`;
+                        ? 'Alerte partagée avec les comptes du Siège uniquement.'
+                        : `Alerte partagée avec le Siège et votre région (${normaliserRegion(currentUser.region)}).`;
                     showToast(res.cloudSynced ? msg : `${msg} (synchro Cloud : publiez les règles firestore.rules)`);
                 } catch (err) {
-                    showToast(err && err.message ? err.message : 'Erreur lors de la transmission.');
+                    showToast(err && err.message ? err.message : 'Erreur lors du partage.');
                 } finally {
                     el.btnTransmettre.disabled = false;
                 }
@@ -2454,20 +2454,20 @@
 
             async function diffuserNationaleAction() {
                 if (!isSiegeUser(currentUser)) {
-                    showToast('La diffusion nationale est strictement réservée au Siège.');
+                    showToast('La publication nationale est strictement réservée au Siège.');
                     return;
                 }
                 const record = await ensureAlertRecordForSharing();
                 if (!record) return;
                 if (!window.GADatabase || typeof window.GADatabase.publishSharedAlert !== 'function') {
-                    showToast('Module de diffusion indisponible.');
+                    showToast('Module de publication indisponible.');
                     return;
                 }
                 el.btnDiffusionNationale.disabled = true;
                 try {
                     const res = await window.GADatabase.publishSharedAlert(record, 'DIFFUSION_NATIONALE');
                     if (res.alreadySent) {
-                        showToast('Cette alerte a déjà fait l\'objet d\'une diffusion nationale.');
+                        showToast('Cette alerte a déjà été publiée au réseau national.');
                         updateColorVisualsAndCenterSummary();
                         return;
                     }
@@ -2481,10 +2481,10 @@
                     }
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
-                    const msg = 'Alerte diffusée au réseau national (Siège et toutes les régions).';
+                    const msg = 'Alerte publiée sur l\'ensemble du réseau national (Siège et toutes les régions).';
                     showToast(res.cloudSynced ? msg : `${msg} (synchro Cloud : publiez les règles firestore.rules)`);
                 } catch (err) {
-                    showToast(err && err.message ? err.message : 'Erreur lors de la diffusion nationale.');
+                    showToast(err && err.message ? err.message : 'Erreur lors de la publication.');
                 } finally {
                     el.btnDiffusionNationale.disabled = false;
                 }
