@@ -1753,7 +1753,7 @@
                 el.formSuiviTag.style.display = isSuiviFlag ? 'inline-flex' : 'none';
                 el.formModifTag.style.display = isModifieeFlag ? 'inline-flex' : 'none';
                 el.formTransmiseTag.style.display = isTransmiseFlag ? 'inline-flex' : 'none';
-                el.formDiffuseeTag.style.display = isDiffuseeFlag ? 'inline-flex' : 'none';
+                el.formDiffuseeTag.style.display = (isSiegeUser(currentUser) && isDiffuseeFlag) ? 'inline-flex' : 'none';
 
                 if (el.btnTransmettreLabel) {
                     el.btnTransmettreLabel.textContent = isTransmiseFlag ? 'Partagée ✓' : 'Partager';
@@ -2532,14 +2532,22 @@
             function applySharingRoleVisibility() {
                 const siege = isSiegeUser(currentUser);
                 // Diffusion nationale (Publier) : strictement réservée au Siège (Directeur, Administrateur, 5 Chefs de service)
-                el.btnDiffusionNationale.hidden = !siege;
-                el.btnDiffusionNationale.style.display = siege ? 'inline-flex' : 'none';
+                if (el.btnDiffusionNationale) {
+                    el.btnDiffusionNationale.hidden = !siege;
+                    el.btnDiffusionNationale.style.display = siege ? 'inline-flex' : 'none';
+                    if (!siege && el.btnDiffusionNationale.parentNode) {
+                        el.btnDiffusionNationale.parentNode.removeChild(el.btnDiffusionNationale);
+                    }
+                }
+                if (!siege && el.publishAlertsModal && el.publishAlertsModal.parentNode) {
+                    el.publishAlertsModal.parentNode.removeChild(el.publishAlertsModal);
+                }
                 el.btnTransmettre.title = siege
                     ? 'Partager cette alerte aux comptes du Siège uniquement (les contrôleurs régionaux sont exclus)'
                     : `Partager cette alerte avec le Siège et votre région (${normaliserRegion(currentUser.region)})`;
                 el.rcvScopeLabel.textContent = siege
                     ? 'Périmètre reçu : Toutes les alertes partagées + Publications nationales'
-                    : `Périmètre reçu : Alertes de votre région (${normaliserRegion(currentUser.region)}) + Publications nationales`;
+                    : `Périmètre reçu : Alertes de votre région (${normaliserRegion(currentUser.region)}) + Alertes diffusées par le Siège`;
                 if (el.btnViderReceived) {
                     el.btnViderReceived.title = isAdmin(currentUser)
                         ? 'Vider toutes les alertes partagées/publiées de l\'espace Afficher les alertes (Administrateur)'
@@ -2815,7 +2823,10 @@
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
                     renderPublishQueueBadge();
-                    const baseMsg = `Alerte « ${truncate(record.objet || 'Alerte', 50)} » publiée sur l'ensemble du réseau national (Siège et toutes les régions).`;
+                    const srcOrig = normaliserRegion(record.sourceRegionOrigine || record.regionOrigine || record.regionCreateur || '');
+                    const baseMsg = (srcOrig && srcOrig !== 'SIEGE')
+                        ? `Alerte « ${truncate(record.objet || 'Alerte', 50)} » publiée aux autres régions (hors créateur et région ${srcOrig} qui disposent déjà de l'alerte).`
+                        : `Alerte « ${truncate(record.objet || 'Alerte', 50)} » publiée à l'ensemble des régions du réseau.`;
                     showToast(res.cloudSynced ? baseMsg : `${baseMsg} (synchro Cloud : publiez les règles firestore.rules)`);
                 } catch (err) {
                     showToast(err && err.message ? err.message : 'Erreur lors de la publication.');
@@ -2853,10 +2864,23 @@
                         ? window.GADatabase.readLocalHiddenShareIds(currentUser)
                         : []
                 );
-                const all = window.GADatabase.readLocalSharedAlerts()
+                const rawAll = window.GADatabase.readLocalSharedAlerts();
+                // Identifier les alertes déjà reçues via un partage initial (PARTAGEE) pour éviter tout doublon lors d'une publication nationale
+                const alreadySharedAlertIds = new Set(
+                    rawAll
+                        .filter(s => s && s.typePartage === 'PARTAGEE' && window.GADatabase.canReceiveSharedAlert(s, currentUser))
+                        .map(s => s.alertId || s.id)
+                );
+                const all = rawAll
                     .filter(s => {
+                        if (!s) return false;
                         const sid = s.shareId || s.id;
-                        return sid && !hiddenSet.has(sid) && window.GADatabase.canReceiveSharedAlert(s, currentUser);
+                        if (!sid || hiddenSet.has(sid)) return false;
+                        if (!window.GADatabase.canReceiveSharedAlert(s, currentUser)) return false;
+                        const isNat = s.typePartage === 'DIFFUSION_NATIONALE' || s.portee === 'NATIONALE';
+                        const aid = s.alertId || s.id;
+                        if (isNat && alreadySharedAlertIds.has(aid)) return false;
+                        return true;
                     })
                     .sort((a, b) => String(b.dateEnvoi || '').localeCompare(String(a.dateEnvoi || '')));
                 const readSet = new Set(window.GADatabase.readLocalReadShareIds(currentUser));
@@ -2915,7 +2939,7 @@
                     const isAlreadyPublished = isNat || publishedAlertIds.has(aid);
                     const isArchivedInBdd = Boolean(s.alertId && alerts.some(a => a.id === s.alertId));
                     const typeBadge = isNat
-                        ? '<span class="diffusee-tag">Publiée au réseau</span>'
+                        ? (siege ? '<span class="diffusee-tag">Publiée au réseau</span>' : '<span class="transmise-tag">Diffusée par le Siège</span>')
                         : '<span class="transmise-tag">Partagée</span>';
                     const archiveBadge = isArchivedInBdd
                         ? ''
@@ -2931,7 +2955,7 @@
                            </div>`
                         : '';
 
-                    return `<div class="received-item ${isNat ? 'is-national' : ''} ${receivedTab === 'UNREAD' ? 'is-unread' : ''}" role="button" tabindex="0" data-share-id="${escapeHtml(sid)}">
+                    return `<div class="received-item ${isNat && siege ? 'is-national' : ''} ${receivedTab === 'UNREAD' ? 'is-unread' : ''}" role="button" tabindex="0" data-share-id="${escapeHtml(sid)}">
                         <div class="received-item-top">
                             <span class="received-item-title">${unreadDot}${escapeHtml(s.objet || 'Alerte sans objet')}</span>
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -2942,8 +2966,8 @@
                             </div>
                         </div>
                         <div class="received-item-meta">
-                            <span><strong>Créateur :</strong> ${escapeHtml(s.emetteur || s.controleur || '—')}</span>
-                            <span><strong>Région d'origine :</strong> ${escapeHtml(s.regionOrigine || s.regionConcernee || '—')}</span>
+                            <span><strong>Créateur :</strong> ${escapeHtml(s.sourceCreateur || s.creePar || s.emetteur || s.controleur || '—')}</span>
+                            <span><strong>Région d'origine :</strong> ${escapeHtml(s.sourceRegionOrigine || s.regionOrigine || s.regionConcernee || '—')}</span>
                             <span><strong>Centre :</strong> ${escapeHtml(s.centreConcerne || '—')}</span>
                             <span><strong>Envoyée le :</strong> ${escapeHtml(formatDateTimeFR(s.dateEnvoi))}</span>
                         </div>

@@ -718,7 +718,20 @@
         if (!share || !u) return false;
         const isSiege = window.GAAuth.isSiegeUser(u);
         const audience = String(share.audienceKey || '').toUpperCase().trim();
-        if (audience === 'NATIONALE' || share.portee === 'NATIONALE') return true;
+        const isNat = audience === 'NATIONALE' || share.portee === 'NATIONALE' || share.typePartage === 'DIFFUSION_NATIONALE';
+        if (isNat) {
+            if (isSiege) return true;
+            const uName = String(u.username || '').trim().toLowerCase();
+            const uReg = window.GAAuth.normaliserRegion(u.region);
+            const srcCreator = String(share.sourceCreateur || share.creePar || '').trim().toLowerCase();
+            const srcCtrl = String(share.controleur || '').trim().toLowerCase();
+            const srcReg = window.GAAuth.normaliserRegion(share.sourceRegionOrigine || share.regionOrigine);
+            // Le contrôleur créateur et les contrôleurs de sa région disposent déjà de l'alerte
+            if (srcCreator && uName === srcCreator) return false;
+            if (srcCtrl && uName === srcCtrl && srcReg && srcReg !== 'SIEGE') return false;
+            if (srcReg && srcReg !== 'SIEGE' && uReg && uReg === srcReg) return false;
+            return true;
+        }
         if (isSiege) return true;
         if (audience === 'SIEGE_ONLY' || share.portee === 'SIEGE_UNIQUEMENT') return false;
         const ur = window.GAAuth.normaliserRegion(u.region);
@@ -1037,7 +1050,12 @@
         if (typePartage === 'DIFFUSION_NATIONALE') {
             audienceKey = 'NATIONALE';
             portee = 'NATIONALE';
-            regionOrigine = window.GAAuth.normaliserRegion(alertObj.regionOrigine || alertObj.regionConcernee) || 'SIEGE';
+            regionOrigine = window.GAAuth.normaliserRegion(
+                alertObj.sourceRegionOrigine ||
+                alertObj.regionOrigine ||
+                alertObj.regionCreateur ||
+                (String(alertObj.espaceSaisie || '').toUpperCase() === 'SIEGE' ? 'SIEGE' : alertObj.regionConcernee)
+            ) || 'SIEGE';
         } else if (isSiege) {
             audienceKey = 'SIEGE_ONLY';
             portee = 'SIEGE_UNIQUEMENT';
@@ -1048,6 +1066,8 @@
             portee = 'SIEGE_ET_REGION';
             regionOrigine = uReg;
         }
+        const sourceCreateur = alertObj.sourceCreateur || alertObj.creePar || alertObj.emetteur || cur.username;
+        const sourceRegionOrigine = regionOrigine;
 
         const nowIso = new Date().toISOString();
         const shareId = sanitizeDocId(`sh-${typePartage === 'DIFFUSION_NATIONALE' ? 'nat' : 'trg'}-${alertId}`);
@@ -1063,6 +1083,8 @@
             emetteurFonction: cur.fonction || cur.username,
             emetteurRole: cur.role || '',
             regionOrigine,
+            sourceRegionOrigine,
+            sourceCreateur,
             dateEnvoi: nowIso,
             // Snapshot complet de la fiche pour consultation directe (même avant archivage en BDD)
             dateAlerte: alertObj.dateAlerte || '',
