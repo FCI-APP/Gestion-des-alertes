@@ -1180,7 +1180,7 @@
             <div class="received-head">
                 <div>
                     <h3 id="received-modal-title">Afficher les alertes — Partages ciblés &amp; Publications nationales</h3>
-                    <p id="received-modal-subtitle">Cliquez sur une alerte pour l'ouvrir dans la Fiche des alertes (votre compteur personnel se décrémente automatiquement).</p>
+                    <p id="received-modal-subtitle">Cliquez sur « Consulter la fiche » (ou sur une alerte) pour l'ouvrir dans la Fiche des alertes (votre compteur personnel se décrémente automatiquement).</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <button type="button" id="btn-refresh-received" class="btn btn-sm">Actualiser</button>
@@ -3130,11 +3130,15 @@
                     const unreadDot = receivedTab === 'UNREAD' ? '<span class="unread-dot" title="Non lue"></span>' : '';
 
                     // Bouton Publier dans « Afficher les alertes » : STRICTEMENT réservé au Siège uniquement
-                    const siegePublishActionHtml = (siege && !isAlreadyPublished)
-                        ? `<div class="publish-item-actions" style="margin-top:4px;">
-                               <button type="button" class="btn btn-sm btn-diffusion" data-rcv-publish="${escapeHtml(sid)}">Publier</button>
-                           </div>`
+                    const siegePublishBtnHtml = (siege && !isAlreadyPublished)
+                        ? `<button type="button" class="btn btn-sm btn-diffusion" data-rcv-publish="${escapeHtml(sid)}">Publier</button>`
                         : '';
+
+                    // Bouton « Consulter la fiche » affiché en dessous de chaque alerte pour TOUS les comptes
+                    const itemActionsHtml = `<div class="publish-item-actions" style="margin-top:4px;">
+                        <button type="button" class="btn btn-sm" data-rcv-open="${escapeHtml(sid)}">Consulter la fiche</button>
+                        ${siegePublishBtnHtml}
+                    </div>`;
 
                     return `<div class="received-item ${isNat && siege ? 'is-national' : ''} ${receivedTab === 'UNREAD' ? 'is-unread' : ''}" role="button" tabindex="0" data-share-id="${escapeHtml(sid)}">
                         <div class="received-item-top">
@@ -3152,7 +3156,7 @@
                             <span><strong>Centre :</strong> ${escapeHtml(s.centreConcerne || '—')}</span>
                             <span><strong>Envoyée le :</strong> ${escapeHtml(formatDateTimeFR(s.dateEnvoi))}</span>
                         </div>
-                        ${siegePublishActionHtml}
+                        ${itemActionsHtml}
                     </div>`;
                 }).join('');
             }
@@ -3377,6 +3381,15 @@
                     if (found) await publishRecordToNetwork(found, pubBtn);
                     return;
                 }
+                const openBtn = e.target.closest('button[data-rcv-open]');
+                if (openBtn) {
+                    e.stopPropagation();
+                    const sid = openBtn.dataset.rcvOpen;
+                    const all = window.GADatabase ? window.GADatabase.readLocalSharedAlerts() : [];
+                    const found = all.find(s => (s.shareId || s.id) === sid);
+                    if (found) openReceivedShareInForm(found);
+                    return;
+                }
                 const itemCard = e.target.closest('[data-share-id]');
                 if (!itemCard) return;
                 const sid = itemCard.dataset.shareId;
@@ -3386,7 +3399,7 @@
             });
             el.receivedAlertsList.addEventListener('keydown', (e) => {
                 if (e.key !== 'Enter' && e.key !== ' ') return;
-                if (e.target.closest('button[data-rcv-publish]')) return;
+                if (e.target.closest('button[data-rcv-publish], button[data-rcv-open]')) return;
                 const itemCard = e.target.closest('[data-share-id]');
                 if (!itemCard) return;
                 e.preventDefault();
