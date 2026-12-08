@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guide d'utilisation — Gestion des Alertes (GA) V1 | Barid Al-Maghrib</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="ga-auth.js"></script>
+    <script src="ga-guide-data.js"></script>
+    <style>
+        :root {
+            --yellow-bg: #FFF3A1;
+            --yellow-surface: #FFF9D2;
+            --yellow-surface-elevated: #FFFDF0;
+            --yellow-sidebar: #FFD60A;
+            --yellow-band: #FFE45E;
+            --yellow-hover: #FFEA7A;
+            --yellow-input: #FFFDF2;
+
+            --blue-ink: #082567;
+            --blue-strong: #0D3B8E;
+            --blue-muted: #1E448A;
+            --blue-btn: #0D3B8E;
+            --blue-btn-hover: #1554C4;
+            --blue-btn-active: #082567;
+            --blue-border: rgba(8, 37, 103, 0.24);
+            --blue-border-strong: rgba(8, 37, 103, 0.48);
+
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 2px 8px rgba(8, 37, 103, 0.10);
+            --shadow-md: 0 8px 22px rgba(8, 37, 103, 0.14);
+            --sidebar-width: 268px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--yellow-bg);
+            color: var(--blue-ink);
+            display: flex;
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* ==================== BOUTONS BLEUS INSTITUTIONNELS ==================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--blue-ink);
+            background: var(--blue-btn);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+            white-space: nowrap;
+        }
+        .btn:hover:not(:disabled) {
+            background: var(--blue-btn-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(8, 37, 103, 0.26);
+        }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-sm { padding: 7px 12px; font-size: 0.79rem; }
+        .btn-gold {
+            background: var(--yellow-sidebar);
+            color: var(--blue-ink);
+            border: 2px solid var(--blue-ink);
+        }
+        .btn-gold:hover:not(:disabled) {
+            background: #FFE45E;
+            color: var(--blue-ink);
+        }
+        .btn-icon { width: 15px; height: 15px; flex-shrink: 0; }
+
+        /* ==================== BARRE LATÉRALE GAUCHE (IDENTIQUE GA V1) ==================== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--yellow-sidebar);
+            border-right: 2px solid var(--blue-ink);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: fixed;
+            inset: 0 auto 0 0;
+            z-index: 200;
+            box-shadow: 4px 0 18px rgba(8, 37, 103, 0.12);
+            overflow-y: auto;
+        }
+
+        .sidebar-top { display: flex; flex-direction: column; }
+
+        .sidebar-header {
+            padding: 18px 14px 15px;
+            text-align: center;
+            border-bottom: 2px solid var(--blue-ink);
+            background: linear-gradient(180deg, #FFE14D 0%, #FFD60A 100%);
+        }
+
+        .sidebar-logo-frame {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #FFFFFF; padding: 6px 12px; border-radius: 10px;
+            border: 2px solid var(--blue-ink); box-shadow: 0 4px 10px rgba(8, 37, 103, 0.14);
+            margin-bottom: 10px;
+        }
+        .sidebar-logo-frame img { height: 42px; width: auto; display: block; object-fit: contain; }
+        .sidebar-header h2 { font-size: 0.86rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--blue-ink); line-height: 1.3; }
+        .sidebar-header .subtitle { font-size: 0.72rem; font-weight: 700; color: var(--blue-strong); margin-top: 3px; text-transform: uppercase; }
+        .sidebar-app-pill {
+            display: inline-block; margin-top: 9px; padding: 4px 11px; border-radius: 999px;
+            background: var(--blue-ink); color: var(--yellow-sidebar);
+            font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+        }
+
+        .sidebar-nav-title {
+            padding: 13px 16px 6px; font-size: 0.70rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.08em; color: var(--blue-muted);
+        }
+
+        .sidebar-nav { list-style: none; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+        .sidebar-nav li a {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 11px 12px; border-radius: var(--radius-sm);
+            border: 1.5px solid var(--blue-ink); background: var(--blue-btn); color: #FFFFFF;
+            text-decoration: none; font-size: 0.83rem; font-weight: 700;
+            transition: background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+        }
+        .sidebar-nav li a:hover { background: var(--blue-btn-hover); transform: translateX(2px); }
+        .sidebar-nav li.active > a {
+            background: var(--blue-btn-active); border: 2px solid var(--blue-ink);
+            box-shadow: inset 4px 0 0 var(--yellow-sidebar), 0 4px 12px rgba(8, 37, 103, 0.28);
+        }
+
+        .badge-status { font-size: 0.63rem; padding: 3px 7px; border-radius: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+        .badge-active, .badge-admin { background: var(--yellow-sidebar); color: var(--blue-ink); }
+
+        .sidebar-subnav {
+            list-style: none; margin: 7px 0 2px 10px; padding: 4px 0 4px 10px;
+            border-left: 2.5px solid var(--blue-ink); display: flex; flex-direction: column; gap: 6px;
+        }
+        .sidebar-sublink {
+            width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 11px;
+            border-radius: var(--radius-sm); border: 1.5px solid var(--blue-ink);
+            background: var(--yellow-surface); color: var(--blue-ink);
+            font-family: inherit; font-size: 0.80rem; font-weight: 800; text-align: left; cursor: pointer;
+            transition: background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+        }
+        .sidebar-sublink:hover:not(:disabled) {
+            background: var(--yellow-hover); transform: translateX(2px); box-shadow: 0 2px 8px rgba(8, 37, 103, 0.14);
+        }
+        .sidebar-sublink:disabled {
+            opacity: 0.48; cursor: not-allowed; background: rgba(255, 249, 210, 0.62); color: var(--blue-muted);
+        }
+        .sub-icon { width: 14px; height: 14px; flex-shrink: 0; }
+
+        .sidebar-bottom { display: flex; flex-direction: column; }
+        .sidebar-user-box {
+            margin: 10px 12px 12px; padding: 13px 12px; background: var(--yellow-surface);
+            border: 1.5px solid var(--blue-ink); border-radius: var(--radius-sm);
+            display: flex; flex-direction: column; gap: 4px; text-align: center;
+        }
+        .sidebar-account-type { font-size: 0.78rem; font-weight: 800; color: var(--blue-strong); }
+        .sidebar-user-name { font-size: 1rem; font-weight: 800; color: var(--blue-ink); letter-spacing: 0.02em; }
+        .sidebar-user-region { font-size: 0.82rem; font-weight: 700; color: var(--blue-muted); margin-bottom: 6px; }
+        .btn-sidebar-logout { width: 100%; padding: 8px 12px; font-size: 0.82rem; }
+        .sidebar-footer {
+            padding: 10px 12px 13px; text-align: center; font-size: 0.72rem; font-weight: 700;
+            color: var(--blue-ink); border-top: 1.5px solid var(--blue-border);
+        }
+
+        /* ==================== CONTENU PRINCIPAL ==================== */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            width: calc(100% - var(--sidebar-width));
+            padding: 20px 24px 60px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .mobile-menu-btn { display: none; }
+
+        /* EN-TÊTE BLEU INSTITUTIONNEL (STYLE FCI ADAPTÉ GA V1) */
+        .guide-header {
+            background: linear-gradient(135deg, #082567 0%, #0D3B8E 72%, #1554C4 100%);
+            color: #FFFBE0;
+            border: 2px solid #04153D;
+            border-bottom: 5px solid var(--yellow-sidebar);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            box-shadow: var(--shadow-md);
+        }
+        .guide-header-top {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 14px; flex-wrap: wrap;
+        }
+        .guide-header h1 { font-size: 1.38rem; font-weight: 800; color: #FFFFFF; line-height: 1.25; }
+        .guide-header p { font-size: 0.84rem; font-weight: 600; color: #FFE97F; margin-top: 5px; max-width: 780px; }
+        .header-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .h-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+            background: rgba(255, 255, 255, 0.14); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.28);
+        }
+        .h-pill-gold { background: var(--yellow-sidebar); color: var(--blue-ink); border-color: var(--yellow-sidebar); }
+        .h-pill-ok { background: #DCFCE7; color: #14532D; border-color: #15803D; }
+        .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+        /* RECHERCHE & FILTRE PROFIL */
+        .control-strip {
+            background: var(--yellow-surface);
+            border: 2px solid var(--blue-ink);
+            border-radius: var(--radius-md);
+            padding: 15px 18px;
+            box-shadow: var(--shadow-sm);
+            display: flex; flex-direction: column; gap: 11px;
+        }
+        .search-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .search-input-wrap { position: relative; flex: 1; min-width: 240px; }
+        .search-input-wrap input {
+            width: 100%; padding: 10px 36px 10px 14px;
+            background: var(--yellow-input); color: var(--blue-ink);
+            border: 1.5px solid var(--blue-strong); border-radius: var(--radius-sm);
+            font-family: inherit; font-size: 0.86rem; font-weight: 600;
+        }
+        .search-input-wrap input:focus {
+            outline: none; border-color: var(--blue-ink); box-shadow: 0 0 0 3px rgba(13, 59, 142, 0.20);
+        }
+        .search-clear-btn {
+            position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+            width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--blue-ink);
+            background: var(--yellow-band); color: var(--blue-ink); font-weight: 800; font-size: 0.75rem;
+            cursor: pointer; display: none; align-items: center; justify-content: center;
+        }
+        .search-clear-btn.visible { display: inline-flex; }
+        .search-meta { font-size: 0.78rem; font-weight: 800; color: var(--blue-muted); }
+
+        .profile-filter-row {
+            display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+            padding-top: 10px; border-top: 1.5px dashed var(--blue-border);
+        }
+        .profile-filter-label { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; color: var(--blue-ink); }
+        .profile-pill-btn {
+            padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--blue-ink);
+            background: var(--yellow-surface-elevated); color: var(--blue-ink);
+            font-family: inherit; font-size: 0.77rem; font-weight: 800; cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .profile-pill-btn:hover { background: var(--yellow-hover); }
+        .profile-pill-btn.active { background: var(--blue-btn-active); color: var(--yellow-sidebar); }
+        .profile-hint { font-size: 0.77rem; font-weight: 700; color: var(--blue-muted); }
+
+        /* RÉSULTATS RECHERCHE INSTANTANÉE */
+        .search-results-panel {
+            display: none; background: var(--yellow-surface-elevated);
+            border: 2px solid var(--blue-ink); border-left: 6px solid #EA580C;
+            border-radius: var(--radius-md); padding: 14px 16px;
+        }
+        .search-results-panel.visible { display: block; }
+        .search-results-header {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+        }
+        .search-results-header h3 { font-size: 0.90rem; font-weight: 800; color: var(--blue-ink); }
+        .search-results-list {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 9px; max-height: 300px; overflow-y: auto;
+        }
+        .search-hit {
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-border-strong);
+            border-radius: var(--radius-sm); padding: 9px 11px; text-align: left; cursor: pointer;
+            font-family: inherit; transition: all 0.14s ease;
+        }
+        .search-hit:hover { background: var(--yellow-hover); border-color: var(--blue-ink); transform: translateY(-1px); }
+        .search-hit-cat { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: var(--blue-strong); }
+        .search-hit-title { font-size: 0.82rem; font-weight: 800; color: var(--blue-ink); margin: 2px 0; }
+        .search-hit-snippet { font-size: 0.74rem; color: var(--blue-muted); font-weight: 600; }
+        mark.guide-hl { background: #FFD60A; color: #082567; padding: 0 3px; border-radius: 3px; font-weight: 800; }
+
+        /* NAVIGATION RAPIDE PAR FEUILLE */
+        .sheet-nav-strip {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+        }
+        .sheet-quick-card {
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md); padding: 11px 13px; text-decoration: none;
+            color: var(--blue-ink); display: flex; flex-direction: column; gap: 3px;
+            box-shadow: var(--shadow-sm); transition: all 0.16s ease;
+        }
+        .sheet-quick-card:hover { background: var(--yellow-hover); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .sheet-quick-code { font-size: 0.69rem; font-weight: 800; text-transform: uppercase; color: var(--blue-strong); }
+        .sheet-quick-title { font-size: 0.84rem; font-weight: 800; color: var(--blue-ink); }
+        .sheet-quick-sub { font-size: 0.73rem; font-weight: 600; color: var(--blue-muted); }
+
+        /* CORPS : SOMMAIRE STICKY + SECTIONS */
+        .guide-body-grid {
+            display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; align-items: start;
+        }
+        .toc-card {
+            position: sticky; top: 18px;
+            background: var(--yellow-surface); border: 2px solid var(--blue-ink);
+            border-radius: var(--radius-md); padding: 14px 12px; box-shadow: var(--shadow-sm);
+        }
+        .toc-title {
+            font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+            color: var(--blue-ink); padding-bottom: 8px; margin-bottom: 8px;
+            border-bottom: 2px solid var(--blue-ink);
+        }
+        .toc-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+        .toc-link {
+            display: block; padding: 7px 9px; border-radius: 7px; text-decoration: none;
+            color: var(--blue-ink); font-size: 0.78rem; font-weight: 700; transition: all 0.15s ease;
+        }
+        .toc-link:hover { background: var(--yellow-hover); }
+        .toc-link.active { background: var(--blue-btn-active); color: var(--yellow-sidebar); font-weight: 800; }
+
+        .guide-sections { display: flex; flex-direction: column; gap: 18px; }
+
+        .guide-section {
+            background: var(--yellow-surface); border: 2px solid var(--blue-ink);
+            border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);
+            scroll-margin-top: 18px;
+        }
+        .sec-head {
+            background: linear-gradient(90deg, var(--yellow-sidebar) 0%, var(--yellow-band) 100%);
+            border-bottom: 2px solid var(--blue-ink); padding: 13px 18px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        }
+        .sec-head h2 { font-size: 1.02rem; font-weight: 800; color: var(--blue-ink); }
+        .sec-badge {
+            padding: 3px 10px; border-radius: 999px; background: var(--blue-ink); color: var(--yellow-sidebar);
+            font-size: 0.70rem; font-weight: 800; text-transform: uppercase;
+        }
+        .sec-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+        .lead-p { font-size: 0.88rem; font-weight: 600; color: var(--blue-ink); line-height: 1.6; }
+
+        /* GRILLES & CARTES INTERNES */
+        .cards-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .cards-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+        .info-card {
+            background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md); padding: 13px 15px; display: flex; flex-direction: column; gap: 6px;
+        }
+        .info-card h3 { font-size: 0.88rem; font-weight: 800; color: var(--blue-ink); }
+        .info-card p { font-size: 0.80rem; font-weight: 600; color: var(--blue-muted); line-height: 1.5; }
+
+        .value-box {
+            background: linear-gradient(135deg, #082567 0%, #0D3B8E 100%);
+            color: #FFFBE0; border: 2px solid #04153D; border-radius: var(--radius-md); padding: 15px 17px;
+        }
+        .value-box h3 { color: var(--yellow-sidebar); font-size: 0.90rem; font-weight: 800; margin-bottom: 10px; }
+        .value-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .value-list li {
+            background: rgba(255, 255, 255, 0.08); border-left: 3px solid var(--yellow-sidebar);
+            padding: 7px 10px; border-radius: 6px; font-size: 0.81rem; line-height: 1.48;
+        }
+        .value-list li strong { color: #FFE45E; }
+
+        .step-card {
+            display: flex; gap: 12px; align-items: flex-start;
+            background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md); padding: 12px 14px;
+        }
+        .step-num {
+            min-width: 34px; height: 34px; border-radius: 999px;
+            background: var(--blue-ink); color: var(--yellow-sidebar);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.84rem; flex-shrink: 0;
+        }
+        .step-card h3 { font-size: 0.87rem; font-weight: 800; color: var(--blue-ink); margin-bottom: 3px; }
+        .step-card p { font-size: 0.80rem; font-weight: 600; color: var(--blue-muted); }
+
+        /* PILLS COULEURS GA V1 */
+        .color-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+            border: 1px solid transparent; white-space: nowrap;
+        }
+        .tone-green  { background: #DCFCE7; color: #14532D; border-color: #15803D; }
+        .tone-yellow { background: #FEF9C3; color: #713F12; border-color: #CA8A04; }
+        .tone-orange { background: #FFEDD5; color: #7C2D12; border-color: #EA580C; }
+        .tone-red    { background: #FEE2E2; color: #7F1D1D; border-color: #DC2626; }
+        .tone-blue   { background: #DBEAFE; color: #1E3A8A; border-color: #1D4ED8; }
+
+        /* FICHES FEUILLES */
+        .sheet-guide-block {
+            background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md); padding: 15px 16px; display: flex; flex-direction: column; gap: 11px;
+            scroll-margin-top: 20px;
+        }
+        .sheet-guide-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            padding-bottom: 9px; border-bottom: 1.5px solid var(--blue-border-strong);
+        }
+        .sheet-guide-head h3 { font-size: 0.94rem; font-weight: 800; color: var(--blue-ink); }
+        .btn-list-table { width: 100%; border-collapse: collapse; font-size: 0.80rem; }
+        .btn-list-table th, .btn-list-table td {
+            border: 1px solid var(--blue-border-strong); padding: 8px 10px; text-align: left; vertical-align: top;
+        }
+        .btn-list-table th { background: var(--yellow-band); font-weight: 800; color: var(--blue-ink); }
+        .btn-list-table td { background: var(--yellow-input); font-weight: 600; color: var(--blue-ink); }
+        .tip-bar {
+            background: #DBEAFE; border: 1.5px solid #1D4ED8; border-left: 5px solid #082567;
+            border-radius: var(--radius-sm); padding: 9px 12px; font-size: 0.79rem; font-weight: 700; color: #082567;
+        }
+
+        /* PROCÉDURES */
+        .proc-card {
+            background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md); padding: 14px 16px;
+        }
+        .proc-card h3 { font-size: 0.90rem; font-weight: 800; color: var(--blue-ink); margin-bottom: 9px; }
+        .proc-ol { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.81rem; font-weight: 600; color: var(--blue-ink); }
+
+        /* FAQ ACCORDÉON */
+        .faq-item {
+            background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-sm); overflow: hidden;
+        }
+        .faq-q {
+            width: 100%; background: var(--yellow-band); color: var(--blue-ink);
+            border: none; padding: 11px 14px; font-family: inherit; font-size: 0.84rem; font-weight: 800;
+            text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+        .faq-q:hover { background: var(--yellow-hover); }
+        .faq-a {
+            display: none; padding: 12px 14px; background: var(--yellow-input);
+            border-top: 1px solid var(--blue-border-strong); font-size: 0.81rem; font-weight: 600; color: var(--blue-ink); line-height: 1.55;
+        }
+        .faq-item.open .faq-a { display: block; }
+        .faq-chevron { font-size: 0.85rem; transition: transform 0.16s ease; }
+        .faq-item.open .faq-chevron { transform: rotate(180deg); }
+
+        /* RETOUR EN HAUT */
+        .back-to-top {
+            position: fixed; right: 20px; bottom: 20px; z-index: 250;
+            width: 42px; height: 42px; border-radius: 999px;
+            background: var(--blue-ink); color: var(--yellow-sidebar);
+            border: 2px solid var(--yellow-sidebar); font-weight: 800; font-size: 1rem;
+            cursor: pointer; box-shadow: var(--shadow-md); display: none;
+            align-items: center; justify-content: center;
+        }
+        .back-to-top.visible { display: inline-flex; }
+
+        .hidden-by-profile { display: none !important; }
+
+        @media (max-width: 1100px) {
+            .guide-body-grid { grid-template-columns: 1fr; }
+            .toc-card { position: static; }
+            .sheet-nav-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .cards-grid-2, .cards-grid-3 { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); transition: transform 0.2s ease; }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 14px; }
+            .mobile-menu-btn { display: inline-flex; }
+        }
+        @media print {
+            .sidebar, .control-strip, .search-results-panel, .sheet-nav-strip, .toc-card, .header-actions, .back-to-top, .mobile-menu-btn {
+                display: none !important;
+            }
+            .main-content { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+            .guide-body-grid { display: block !important; }
+            .faq-a { display: block !important; }
+            body { background: #FFFFFF !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- BARRE LATÉRALE GAUCHE -->
+    <aside class="sidebar" id="app-sidebar" aria-label="Navigation principale GA V1">
+        <div class="sidebar-top">
+            <div class="sidebar-header">
+                <div class="sidebar-logo-frame">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/e/e5/Barid_Al-Maghrib_logo.svg" alt="Barid Al-Maghrib" onerror="this.style.display='none'">
+                </div>
+                <h2>Direction Contrôle Générale</h2>
+                <div class="subtitle">Division Contrôle Permanent</div>
+                <span class="sidebar-app-pill">Gestion Des Alertes V1</span>
+            </div>
+
+            <div class="sidebar-nav-title">Navigation Feuilles</div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="FichesAlertes.html" id="nav-fiches">
+                        <span>1. Fiches des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="BDDAlertes.html" id="nav-bdd">
+                        <span>2. BDD des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="AnalysePilotage.html" id="nav-analyse">
+                        <span>3. Analyse et pilotage</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                    <ul class="sidebar-subnav" aria-label="Niveaux d'analyse GA">
+                        <li>
+                            <button type="button" class="sidebar-sublink" id="side-nav-centre" data-level="CENTRE">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><path d="M9 22v-4h6v4"/></svg>
+                                <span>Analyse par centre</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-sublink" id="side-nav-region" data-level="REGION">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                <span>Analyse par région</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-sublink" id="side-nav-national" data-level="NATIONAL">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                <span>Analyse nationale</span>
+                            </button>
+                        </li>
+                    </ul>
+                </li>
+                <li id="nav-acces-item" style="display:none;">
+                    <a href="GestionAcces.html" id="nav-acces">
+                        <span>4. Gestion des accès</span>
+                        <span class="badge-status badge-admin">Admin</span>
+                    </a>
+                </li>
+                <li class="active">
+                    <a href="GuideUtilisation.html" id="nav-guide" aria-current="page">
+                        <span>5. Guide d'utilisation</span>
+                        <span class="badge-status badge-active">Guide</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-user-box">
+                <div class="sidebar-account-type" id="sidebar-account-type">Compte</div>
+                <div class="sidebar-user-name" id="sidebar-user-name">—</div>
+                <div class="sidebar-user-region" id="sidebar-user-region">—</div>
+                <button type="button" id="btn-logout" class="btn btn-sidebar-logout">Déconnexion</button>
+            </div>
+            <div class="sidebar-footer">
+                Gestion des alertes V1<br>© 2026 - 2027
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="main-content">
+        <header class="guide-header">
+            <div class="guide-header-top">
+                <div>
+                    <button type="button" id="btn-mobile-menu" class="btn btn-sm btn-gold mobile-menu-btn" style="margin-bottom:10px;">☰ Feuilles</button>
+                    <h1>Feuille 5 : Guide d'utilisation — Gestion Des Alertes (GA) V1</h1>
+                    <p>Manuel interactif complet de la Division Contrôle Permanent (Barid Al-Maghrib) : saisie, partage, publication, BDD, archivage haute capacité Année/Mois, pilotage 3 niveaux et administration.</p>
+                    <div class="header-badges">
+                        <span class="h-pill h-pill-ok">✓ Consultation seule · Zéro modification BDD</span>
+                        <span class="h-pill h-pill-gold" id="guide-version-pill">Guide GA V1.0</span>
+                        <span class="h-pill" id="connected-profile-pill">Profil connecté : —</span>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-sm btn-gold" id="btn-print-guide">Imprimer / PDF</button>
+                    <button type="button" class="btn btn-sm" id="btn-toggle-all-faq">Tout déplier (FAQ)</button>
+                    <button type="button" class="btn btn-sm" id="btn-refresh-guide">Actualiser</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- BARRE DE RECHERCHE & FILTRE PROFIL -->
+        <section class="control-strip" aria-label="Recherche et filtre par profil">
+            <div class="search-row">
+                <div class="search-input-wrap">
+                    <input type="search" id="guide-search-input" placeholder="Rechercher un bouton, une feuille, une procédure ou une question (ex. Partager, Archiver, Publier, Mode démo, Année/Mois, Analyse nationale, Mot de passe)..." autocomplete="off">
+                    <button type="button" class="search-clear-btn" id="btn-clear-search" title="Effacer la recherche" aria-label="Effacer la recherche">×</button>
+                </div>
+                <span class="search-meta" id="search-count-meta">Tapez un mot-clé pour rechercher instantanément</span>
+            </div>
+            <div class="profile-filter-row" id="profile-filter-bar">
+                <span class="profile-filter-label">Adapter l'affichage au profil :</span>
+            </div>
+            <div class="profile-hint" id="profile-filter-hint"></div>
+        </section>
+
+        <!-- RÉSULTATS DE RECHERCHE INSTANTANÉE -->
+        <section class="search-results-panel" id="search-results-panel" aria-live="polite">
+            <div class="search-results-header">
+                <h3 id="search-results-title">Résultats de recherche</h3>
+                <button type="button" class="btn btn-sm" id="btn-close-search-results">Fermer</button>
+            </div>
+            <div class="search-results-list" id="search-results-list"></div>
+        </section>
+
+        <!-- NAVIGATION RAPIDE PAR FEUILLE -->
+        <nav class="sheet-nav-strip" id="sheet-quick-nav" aria-label="Navigation rapide par feuille"></nav>
+
+        <!-- SOMMAIRE INTERACTIF + 8 RUBRIQUES -->
+        <div class="guide-body-grid">
+            <aside class="toc-card" aria-label="Sommaire interactif">
+                <div class="toc-title">Sommaire interactif</div>
+                <ul class="toc-list" id="toc-list">
+                    <li><a class="toc-link active" href="#rub-1">1. Présentation générale</a></li>
+                    <li><a class="toc-link" href="#rub-2">2. Première utilisation</a></li>
+                    <li><a class="toc-link" href="#rub-3">3. Découverte de l'interface</a></li>
+                    <li><a class="toc-link" href="#rub-4">4. Guide par feuille</a></li>
+                    <li><a class="toc-link" href="#rub-5">5. Procédures de travail</a></li>
+                    <li><a class="toc-link" href="#rub-6">6. Questions fréquentes (FAQ)</a></li>
+                    <li><a class="toc-link" href="#rub-7">7. Résolution des problèmes</a></li>
+                    <li><a class="toc-link" href="#rub-8">8. Bonnes pratiques &amp; Sécurité</a></li>
+                </ul>
+            </aside>
+
+            <div class="guide-sections" id="guide-content-root">
+                <section class="guide-section" id="rub-1"></section>
+                <section class="guide-section" id="rub-2"></section>
+                <section class="guide-section" id="rub-3"></section>
+                <section class="guide-section" id="rub-4"></section>
+                <section class="guide-section" id="rub-5"></section>
+                <section class="guide-section" id="rub-6"></section>
+                <section class="guide-section" id="rub-7"></section>
+                <section class="guide-section" id="rub-8"></section>
+            </div>
+        </div>
+    </main>
+
+    <button type="button" class="back-to-top" id="btn-back-to-top" title="Retour en haut" aria-label="Retour en haut">↑</button>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const sessionUser = window.GAAuth && window.GAAuth.getCurrentUser();
+            if (!sessionUser) {
+                window.location.replace('login.html');
+                return;
+            }
+            const currentUser = {
+                ...sessionUser,
+                accountLabel: window.GAAuth.getAccountDisplayLabel(sessionUser)
+            };
+            const data = window.GAGuideData;
+            if (!data) return;
+
+            const SIEGE_ROLES = new Set(['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE']);
+            const isAdmin = (u) => Boolean(u && u.role === 'ADMIN');
+            const isSiege = (u) => Boolean(u && (String(u.region || '').toUpperCase() === 'SIEGE' || SIEGE_ROLES.has(u.role)));
+
+            function esc(v) {
+                return String(v === null || v === undefined ? '' : v)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            // En-tête latéral & droits
+            document.getElementById('sidebar-account-type').textContent = currentUser.accountLabel;
+            document.getElementById('sidebar-user-name').textContent = currentUser.username;
+            document.getElementById('sidebar-user-region').textContent = isSiege(currentUser) ? 'Espace Siège' : `Région ${currentUser.region}`;
+            document.getElementById('nav-acces-item').style.display = isAdmin(currentUser) ? 'block' : 'none';
+            document.getElementById('guide-version-pill').textContent = `${data.version} · ${data.dateMaj}`;
+            document.getElementById('connected-profile-pill').textContent = `Connecté : ${currentUser.username} (${currentUser.accountLabel})`;
+
+            // Sous-onglets permanents Centre / Région / National
+            const btnCentre = document.getElementById('side-nav-centre');
+            const btnRegion = document.getElementById('side-nav-region');
+            const btnNational = document.getElementById('side-nav-national');
+            if (btnNational && !isSiege(currentUser)) {
+                btnNational.disabled = true;
+                btnNational.title = 'Accès réservé à l\'Espace Siège (Admin, Directeur, Chefs de service)';
+            }
+            btnCentre.addEventListener('click', () => { window.location.href = 'AnalysePilotage.html#centre'; });
+            btnRegion.addEventListener('click', () => { window.location.href = 'AnalysePilotage.html#region'; });
+            btnNational.addEventListener('click', () => {
+                if (!isSiege(currentUser)) return;
+                window.location.href = 'AnalysePilotage.html#national';
+            });
+
+            document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+                document.getElementById('app-sidebar').classList.toggle('open');
+            });
+            document.getElementById('btn-logout').addEventListener('click', () => window.GAAuth.logout());
+            document.getElementById('btn-print-guide').addEventListener('click', () => window.print());
+            document.getElementById('btn-refresh-guide').addEventListener('click', () => window.location.reload());
+
+            // État filtre profil
+            let activeProfile = 'ALL';
+            const searchIndex = [];
+
+            function matchesProfile(profils) {
+                if (activeProfile === 'ALL') return true;
+                if (!Array.isArray(profils) || profils.length === 0 || profils.includes('ALL')) return true;
+                return profils.includes(activeProfile);
+            }
+
+            // 1. Barre de filtre par profil
+            function renderProfileBar() {
+                const bar = document.getElementById('profile-filter-bar');
+                const hint = document.getElementById('profile-filter-hint');
+                bar.innerHTML = '<span class="profile-filter-label">Adapter l\'affichage au profil :</span>' +
+                    data.profiles.map(p =>
+                        `<button type="button" class="profile-pill-btn ${p.id === activeProfile ? 'active' : ''}" data-prof="${esc(p.id)}">${esc(p.label)}</button>`
+                    ).join('');
+                const curProf = data.profiles.find(p => p.id === activeProfile) || data.profiles[0];
+                hint.textContent = curProf.summary;
+            }
+
+            // 2. Navigation rapide par feuille
+            function renderQuickNav() {
+                const nav = document.getElementById('sheet-quick-nav');
+                nav.innerHTML = data.feuilles.map(f => {
+                    const hidden = !matchesProfile(f.profils) ? 'hidden-by-profile' : '';
+                    return `<a class="sheet-quick-card ${hidden}" href="#${esc(f.id)}">
+                        <span class="sheet-quick-code">${esc(f.code)}</span>
+                        <span class="sheet-quick-title">${esc(f.titre.split(' (')[0])}</span>
+                        <span class="sheet-quick-sub">${esc(f.resume.slice(0, 72))}…</span>
+                    </a>`;
+                }).join('');
+            }
+
+            // 3. Rendu des 8 rubriques + indexation recherche
+            function renderGuideSections() {
+                searchIndex.length = 0;
+
+                // RUBRIQUE 1 : Présentation générale
+                const p = data.presentation;
+                document.getElementById('rub-1').innerHTML = `
+                    <div class="sec-head">
+                        <h2>1. Présentation générale de Gestion Des Alertes (GA) V1</h2>
+                        <span class="sec-badge">Vue d'ensemble</span>
+                    </div>
+                    <div class="sec-body">
+                        <p class="lead-p">${esc(p.intro)}</p>
+                        <div class="cards-grid-2">
+                            ${p.perimetre.map(item => `
+                                <article class="info-card">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                                        <h3>${esc(item.titre)}</h3>
+                                        <span class="color-pill tone-blue">${esc(item.badge)}</span>
+                                    </div>
+                                    <p>${esc(item.description)}</p>
+                                </article>
+                            `).join('')}
+                        </div>
+                        <div class="cards-grid-2">
+                            <div class="value-box">
+                                <h3>${esc(p.avantages.siege.titre)}</h3>
+                                <ul class="value-list">
+                                    ${p.avantages.siege.points.map(pt => `<li><strong>${esc(pt.cle)} :</strong> ${esc(pt.texte)}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div class="value-box">
+                                <h3>${esc(p.avantages.regions.titre)}</h3>
+                                <ul class="value-list">
+                                    ${p.avantages.regions.points.map(pt => `<li><strong>${esc(pt.cle)} :</strong> ${esc(pt.texte)}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>`;
+                searchIndex.push({ target: 'rub-1', cat: '1. Présentation', title: 'Présentation générale GA V1 & Valeur ajoutée', text: p.intro + ' ' + p.perimetre.map(x => x.titre + ' ' + x.description).join(' ') });
+
+                // RUBRIQUE 2 : Première utilisation
+                const steps = data.premiereUtilisation.filter(s => matchesProfile(s.profils));
+                document.getElementById('rub-2').innerHTML = `
+                    <div class="sec-head">
+                        <h2>2. Première utilisation &amp; Prise en main rapide</h2>
+                        <span class="sec-badge">${steps.length} étape(s)</span>
+                    </div>
+                    <div class="sec-body">
+                        <div class="cards-grid-2">
+                            ${steps.map(s => `
+                                <article class="step-card">
+                                    <span class="step-num">${esc(s.num)}</span>
+                                    <div>
+                                        <h3>${esc(s.titre)}</h3>
+                                        <p>${esc(s.detail)}</p>
+                                    </div>
+                                </article>
+                            `).join('')}
+                        </div>
+                    </div>`;
+                steps.forEach(s => searchIndex.push({ target: 'rub-2', cat: '2. Première utilisation', title: s.titre, text: s.detail }));
+
+                // RUBRIQUE 3 : Découverte de l'interface
+                const ig = data.interfaceGuide;
+                document.getElementById('rub-3').innerHTML = `
+                    <div class="sec-head">
+                        <h2>3. Découverte de l'interface, codes couleurs &amp; badges</h2>
+                        <span class="sec-badge">Repères visuels</span>
+                    </div>
+                    <div class="sec-body">
+                        <div class="cards-grid-2">
+                            ${ig.zones.map(z => `<article class="info-card"><h3>${esc(z.nom)}</h3><p>${esc(z.description)}</p></article>`).join('')}
+                        </div>
+                        <div class="cards-grid-2">
+                            <div class="info-card">
+                                <h3>Codes couleurs — État de l'alerte</h3>
+                                ${ig.etats.map(e => `<div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><span class="color-pill ${esc(e.couleur)}">● ${esc(e.label)}</span><span style="font-size:0.78rem;font-weight:600;color:var(--blue-ink);">${esc(e.sens)}</span></div>`).join('')}
+                            </div>
+                            <div class="info-card">
+                                <h3>Codes couleurs — Niveau de risque</h3>
+                                ${ig.risques.map(r => `<div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><span class="color-pill ${esc(r.couleur)}">▲ ${esc(r.label)}</span><span style="font-size:0.78rem;font-weight:600;color:var(--blue-ink);">${esc(r.sens)}</span></div>`).join('')}
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3>Signification des badges de traçabilité</h3>
+                            <table class="btn-list-table">
+                                <thead><tr><th style="width:210px;">Badge</th><th>Signification</th></tr></thead>
+                                <tbody>
+                                    ${ig.badges.map(b => `<tr><td><strong>${esc(b.nom)}</strong></td><td>${esc(b.sens)}</td></tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>`;
+                searchIndex.push({ target: 'rub-3', cat: '3. Interface', title: 'Codes couleurs, états, risques et badges', text: ig.zones.map(z => z.nom + ' ' + z.description).join(' ') + ' ' + ig.badges.map(b => b.nom + ' ' + b.sens).join(' ') });
+
+                // RUBRIQUE 4 : Guide par feuille
+                const sheetsVisible = data.feuilles.filter(f => matchesProfile(f.profils));
+                document.getElementById('rub-4').innerHTML = `
+                    <div class="sec-head">
+                        <h2>4. Guide détaillé par feuille</h2>
+                        <span class="sec-badge">${sheetsVisible.length} feuille(s)</span>
+                    </div>
+                    <div class="sec-body">
+                        ${sheetsVisible.map(f => {
+                            const btns = f.boutons.filter(b => matchesProfile(b.profils));
+                            btns.forEach(b => searchIndex.push({ target: f.id, cat: `4. ${f.code}`, title: `${b.nom} (${f.code})`, text: b.role }));
+                            return `<article class="sheet-guide-block" id="${esc(f.id)}">
+                                <div class="sheet-guide-head">
+                                    <div>
+                                        <span class="color-pill tone-blue" style="margin-bottom:4px;">${esc(f.code)}</span>
+                                        <h3>${esc(f.titre)}</h3>
+                                    </div>
+                                    <a class="btn btn-sm" href="${esc(f.lien)}">Ouvrir cette feuille →</a>
+                                </div>
+                                <p class="lead-p">${esc(f.resume)}</p>
+                                <table class="btn-list-table">
+                                    <thead><tr><th style="width:230px;">Bouton / Fonction</th><th>Rôle et comportement</th></tr></thead>
+                                    <tbody>
+                                        ${btns.map(b => `<tr><td><strong>${esc(b.nom)}</strong></td><td>${esc(b.role)}</td></tr>`).join('')}
+                                    </tbody>
+                                </table>
+                                <div class="tip-bar">💡 Astuce : ${esc(f.astuce)}</div>
+                            </article>`;
+                        }).join('')}
+                    </div>`;
+
+                // RUBRIQUE 5 : Procédures de travail
+                const procs = data.procedures.filter(pr => matchesProfile(pr.profils));
+                document.getElementById('rub-5').innerHTML = `
+                    <div class="sec-head">
+                        <h2>5. Procédures de travail pas à pas</h2>
+                        <span class="sec-badge">${procs.length} procédure(s)</span>
+                    </div>
+                    <div class="sec-body">
+                        ${procs.map((pr, idx) => {
+                            const pid = `proc-${idx}`;
+                            searchIndex.push({ target: pid, cat: '5. Procédures', title: pr.titre, text: pr.etapes.join(' ') });
+                            return `<article class="proc-card" id="${pid}">
+                                <h3>${esc(pr.titre)}</h3>
+                                <ol class="proc-ol">${pr.etapes.map(et => `<li>${esc(et)}</li>`).join('')}</ol>
+                            </article>`;
+                        }).join('')}
+                    </div>`;
+
+                // RUBRIQUE 6 : FAQ
+                const faqs = data.faq.filter(q => matchesProfile(q.profils));
+                document.getElementById('rub-6').innerHTML = `
+                    <div class="sec-head">
+                        <h2>6. Questions fréquentes (FAQ)</h2>
+                        <span class="sec-badge">${faqs.length} question(s)</span>
+                    </div>
+                    <div class="sec-body">
+                        ${faqs.map((item, idx) => {
+                            const fid = `faq-${idx}`;
+                            searchIndex.push({ target: fid, cat: '6. FAQ', title: item.q, text: item.r });
+                            return `<div class="faq-item" id="${fid}">
+                                <button type="button" class="faq-q" aria-expanded="false">
+                                    <span>${esc(item.q)}</span>
+                                    <span class="faq-chevron">▼</span>
+                                </button>
+                                <div class="faq-a">${esc(item.r)}</div>
+                            </div>`;
+                        }).join('')}
+                    </div>`;
+
+                // RUBRIQUE 7 : Résolution des problèmes
+                document.getElementById('rub-7').innerHTML = `
+                    <div class="sec-head">
+                        <h2>7. Résolution des problèmes courants</h2>
+                        <span class="sec-badge">Diagnostic rapide</span>
+                    </div>
+                    <div class="sec-body">
+                        <table class="btn-list-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:30%;">Symptôme observé</th>
+                                    <th style="width:30%;">Cause probable</th>
+                                    <th>Solution immédiate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.depannage.map(d => {
+                                    searchIndex.push({ target: 'rub-7', cat: '7. Dépannage', title: d.symptome, text: d.cause + ' ' + d.solution });
+                                    return `<tr><td><strong>${esc(d.symptome)}</strong></td><td>${esc(d.cause)}</td><td>${esc(d.solution)}</td></tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
+
+                // RUBRIQUE 8 : Bonnes pratiques & Sécurité
+                document.getElementById('rub-8').innerHTML = `
+                    <div class="sec-head">
+                        <h2>8. Bonnes pratiques &amp; Sécurité</h2>
+                        <span class="sec-badge">Qualité &amp; Conformité</span>
+                    </div>
+                    <div class="sec-body">
+                        <div class="cards-grid-3">
+                            ${data.bonnesPratiques.map(bp => {
+                                searchIndex.push({ target: 'rub-8', cat: '8. Bonnes pratiques', title: bp.titre, text: bp.points.join(' ') });
+                                return `<article class="info-card">
+                                    <h3>${esc(bp.titre)}</h3>
+                                    <ul style="padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:0.79rem;font-weight:600;color:var(--blue-ink);">
+                                        ${bp.points.map(pt => `<li>${esc(pt)}</li>`).join('')}
+                                    </ul>
+                                </article>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+            }
+
+            // Interactions FAQ accordéon
+            document.getElementById('rub-6').addEventListener('click', (e) => {
+                const btn = e.target.closest('.faq-q');
+                if (!btn) return;
+                const item = btn.closest('.faq-item');
+                const open = item.classList.toggle('open');
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+
+            let allFaqOpen = false;
+            const btnToggleFaq = document.getElementById('btn-toggle-all-faq');
+            btnToggleFaq.addEventListener('click', () => {
+                allFaqOpen = !allFaqOpen;
+                document.querySelectorAll('#rub-6 .faq-item').forEach(it => {
+                    it.classList.toggle('open', allFaqOpen);
+                    const b = it.querySelector('.faq-q');
+                    if (b) b.setAttribute('aria-expanded', allFaqOpen ? 'true' : 'false');
+                });
+                btnToggleFaq.textContent = allFaqOpen ? 'Tout replier (FAQ)' : 'Tout déplier (FAQ)';
+            });
+
+            // Filtre profil clic
+            document.getElementById('profile-filter-bar').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-prof]');
+                if (!btn) return;
+                activeProfile = btn.dataset.prof;
+                renderProfileBar();
+                renderQuickNav();
+                renderGuideSections();
+                runSearch();
+            });
+
+            // Recherche instantanée avec surlignage
+            const searchInput = document.getElementById('guide-search-input');
+            const btnClearSearch = document.getElementById('btn-clear-search');
+            const searchMeta = document.getElementById('search-count-meta');
+            const resultsPanel = document.getElementById('search-results-panel');
+            const resultsTitle = document.getElementById('search-results-title');
+            const resultsList = document.getElementById('search-results-list');
+
+            function highlightSnippet(text, query) {
+                const clean = esc(text);
+                const rx = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                return clean.replace(rx, '<mark class="guide-hl">$1</mark>');
+            }
+
+            function runSearch() {
+                const q = searchInput.value.trim();
+                btnClearSearch.classList.toggle('visible', q.length > 0);
+                if (q.length < 2) {
+                    resultsPanel.classList.remove('visible');
+                    searchMeta.textContent = 'Tapez un mot-clé pour rechercher instantanément';
+                    return;
+                }
+                const normQ = q.toLowerCase();
+                const hits = searchIndex.filter(entry =>
+                    entry.title.toLowerCase().includes(normQ) ||
+                    entry.text.toLowerCase().includes(normQ) ||
+                    entry.cat.toLowerCase().includes(normQ)
+                );
+                searchMeta.textContent = `${hits.length} résultat(s) trouvé(s)`;
+                resultsTitle.textContent = `${hits.length} résultat(s) pour « ${q} »`;
+                resultsPanel.classList.add('visible');
+
+                if (hits.length === 0) {
+                    resultsList.innerHTML = '<div style="font-size:0.80rem;font-weight:700;color:var(--blue-muted);padding:8px;">Aucun résultat pour ce mot-clé. Essayez « Partager », « Archiver », « Publier », « Mode démo », « Année/Mois » ou « Analyse ».</div>';
+                    return;
+                }
+                resultsList.innerHTML = hits.slice(0, 24).map(h => `
+                    <button type="button" class="search-hit" data-jump-target="${esc(h.target)}">
+                        <div class="search-hit-cat">${esc(h.cat)}</div>
+                        <div class="search-hit-title">${highlightSnippet(h.title, q)}</div>
+                        <div class="search-hit-snippet">${highlightSnippet(h.text.slice(0, 130) + (h.text.length > 130 ? '…' : ''), q)}</div>
+                    </button>
+                `).join('');
+            }
+
+            searchInput.addEventListener('input', runSearch);
+            btnClearSearch.addEventListener('click', () => { searchInput.value = ''; runSearch(); searchInput.focus(); });
+            document.getElementById('btn-close-search-results').addEventListener('click', () => resultsPanel.classList.remove('visible'));
+
+            resultsList.addEventListener('click', (e) => {
+                const hit = e.target.closest('button[data-jump-target]');
+                if (!hit) return;
+                const target = document.getElementById(hit.dataset.jumpTarget);
+                if (!target) return;
+                if (target.classList.contains('faq-item')) {
+                    target.classList.add('open');
+                    const b = target.querySelector('.faq-q');
+                    if (b) b.setAttribute('aria-expanded', 'true');
+                }
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+
+            // Sommaire actif au scroll + Retour en haut
+            const btnTop = document.getElementById('btn-back-to-top');
+            window.addEventListener('scroll', () => {
+                btnTop.classList.toggle('visible', window.scrollY > 360);
+            });
+            btnTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+            if (typeof IntersectionObserver !== 'undefined') {
+                const tocLinks = document.querySelectorAll('#toc-list .toc-link');
+                const obs = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            const id = entry.target.id;
+                            tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === `#${id}`));
+                        }
+                    });
+                }, { rootMargin: '-20% 0px -65% 0px' });
+                document.querySelectorAll('.guide-section').forEach(sec => obs.observe(sec));
+            }
+
+            renderProfileBar();
+            renderQuickNav();
+            renderGuideSections();
+        })();
+    </script>
+</body>
+</html>
