@@ -1004,5 +1004,13 @@
         if (typeof fn === 'function') fn();
     });
 
+    // Sous-onglets permanents sous « 3. Analyse et pilotage »
+    const sideNavCentre = document.getElementById('side-nav-centre');
+    const sideNavRegion = document.getElementById('side-nav-region');
+    const sideNavNational = document.getElementById('side-nav-national');
+    if (sideNavCentre) sideNavCentre.addEventListener('click', () => { window.location.href = 'AnalysePilotage.html#centre'; });
+    if (sideNavRegion) sideNavRegion.addEventListener('click', () => { window.location.href = 'AnalysePilotage.html#region'; });
+    if (sideNavNational) sideNavNational.addEventListener('click', () => { window.location.href = 'AnalysePilotage.html#national'; });
+
     loadAllTabs(false);
 })();
