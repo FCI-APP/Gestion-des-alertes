@@ -916,6 +916,10 @@
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
                     Réinitialiser
                 </button>
+                <button type="button" id="btn-mode-demo" class="btn btn-sm" title="Remplir automatiquement la fiche avec un scénario réaliste de démonstration (prêt à Partager puis Archiver)">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Mode démo
+                </button>
                 <button type="button" id="btn-export-word" class="btn btn-sm" title="Exporter la fiche des alertes au format Word (.doc)">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5L12 14l2.5 4L16 13"/></svg>
                     Exporter Word
@@ -1651,6 +1655,7 @@
                 btnMobileMenu: document.getElementById('btn-mobile-menu'),
                 btnRefreshPage: document.getElementById('btn-refresh-page'),
                 btnResetAllButtons: document.getElementById('btn-reset-all-buttons'),
+                btnModeDemo: document.getElementById('btn-mode-demo'),
                 btnExportWord: document.getElementById('btn-export-word'),
                 btnPrintPdf: document.getElementById('btn-print-pdf'),
                 btnViderFeuille: document.getElementById('btn-vider-feuille'),
@@ -2678,10 +2683,123 @@
                 }
             }
 
+            // =========================================================================
+            // MODE DÉMO — PRÉ-REMPLISSAGE RAPIDE DE LA FICHE D'ALERTE (6 SCÉNARIOS)
+            // =========================================================================
+            const DEMO_SCENARIOS = [
+                {
+                    region: 'CASA',
+                    etat: 'NON_CLOTUREE',
+                    niveauRisque: 'CRITIQUE',
+                    objet: 'Écart de caisse non justifié lors du contrôle inopiné des encaisses',
+                    description: 'Lors de l\'arrêté inopiné de la caisse principale, un déficit de 14 850,00 DH a été constaté entre le solde comptable du système et l\'encaisse physique inventoriée, sans justificatif ni bordereau de versement correspondant.',
+                    risque: 'Risque financier direct (détournement ou erreur d\'imputation), atteinte à la fiabilité des arrêtés comptables et non-conformité aux procédures de contrôle interne des encaisses.',
+                    recommandation: 'Procéder à la régularisation immédiate avec procès-verbal contradictoire, instaurer un double comptage journalier de fin de journée visé par le chef de centre et déclencher une mission de suivi sous 72 heures.',
+                    avisResponsable: 'Procès-verbal établi sur place ; vérification des opérations de la veille engagée avec l\'agent concerné.'
+                },
+                {
+                    region: 'RABAT',
+                    etat: 'EN_COURS',
+                    niveauRisque: 'ELEVE',
+                    objet: 'Accumulation anormale d\'envois recommandés et Amana en instance (> 15 jours)',
+                    description: 'L\'inventaire physique du local des instances a révélé 63 envois recommandés et 19 colis Amana dépassant le délai réglementaire de conservation sans avis de passage tracé ni retour à l\'expéditeur.',
+                    risque: 'Risque opérationnel de perte ou spoliation d\'envois sensibles, réclamations clients, indemnités financières et dégradation de la qualité de service.',
+                    recommandation: 'Apurer immédiatement le stock en instance, effectuer un scan exhaustif de traçabilité sur le SI postal et mettre en place un point hebdomadaire signé par le responsable d\'exploitation.',
+                    avisResponsable: 'Plan d\'apurement lancé dès ce jour ; 28 envois déjà traités et régularisés dans le système.'
+                },
+                {
+                    region: 'MARRAKECH',
+                    etat: 'NON_CLOTUREE',
+                    niveauRisque: 'CRITIQUE',
+                    objet: 'Absence de double signature et de contrôle hiérarchique sur les opérations de versement',
+                    description: 'L\'examen par sondage de 40 bordereaux de versement et de transfert de fonds montre que 17 opérations supérieures au seuil de délégation ne comportent pas la seconde signature obligatoire du responsable de centre.',
+                    risque: 'Risque élevé de fraude interne, contournement du principe de séparation des tâches et défaut d\'opposabilité des pièces justificatives en cas de litige.',
+                    recommandation: 'Rappeler formellement la note de procédure sur les seuils de validation, exiger le double visa systématique avant toute validation et instaurer un contrôle a posteriori hebdomadaire.',
+                    avisResponsable: ''
+                },
+                {
+                    region: 'TANGER',
+                    etat: 'EN_COURS',
+                    niveauRisque: 'ELEVE',
+                    objet: 'Défaillance du système de vidéosurveillance et contrôle d\'accès zone sécurisée',
+                    description: 'Trois caméras couvrant le sas d\'accès au local de tri et la zone guichet sont hors service depuis 11 jours sans ticket d\'intervention escaladé, et le registre d\'accès au local sécurisé n\'est pas tenu à jour.',
+                    risque: 'Vulnérabilité sécuritaire majeure en cas d\'incident, d\'effraction ou de litige client, et absence de preuve vidéo exploitable.',
+                    recommandation: 'Ouvrir un ticket urgent auprès du service support régional pour remise en état sous 48h, rétablir la tenue stricte du registre d\'accès et effectuer une vérification hebdomadaire des équipements.',
+                    avisResponsable: 'Ticket support régional transmis ce matin ; intervention du prestataire confirmée sous 48 heures.'
+                },
+                {
+                    region: 'FES',
+                    etat: 'CLOTUREE',
+                    niveauRisque: 'MOYEN',
+                    objet: 'Non-conformité du registre de suivi des valeurs fiduciaires et timbres-poste',
+                    description: 'Des ratures non paraphées et un décalage de 3 jours dans la mise à jour du registre des stocks de timbres et valeurs fiduciaires ont été relevés lors du contrôle permanent.',
+                    risque: 'Risque d\'erreur d\'inventaire, perte de traçabilité des mouvements de valeurs et défaut de piste d\'audit.',
+                    recommandation: 'Mettre à jour quotidiennement le registre sans rature, effectuer un rapprochement hebdomadaire stock physique / comptable et archiver les fiches signées.',
+                    avisResponsable: 'Registre remis en conformité et inventaire physique rapproché sans écart constaté.'
+                },
+                {
+                    region: 'AGADIR',
+                    etat: 'CLOTUREE',
+                    niveauRisque: 'FAIBLE',
+                    objet: 'Écart mineur d\'inventaire sur le stock des emballages Colis Postaux & Amana',
+                    description: 'Le comptage physique du stock d\'emballages commerciaux fait apparaître un écart mineur de 9 cartons non encore saisis en sortie suite à un pic d\'activité.',
+                    risque: 'Risque faible d\'inexactitude du suivi des consommables et de rupture ponctuelle d\'approvisionnement.',
+                    recommandation: 'Régulariser les sorties de stock en fin de journée et réaliser un inventaire mensuel formalisé.',
+                    avisResponsable: 'Régularisation effectuée dans l\'outil de gestion des stocks.'
+                }
+            ];
+            let demoScenarioCursor = 0;
+
+            function remplirFicheModeDemo() {
+                loadNewAlertForm();
+                const idx = demoScenarioCursor % DEMO_SCENARIOS.length;
+                const sc = DEMO_SCENARIOS[idx];
+                demoScenarioCursor++;
+
+                const siege = isSiegeUser(currentUser);
+                const userReg = normaliserRegion(currentUser.region);
+                const targetRegion = (!siege && userReg && CENTRES_PAR_REGION[userReg])
+                    ? userReg
+                    : (CENTRES_PAR_REGION[sc.region] ? sc.region : 'CASA');
+
+                const centresList = CENTRES_PAR_REGION[targetRegion] || [];
+                const targetCentre = centresList.length > 0
+                    ? centresList[idx % centresList.length]
+                    : '';
+
+                el.date.value = dateOffsetISO(0);
+                el.regionConcernee.value = targetRegion;
+                populateFormCentres(targetRegion, targetCentre);
+                populateFormControleurs(currentUser.username);
+                el.etat.value = sc.etat;
+                el.niveauRisque.value = sc.niveauRisque;
+                el.objet.value = sc.objet;
+                el.description.value = sc.description;
+                el.risque.value = sc.risque;
+                el.recommandation.value = sc.recommandation;
+                el.avisResponsable.value = sc.avisResponsable;
+
+                el.saisieModeBadge.textContent = `Mode démo (${idx + 1}/${DEMO_SCENARIOS.length})`;
+                el.saisieSummaryText.innerHTML =
+                    `<strong>Mode démo actif (scénario ${idx + 1}/${DEMO_SCENARIOS.length}) :</strong> la fiche est pré-remplie. ` +
+                    `Cliquez sur <strong>Partager</strong> puis sur <strong>Archiver</strong> pour tester le circuit complet, ou recliquez sur <strong>Mode démo</strong> pour charger un autre scénario.`;
+                el.editLockHint.textContent = `Mode démo (${idx + 1}/${DEMO_SCENARIOS.length}) — données de démonstration prêtes à Partager puis Archiver (ou à vider via « Vider »).`;
+
+                updateColorVisualsAndCenterSummary();
+                updateNavigationButtons();
+
+                const formCard = document.querySelector('.sheet-card');
+                if (formCard && typeof formCard.scrollIntoView === 'function') {
+                    formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                showToast(`Mode démo chargé (${idx + 1}/${DEMO_SCENARIOS.length}) : ${truncate(sc.objet, 60)}`);
+            }
+
             // Événements
             el.btnMobileMenu.addEventListener('click', () => el.sidebar.classList.toggle('open'));
             el.btnRefreshPage.addEventListener('click', () => window.location.reload());
             el.btnResetAllButtons.addEventListener('click', reinitialiserTousLesBoutons);
+            el.btnModeDemo.addEventListener('click', remplirFicheModeDemo);
             el.btnExportWord.addEventListener('click', exporterWord);
             el.btnPrintPdf.addEventListener('click', () => window.print());
             el.btnViderFeuille.addEventListener('click', viderTouteLaFeuille);
