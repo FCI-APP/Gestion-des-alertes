@@ -98,6 +98,30 @@ service cloud.firestore {
       allow read, write: if isAdminGA();
     }
 
+    // 6. Alertes transmises (partage ciblé) & Diffusions nationales
+    match /ga_alertes_partagees/{shareId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.audienceKey == 'NATIONALE' ||
+          resource.data.audienceKey == ('REGION_' + userRegion()) ||
+          resource.data.emetteur == userUsername()
+        )
+      );
+      allow create: if isAdminGA() || (
+        isActiveCollaborator() && (
+          (isSiegeGA() && request.resource.data.audienceKey in ['SIEGE_ONLY', 'NATIONALE']) ||
+          (!isSiegeGA() && request.resource.data.audienceKey == ('REGION_' + userRegion()))
+        )
+      );
+      allow update, delete: if isAdminGA();
+    }
+
+    // 7. Suivi individuel Lu / Non lu par compte utilisateur (strictement personnel)
+    match /ga_alertes_lues/{uid} {
+      allow read, write: if isAdminGA() || (isActiveCollaborator() && request.auth.uid == uid);
+    }
+
     // Fermeture par défaut
     match /{document=**} {
       allow read, write: if false;
