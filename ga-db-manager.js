@@ -9,6 +9,7 @@
     const STORAGE_KEY = 'ga_v1_bdd_alertes_store_v4';
     const SHARED_STORAGE_KEY = 'ga_v1_shared_alerts_cache_v1';
     const READ_STORAGE_PREFIX = 'ga_v1_read_shares_';
+    const HIDDEN_SHARES_PREFIX = 'ga_v1_hidden_shares_';
     const ALERTS_COLLECTION = 'ga_alertes';
     const SHARED_COLLECTION = 'ga_alertes_partagees';
     const READS_COLLECTION = 'ga_alertes_lues';
@@ -546,6 +547,12 @@
         } catch (e) {}
     }
 
+    function getHiddenSharesKeyForUser(user) {
+        const u = user || (window.GAAuth && window.GAAuth.getCurrentUser());
+        const id = (u && (u.uid || u.username)) ? String(u.uid || u.username).toLowerCase() : 'anon';
+        return HIDDEN_SHARES_PREFIX + id;
+    }
+
     function readLocalReadShareIds(user) {
         try {
             const raw = localStorage.getItem(getReadKeyForUser(user));
@@ -560,6 +567,23 @@
     function writeLocalReadShareIds(ids, user) {
         try {
             localStorage.setItem(getReadKeyForUser(user), JSON.stringify([...new Set(Array.isArray(ids) ? ids : [])]));
+        } catch (e) {}
+    }
+
+    function readLocalHiddenShareIds(user) {
+        try {
+            const raw = localStorage.getItem(getHiddenSharesKeyForUser(user));
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function writeLocalHiddenShareIds(ids, user) {
+        try {
+            localStorage.setItem(getHiddenSharesKeyForUser(user), JSON.stringify([...new Set(Array.isArray(ids) ? ids : [])]));
         } catch (e) {}
     }
 
@@ -666,8 +690,9 @@
 
             writeLocalSharedAlerts(remoteShares);
 
-            // Lectures individuelles de l'utilisateur connecté (ga_alertes_lues/{uid})
+            // Lectures & masques individuels de l'utilisateur connecté (ga_alertes_lues/{uid})
             const localReads = new Set(readLocalReadShareIds(cur));
+            const localHidden = new Set(readLocalHiddenShareIds(cur));
             if (cur.uid) {
                 try {
                     const rResp = await fetchWithTimeout(
@@ -679,20 +704,25 @@
                         if (Array.isArray(rObj.readIds)) {
                             rObj.readIds.forEach(id => localReads.add(id));
                         }
+                        if (Array.isArray(rObj.hiddenShareIds)) {
+                            rObj.hiddenShareIds.forEach(id => localHidden.add(id));
+                        }
                     }
                 } catch (e) {}
             }
             const mergedReadIds = [...localReads];
+            const mergedHiddenIds = [...localHidden];
             writeLocalReadShareIds(mergedReadIds, cur);
+            writeLocalHiddenShareIds(mergedHiddenIds, cur);
 
             try {
                 window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { count: remoteShares.length, readCount: mergedReadIds.length } }));
             } catch (e) {}
-            return { shares: remoteShares, readIds: mergedReadIds };
+            return { shares: remoteShares, readIds: mergedReadIds, hiddenIds: mergedHiddenIds };
         } catch (err) {
             if (!silent) console.warn('[GA Shared Alerts sync]', err.message || err);
             const fallbackShares = readLocalSharedAlerts().filter(s => canReceiveSharedAlert(s, cur));
-            return { shares: fallbackShares, readIds: readLocalReadShareIds(cur) };
+            return { shares: fallbackShares, readIds: readLocalReadShareIds(cur), hiddenIds: readLocalHiddenShareIds(cur) };
         }
     }
 
@@ -704,6 +734,7 @@
         currentIds.add(shareId);
         const list = [...currentIds];
         writeLocalReadShareIds(list, cur);
+        const hiddenList = readLocalHiddenShareIds(cur);
 
         try {
             window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { readId: shareId } }));
@@ -718,12 +749,81 @@
                     body: JSON.stringify(objectToFields({
                         username: cur.username,
                         readIds: list,
+                        hiddenShareIds: hiddenList,
                         updatedAt: new Date().toISOString()
                     }))
                 });
             } catch (e) {}
         }
         return list;
+    }
+
+    async function viderAlertesRecuesUtilisateur() {
+        const cur = window.GAAuth && window.GAAuth.getCurrentUser();
+        if (!cur) throw new Error('Session utilisateur introuvable.');
+        const isAdminUser = window.GAAuth.isAdmin(cur);
+        const currentShares = readLocalSharedAlerts().filter(s => canReceiveSharedAlert(s, cur));
+        const hiddenSet = new Set(readLocalHiddenShareIds(cur));
+        const readSet = new Set(readLocalReadShareIds(cur));
+        let clearedCount = 0;
+
+        currentShares.forEach(s => {
+            const sid = s.shareId || s.id;
+            if (sid && !hiddenSet.has(sid)) {
+                hiddenSet.add(sid);
+                readSet.add(sid);
+                clearedCount++;
+            }
+        });
+
+        let cloudClearedGlobal = false;
+        if (isAdminUser) {
+            // Administrateur : tenter la purge globale dans Firestore ga_alertes_partagees + réinitialiser le cache
+            try {
+                const headers = await getAuthHeaders(true);
+                const remoteDocs = await listCollectionDocs(SHARED_COLLECTION, headers);
+                for (const d of remoteDocs) {
+                    const docId = d.shareId || d.id;
+                    if (!docId) continue;
+                    await fetchWithTimeout(`${getBaseUrl()}/${SHARED_COLLECTION}/${encodeURIComponent(docId)}`, {
+                        method: 'DELETE',
+                        headers
+                    });
+                }
+                cloudClearedGlobal = true;
+                writeLocalSharedAlerts([]);
+            } catch (e) {
+                // Repli local si les règles Cloud ne sont pas encore publiées
+                writeLocalSharedAlerts([]);
+            }
+        }
+
+        const hiddenList = [...hiddenSet];
+        const readList = [...readSet];
+        writeLocalHiddenShareIds(hiddenList, cur);
+        writeLocalReadShareIds(readList, cur);
+
+        if (cur.uid) {
+            try {
+                const headers = await getAuthHeaders(false);
+                await fetchWithTimeout(`${getBaseUrl()}/${READS_COLLECTION}/${encodeURIComponent(cur.uid)}`, {
+                    method: 'PATCH',
+                    headers,
+                    body: JSON.stringify(objectToFields({
+                        username: cur.username,
+                        readIds: readList,
+                        hiddenShareIds: hiddenList,
+                        updatedAt: new Date().toISOString()
+                    }))
+                });
+            } catch (e) {}
+        }
+
+        try {
+            window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { cleared: clearedCount, global: cloudClearedGlobal } }));
+        } catch (e) {}
+
+        return { clearedCount, global: isAdminUser && cloudClearedGlobal };
     }
 
     async function publishSharedAlert(alertObj, mode) {
@@ -849,9 +949,11 @@
         listerJournalAudit,
         readLocalSharedAlerts,
         readLocalReadShareIds,
+        readLocalHiddenShareIds,
         canReceiveSharedAlert,
         syncSharedAlertsFromFirestore,
         publishSharedAlert,
-        markSharedAlertAsRead
+        markSharedAlertAsRead,
+        viderAlertesRecuesUtilisateur
     };
 })();

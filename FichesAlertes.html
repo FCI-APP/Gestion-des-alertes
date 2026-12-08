@@ -1180,6 +1180,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <button type="button" id="btn-refresh-received" class="btn btn-sm">Actualiser</button>
+                    <button type="button" id="btn-vider-received" class="btn btn-sm" title="Vider la liste des alertes affichées">Vider</button>
                     <button type="button" id="btn-close-received" class="btn btn-sm">Fermer</button>
                 </div>
             </div>
@@ -1615,6 +1616,7 @@
 
                 receivedAlertsModal: document.getElementById('received-alerts-modal'),
                 btnRefreshReceived: document.getElementById('btn-refresh-received'),
+                btnViderReceived: document.getElementById('btn-vider-received'),
                 btnCloseReceived: document.getElementById('btn-close-received'),
                 tabRcvUnread: document.getElementById('tab-rcv-unread'),
                 tabRcvHistory: document.getElementById('tab-rcv-history'),
@@ -2486,7 +2488,8 @@
 
             function applySharingRoleVisibility() {
                 const siege = isSiegeUser(currentUser);
-                // Diffusion nationale : strictement réservée au Siège (Directeur, Administrateur, 5 Chefs de service)
+                // Diffusion nationale (Publier) : strictement réservée au Siège (Directeur, Administrateur, 5 Chefs de service)
+                el.btnDiffusionNationale.hidden = !siege;
                 el.btnDiffusionNationale.style.display = siege ? 'inline-flex' : 'none';
                 el.btnTransmettre.title = siege
                     ? 'Partager cette alerte aux comptes du Siège uniquement (les contrôleurs régionaux sont exclus)'
@@ -2494,6 +2497,11 @@
                 el.rcvScopeLabel.textContent = siege
                     ? 'Périmètre reçu : Toutes les alertes partagées + Publications nationales'
                     : `Périmètre reçu : Alertes de votre région (${normaliserRegion(currentUser.region)}) + Publications nationales`;
+                if (el.btnViderReceived) {
+                    el.btnViderReceived.title = isAdmin(currentUser)
+                        ? 'Vider toutes les alertes partagées/publiées de l\'espace Afficher les alertes (Administrateur)'
+                        : 'Vider votre liste personnelle dans Afficher les alertes (sans affecter les autres comptes)';
+                }
             }
 
             async function ensureAlertRecordForSharing() {
@@ -2789,8 +2797,16 @@
                 if (!window.GADatabase || typeof window.GADatabase.readLocalSharedAlerts !== 'function') {
                     return { unread: [], history: [] };
                 }
+                const hiddenSet = new Set(
+                    typeof window.GADatabase.readLocalHiddenShareIds === 'function'
+                        ? window.GADatabase.readLocalHiddenShareIds(currentUser)
+                        : []
+                );
                 const all = window.GADatabase.readLocalSharedAlerts()
-                    .filter(s => window.GADatabase.canReceiveSharedAlert(s, currentUser))
+                    .filter(s => {
+                        const sid = s.shareId || s.id;
+                        return sid && !hiddenSet.has(sid) && window.GADatabase.canReceiveSharedAlert(s, currentUser);
+                    })
                     .sort((a, b) => String(b.dateEnvoi || '').localeCompare(String(a.dateEnvoi || '')));
                 const readSet = new Set(window.GADatabase.readLocalReadShareIds(currentUser));
                 const unread = [];
@@ -2831,9 +2847,21 @@
                     return;
                 }
 
+                const siege = isSiegeUser(currentUser);
+                const allSharesNow = (window.GADatabase && typeof window.GADatabase.readLocalSharedAlerts === 'function')
+                    ? window.GADatabase.readLocalSharedAlerts()
+                    : [];
+                const publishedAlertIds = new Set(
+                    allSharesNow
+                        .filter(x => x.typePartage === 'DIFFUSION_NATIONALE' || x.portee === 'NATIONALE')
+                        .map(x => x.alertId || x.id)
+                );
+
                 el.receivedAlertsList.innerHTML = items.map(s => {
                     const sid = s.shareId || s.id;
+                    const aid = s.alertId || s.id;
                     const isNat = s.typePartage === 'DIFFUSION_NATIONALE' || s.portee === 'NATIONALE';
+                    const isAlreadyPublished = isNat || publishedAlertIds.has(aid);
                     const isArchivedInBdd = Boolean(s.alertId && alerts.some(a => a.id === s.alertId));
                     const typeBadge = isNat
                         ? '<span class="diffusee-tag">Publiée au réseau</span>'
@@ -2845,7 +2873,14 @@
                     const eMeta = ETAT_META[normalizeEtat(s.etatAlerte)] || ETAT_META.NON_CLOTUREE;
                     const unreadDot = receivedTab === 'UNREAD' ? '<span class="unread-dot" title="Non lue"></span>' : '';
 
-                    return `<button type="button" class="received-item ${isNat ? 'is-national' : ''} ${receivedTab === 'UNREAD' ? 'is-unread' : ''}" data-share-id="${escapeHtml(sid)}">
+                    // Bouton Publier dans « Afficher les alertes » : STRICTEMENT réservé au Siège uniquement
+                    const siegePublishActionHtml = (siege && !isAlreadyPublished)
+                        ? `<div class="publish-item-actions" style="margin-top:4px;">
+                               <button type="button" class="btn btn-sm btn-diffusion" data-rcv-publish="${escapeHtml(sid)}">Publier</button>
+                           </div>`
+                        : '';
+
+                    return `<div class="received-item ${isNat ? 'is-national' : ''} ${receivedTab === 'UNREAD' ? 'is-unread' : ''}" role="button" tabindex="0" data-share-id="${escapeHtml(sid)}">
                         <div class="received-item-top">
                             <span class="received-item-title">${unreadDot}${escapeHtml(s.objet || 'Alerte sans objet')}</span>
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -2861,7 +2896,8 @@
                             <span><strong>Centre :</strong> ${escapeHtml(s.centreConcerne || '—')}</span>
                             <span><strong>Envoyée le :</strong> ${escapeHtml(formatDateTimeFR(s.dateEnvoi))}</span>
                         </div>
-                    </button>`;
+                        ${siegePublishActionHtml}
+                    </div>`;
                 }).join('');
             }
 
@@ -3008,16 +3044,66 @@
                 renderReceivedAlertsBadge();
                 showToast('Liste des alertes reçues actualisée.');
             });
+            el.btnViderReceived.addEventListener('click', async () => {
+                const { unread, history } = getReceivedSharesPartition();
+                const total = unread.length + history.length;
+                if (total === 0) {
+                    showToast('La liste « Afficher les alertes » est déjà vide.');
+                    return;
+                }
+                const confirmMsg = isAdmin(currentUser)
+                    ? `Voulez-vous vider les ${total} alerte(s) affichée(s) dans « Afficher les alertes » ?\n\n(Mode Administrateur : purge la liste des alertes partagées/publiées.)`
+                    : `Voulez-vous vider votre liste personnelle (${total} alerte(s)) dans « Afficher les alertes » ?\n\n(Cette action n'affecte que votre compte.)`;
+                if (!window.confirm(confirmMsg)) return;
+                if (!window.GADatabase || typeof window.GADatabase.viderAlertesRecuesUtilisateur !== 'function') {
+                    showToast('Fonction Vider indisponible.');
+                    return;
+                }
+                el.btnViderReceived.disabled = true;
+                try {
+                    const res = await window.GADatabase.viderAlertesRecuesUtilisateur();
+                    renderReceivedAlertsBadge();
+                    renderPublishQueueBadge();
+                    showToast(res.global
+                        ? 'L\'espace « Afficher les alertes » a été vidé globalement.'
+                        : `Votre liste « Afficher les alertes » a été vidée (${res.clearedCount} alerte(s) masquée(s)).`);
+                } catch (err) {
+                    showToast(err && err.message ? err.message : 'Erreur lors du vidage de la liste.');
+                } finally {
+                    el.btnViderReceived.disabled = false;
+                }
+            });
             [el.tabRcvUnread, el.tabRcvHistory].forEach(btn => {
                 btn.addEventListener('click', () => {
                     receivedTab = btn.dataset.rcvTab;
                     renderReceivedAlertsPanel();
                 });
             });
-            el.receivedAlertsList.addEventListener('click', (e) => {
-                const itemBtn = e.target.closest('button[data-share-id]');
-                if (!itemBtn) return;
-                const sid = itemBtn.dataset.shareId;
+            el.receivedAlertsList.addEventListener('click', async (e) => {
+                const pubBtn = e.target.closest('button[data-rcv-publish]');
+                if (pubBtn) {
+                    e.stopPropagation();
+                    if (!isSiegeUser(currentUser)) return;
+                    const sid = pubBtn.dataset.rcvPublish;
+                    const all = window.GADatabase ? window.GADatabase.readLocalSharedAlerts() : [];
+                    const found = all.find(s => (s.shareId || s.id) === sid);
+                    if (found) await publishRecordToNetwork(found, pubBtn);
+                    return;
+                }
+                const itemCard = e.target.closest('[data-share-id]');
+                if (!itemCard) return;
+                const sid = itemCard.dataset.shareId;
+                const all = window.GADatabase ? window.GADatabase.readLocalSharedAlerts() : [];
+                const found = all.find(s => (s.shareId || s.id) === sid);
+                if (found) openReceivedShareInForm(found);
+            });
+            el.receivedAlertsList.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                if (e.target.closest('button[data-rcv-publish]')) return;
+                const itemCard = e.target.closest('[data-share-id]');
+                if (!itemCard) return;
+                e.preventDefault();
+                const sid = itemCard.dataset.shareId;
                 const all = window.GADatabase ? window.GADatabase.readLocalSharedAlerts() : [];
                 const found = all.find(s => (s.shareId || s.id) === sid);
                 if (found) openReceivedShareInForm(found);
