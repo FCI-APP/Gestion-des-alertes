@@ -182,6 +182,168 @@
         .badge-status { font-size: 0.63rem; padding: 3px 7px; border-radius: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
         .badge-active, .badge-admin { background: var(--yellow-sidebar); color: var(--blue-ink); }
 
+        /* Sous-onglets multi-niveaux (Centre / Région / National) sous 3. Analyse et pilotage */
+        .sidebar-subnav {
+            list-style: none;
+            margin: 7px 0 2px 10px;
+            padding: 4px 0 4px 10px;
+            border-left: 2.5px solid var(--blue-ink);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .sidebar-sublink {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 11px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--blue-ink);
+            background: var(--yellow-surface);
+            color: var(--blue-ink);
+            font-family: inherit;
+            font-size: 0.80rem;
+            font-weight: 800;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+        }
+        .sidebar-sublink:hover:not(:disabled) {
+            background: var(--yellow-hover);
+            transform: translateX(2px);
+            box-shadow: 0 2px 8px rgba(8, 37, 103, 0.14);
+        }
+        .sidebar-sublink.active {
+            background: var(--blue-btn-active);
+            color: var(--yellow-sidebar);
+            border: 2px solid var(--blue-ink);
+            box-shadow: inset 4px 0 0 var(--yellow-sidebar), 0 3px 10px rgba(8, 37, 103, 0.24);
+        }
+        .sidebar-sublink:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+            background: rgba(255, 249, 210, 0.62);
+            color: var(--blue-muted);
+        }
+        .sub-icon { width: 14px; height: 14px; flex-shrink: 0; }
+
+        .level-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 11px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background: var(--blue-ink);
+            color: var(--yellow-sidebar);
+            border: 1.5px solid var(--blue-ink);
+            white-space: nowrap;
+        }
+
+        .filter-group.is-locked select {
+            opacity: 0.58;
+            cursor: not-allowed;
+            background: #F4E9A4;
+        }
+        .filter-group.highlight-focus select {
+            border: 2px solid var(--blue-btn);
+            box-shadow: 0 0 0 3px rgba(13, 59, 142, 0.22);
+            background: #FFFFFF;
+        }
+
+        /* Panneau Benchmark & Couverture Territoriale (spécifique Centre / Région / National) */
+        .benchmark-body {
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: var(--yellow-surface);
+        }
+        .benchmark-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .benchmark-card {
+            background: var(--yellow-surface-elevated);
+            border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .benchmark-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--blue-muted);
+        }
+        .benchmark-val {
+            font-size: 1.38rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            line-height: 1.1;
+        }
+        .benchmark-compare-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--blue-muted);
+        }
+        .coverage-box {
+            background: var(--yellow-input);
+            border: 1.5px dashed var(--blue-border-strong);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .coverage-title {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--blue-ink);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .coverage-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .coverage-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            border: 1px solid var(--blue-border-strong);
+            background: var(--yellow-surface);
+            color: var(--blue-ink);
+        }
+        .coverage-chip.is-hit { background: #FEE2E2; border-color: #DC2626; color: #7F1D1D; }
+        .coverage-chip.is-ok  { background: #DCFCE7; border-color: #15803D; color: #14532D; }
+        .coverage-chip.is-idle { background: #FFFBE0; border-color: rgba(8, 37, 103, 0.25); color: var(--blue-muted); font-weight: 700; }
+        @media (max-width: 1024px) {
+            .benchmark-grid { grid-template-columns: 1fr; }
+        }
+
         .sidebar-bottom { display: flex; flex-direction: column; }
 
         .sidebar-user-box {
@@ -684,6 +846,26 @@
                         <span>3. Analyse et pilotage</span>
                         <span class="badge-status badge-active">Actif</span>
                     </a>
+                    <ul class="sidebar-subnav" aria-label="Niveaux d'analyse GA">
+                        <li>
+                            <button type="button" class="sidebar-sublink" id="side-nav-centre" data-level="CENTRE">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><path d="M9 22v-4h6v4"/></svg>
+                                <span>Analyse par centre</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-sublink" id="side-nav-region" data-level="REGION">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                <span>Analyse par région</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-sublink active" id="side-nav-national" data-level="NATIONAL">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                <span>Analyse nationale</span>
+                            </button>
+                        </li>
+                    </ul>
                 </li>
                 <li id="nav-acces-item" style="display:none;">
                     <a href="GestionAcces.html" id="nav-acces">
@@ -718,9 +900,10 @@
                 <div>
                     <div class="page-title-row">
                         <h1>Feuille 3 : Analyse et pilotage</h1>
-                        <span class="scope-pill" id="scope-badge">Périmètre : Toutes les régions</span>
+                        <span class="level-pill" id="active-level-badge">Analyse nationale</span>
+                        <span class="scope-pill" id="scope-badge">Périmètre : Réseau National</span>
                     </div>
-                    <p>Gestion des alertes V1 — Tableau de bord &amp; Pilotage décisionnel | BARID AL-MAGHRIB</p>
+                    <p id="page-level-subtitle">Pilotage décisionnel multi-niveaux (Centre, Région, National) — Gestion des alertes V1 | BARID AL-MAGHRIB</p>
                 </div>
             </div>
             <div class="page-header-actions">
@@ -870,11 +1053,11 @@
                         <label for="f-date-fin">Date fin</label>
                         <input type="date" id="f-date-fin" title="Complétez avec Date début pour filtrer sur une période">
                     </div>
-                    <div class="filter-group">
+                    <div class="filter-group" id="grp-region">
                         <label for="f-region">Région</label>
                         <select id="f-region"><option value="">Toutes les régions</option></select>
                     </div>
-                    <div class="filter-group">
+                    <div class="filter-group" id="grp-centre">
                         <label for="f-centre">Centre</label>
                         <select id="f-centre"><option value="">Tous les centres</option></select>
                     </div>
@@ -929,7 +1112,7 @@
 
             <div class="summary-grid">
                 <div class="summary-box">
-                    <strong class="summary-box-title">Lecture analytique du périmètre actif</strong>
+                    <strong class="summary-box-title" id="summary-narrative-title">Lecture analytique du périmètre actif</strong>
                     <p class="summary-lead" id="summary-narrative">
                         Chargement de la synthèse décisionnelle depuis la BDD des alertes...
                     </p>
@@ -944,6 +1127,20 @@
             <div class="summary-footer-line">
                 <span id="summary-period-line">Période analysée : Toutes les dates · Source en direct : BDD des alertes</span>
                 <span>Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).</span>
+            </div>
+        </section>
+
+        <!-- 5 BIS. BENCHMARK COMPARATIF & COUVERTURE TERRITORIALE (ADAPTÉ CENTRE / RÉGION / NATIONAL) -->
+        <section class="panel-card" id="level-benchmark-section" data-block="SUMMARY" aria-labelledby="level-benchmark-title">
+            <div class="panel-header-bar">
+                <div class="panel-header-top">
+                    <h2 id="level-benchmark-title">Positionnement &amp; Benchmark — Niveau National</h2>
+                    <span class="count-badge" id="level-benchmark-badge">Réseau National</span>
+                </div>
+            </div>
+            <div class="benchmark-body">
+                <div class="benchmark-grid" id="level-benchmark-grid"></div>
+                <div class="coverage-box" id="level-coverage-box"></div>
             </div>
         </section>
 
@@ -1031,7 +1228,7 @@
             <span>Cliquez sur une Région, un Centre ou un Contrôleur pour filtrer le tableau de bord</span>
         </div>
 
-        <section class="panel-card" data-block="RANKINGS" aria-labelledby="tbl-regions-title">
+        <section class="panel-card" id="section-regions-ranking" data-block="RANKINGS" aria-labelledby="tbl-regions-title">
             <div class="panel-header-bar">
                 <div class="panel-header-top">
                     <h2 id="tbl-regions-title">Synthèse &amp; Classement par Région</h2>
@@ -1268,6 +1465,7 @@
             let alerts = [];
             let activeTabFilter = 'TOUTES';
             let activeViewMode = 'ALL';
+            let activeLevel = 'NATIONAL'; // 'CENTRE' | 'REGION' | 'NATIONAL'
 
             const chartInstances = {
                 etat: null,
@@ -1428,6 +1626,11 @@
                 navAcces: document.getElementById('nav-acces'),
                 btnLogout: document.getElementById('btn-logout'),
 
+                sideNavCentre: document.getElementById('side-nav-centre'),
+                sideNavRegion: document.getElementById('side-nav-region'),
+                sideNavNational: document.getElementById('side-nav-national'),
+                activeLevelBadge: document.getElementById('active-level-badge'),
+                pageLevelSubtitle: document.getElementById('page-level-subtitle'),
                 scopeBadge: document.getElementById('scope-badge'),
                 filteredCountBadge: document.getElementById('filtered-count-badge'),
 
@@ -1464,6 +1667,8 @@
                 barCentresImpactes: document.getElementById('bar-centres-impactes'),
                 akpiCentresSub: document.getElementById('akpi-centres-sub'),
 
+                grpRegion: document.getElementById('grp-region'),
+                grpCentre: document.getElementById('grp-centre'),
                 fDateDebut: document.getElementById('f-date-debut'),
                 fDateFin: document.getElementById('f-date-fin'),
                 fRegion: document.getElementById('f-region'),
@@ -1475,9 +1680,16 @@
 
                 summaryCloturePill: document.getElementById('summary-cloture-pill'),
                 summaryMajorPill: document.getElementById('summary-major-pill'),
+                summaryNarrativeTitle: document.getElementById('summary-narrative-title'),
                 summaryNarrative: document.getElementById('summary-narrative'),
                 prioritySignalsList: document.getElementById('priority-signals-list'),
                 summaryPeriodLine: document.getElementById('summary-period-line'),
+
+                levelBenchmarkSection: document.getElementById('level-benchmark-section'),
+                levelBenchmarkTitle: document.getElementById('level-benchmark-title'),
+                levelBenchmarkBadge: document.getElementById('level-benchmark-badge'),
+                levelBenchmarkGrid: document.getElementById('level-benchmark-grid'),
+                levelCoverageBox: document.getElementById('level-coverage-box'),
 
                 titleChartGeo: document.getElementById('title-chart-geo'),
                 subChartGeo: document.getElementById('sub-chart-geo'),
@@ -1491,6 +1703,7 @@
                 matrixTbody: document.getElementById('matrix-tbody'),
                 matrixTfoot: document.getElementById('matrix-tfoot'),
 
+                sectionRegionsRanking: document.getElementById('section-regions-ranking'),
                 badgeRegionsCount: document.getElementById('badge-regions-count'),
                 tbodyRegions: document.getElementById('tbody-regions'),
                 tfootRegions: document.getElementById('tfoot-regions'),
@@ -1517,9 +1730,133 @@
             }
 
             // =========================================================================
-            // 4. FILTRAGE CROISÉ DYNAMIQUE (MÊME LOGIQUE QUE BDDALERTES.HTML)
+            // 4. PILOTAGE MULTI-NIVEAUX (CENTRE / RÉGION / NATIONAL) & FILTRES CROISÉS
             // =========================================================================
+            function getLevelLabel(lvl = activeLevel) {
+                if (lvl === 'CENTRE') return 'Analyse par centre';
+                if (lvl === 'REGION') return 'Analyse par région';
+                return 'Analyse nationale';
+            }
+
             function getVisibleAlerts() { return alerts.filter(a => canAccessAlert(a, currentUser)); }
+
+            function getEffectiveRegionFilter() {
+                if (activeLevel === 'NATIONAL') return '';
+                if (!isSiegeUser(currentUser)) return normaliserRegion(currentUser.region);
+                return normaliserRegion(el.fRegion.value);
+            }
+
+            function getEffectiveCentreFilter() {
+                if (activeLevel !== 'CENTRE') return '';
+                return el.fCentre.value;
+            }
+
+            function appliquerEtatNiveau() {
+                const siege = isSiegeUser(currentUser);
+                if (!siege) {
+                    el.sideNavNational.disabled = true;
+                    el.sideNavNational.title = 'Accès réservé à l\'Espace Siège (Admin, Directeur, Chefs de service)';
+                    if (activeLevel === 'NATIONAL') activeLevel = 'REGION';
+                } else {
+                    el.sideNavNational.disabled = false;
+                    el.sideNavNational.title = 'Analyse consolidée de l\'ensemble du réseau national';
+                }
+
+                el.sideNavCentre.classList.toggle('active', activeLevel === 'CENTRE');
+                el.sideNavRegion.classList.toggle('active', activeLevel === 'REGION');
+                el.sideNavNational.classList.toggle('active', activeLevel === 'NATIONAL');
+
+                el.activeLevelBadge.textContent = getLevelLabel(activeLevel);
+                if (activeLevel === 'CENTRE') {
+                    el.pageLevelSubtitle.textContent = 'Focus Centre / Site : benchmark vs moyenne régionale & nationale, répartition par contrôleur et alertes ouvertes';
+                } else if (activeLevel === 'REGION') {
+                    el.pageLevelSubtitle.textContent = 'Focus Régional : couverture des centres de la région, benchmark vs national et classement des centres';
+                } else {
+                    el.pageLevelSubtitle.textContent = 'Vue Consolidée Réseau National : comparatif multi-régions, couverture nationale (140 centres) et top risques';
+                }
+
+                if (activeLevel === 'NATIONAL') {
+                    el.fRegion.value = '';
+                    el.fCentre.value = '';
+                    el.fRegion.disabled = true;
+                    el.fCentre.disabled = true;
+                    el.grpRegion.classList.add('is-locked');
+                    el.grpCentre.classList.add('is-locked');
+                    el.grpRegion.classList.remove('highlight-focus');
+                    el.grpCentre.classList.remove('highlight-focus');
+                } else if (activeLevel === 'REGION') {
+                    el.fCentre.value = '';
+                    el.fCentre.disabled = true;
+                    el.grpCentre.classList.add('is-locked');
+                    el.grpCentre.classList.remove('highlight-focus');
+                    if (!siege) {
+                        el.fRegion.disabled = true;
+                        el.grpRegion.classList.add('is-locked');
+                        el.grpRegion.classList.remove('highlight-focus');
+                    } else {
+                        el.fRegion.disabled = false;
+                        el.grpRegion.classList.remove('is-locked');
+                        el.grpRegion.classList.add('highlight-focus');
+                    }
+                } else {
+                    // CENTRE
+                    if (!siege) {
+                        el.fRegion.disabled = true;
+                        el.grpRegion.classList.add('is-locked');
+                        el.grpRegion.classList.remove('highlight-focus');
+                    } else {
+                        el.fRegion.disabled = false;
+                        el.grpRegion.classList.remove('is-locked');
+                        el.grpRegion.classList.remove('highlight-focus');
+                    }
+                    el.fCentre.disabled = false;
+                    el.grpCentre.classList.remove('is-locked');
+                    el.grpCentre.classList.add('highlight-focus');
+                }
+            }
+
+            function changerNiveauAnalyse(newLevel, opts = {}) {
+                const siege = isSiegeUser(currentUser);
+                if (newLevel === 'NATIONAL' && !siege) {
+                    showToast('L\'Analyse nationale est réservée aux comptes du Siège.');
+                    return;
+                }
+                activeLevel = (newLevel === 'CENTRE' || newLevel === 'REGION' || newLevel === 'NATIONAL')
+                    ? newLevel
+                    : (siege ? 'NATIONAL' : 'REGION');
+
+                if (activeLevel === 'NATIONAL') {
+                    el.fRegion.value = '';
+                    el.fCentre.value = '';
+                } else if (activeLevel === 'REGION') {
+                    el.fCentre.value = '';
+                }
+
+                appliquerEtatNiveau();
+                syncLinkedFilters();
+
+                if (activeLevel === 'REGION') {
+                    if (opts.region !== undefined) el.fRegion.value = normaliserRegion(opts.region);
+                    else if (!siege) el.fRegion.value = normaliserRegion(currentUser.region);
+                } else if (activeLevel === 'CENTRE') {
+                    if (opts.region !== undefined) el.fRegion.value = normaliserRegion(opts.region);
+                    else if (!siege) el.fRegion.value = normaliserRegion(currentUser.region);
+                    syncLinkedFilters();
+                    if (opts.centre !== undefined) el.fCentre.value = opts.centre;
+                }
+
+                if (window.history && typeof window.history.replaceState === 'function') {
+                    try {
+                        window.history.replaceState(null, '', `#${activeLevel.toLowerCase()}`);
+                    } catch (e) {}
+                }
+
+                renderAll();
+                el.sidebar.classList.remove('open');
+                if (!opts.silent) {
+                    showToast(`Onglet actif : ${getLevelLabel(activeLevel)}.`);
+                }
+            }
 
             // Date début seule = date exacte ; Date début + Date fin = période [début..fin] ; Date fin seule = <= Date fin
             function matchesDateFilter(dateVal, dateDebut, dateFin) {
@@ -1541,10 +1878,12 @@
                 return true;
             }
 
-            // Périmètre hors onglet KPI (pour que les 5 compteurs reflètent la période / région / centre / contrôleur / risque)
+            // Périmètre hors onglet KPI (pour que les 5 compteurs reflètent le niveau actif + période / région / centre / contrôleur / risque)
             function getPerimeterAlerts() {
                 const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
-                const vr = normaliserRegion(el.fRegion.value), vc = el.fCentre.value, vu = el.fControleur.value;
+                const vr = getEffectiveRegionFilter();
+                const vc = getEffectiveCentreFilter();
+                const vu = el.fControleur.value;
                 const vn = el.fRisque.value, vt = el.fType.value;
 
                 return getVisibleAlerts().filter(a =>
@@ -1577,9 +1916,10 @@
 
             function syncLinkedFilters() {
                 const base = getVisibleAlerts();
+                const siege = isSiegeUser(currentUser);
                 const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
-                let vr = normaliserRegion(el.fRegion.value);
-                let vc = el.fCentre.value;
+                let vr = getEffectiveRegionFilter();
+                let vc = getEffectiveCentreFilter();
                 let vu = el.fControleur.value;
                 const ve = el.fEtat.value, vn = el.fRisque.value, vt = el.fType.value;
 
@@ -1591,7 +1931,10 @@
                     (!vn || a.niveauRisque === vn) &&
                     matchesTypeFilter(a, vt)
                 ).map(a => normaliserRegion(a.regionConcernee)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
-                if (vr && !regions.includes(vr)) vr = '';
+                if (!siege && normaliserRegion(currentUser.region) && !regions.includes(normaliserRegion(currentUser.region))) {
+                    regions.unshift(normaliserRegion(currentUser.region));
+                }
+                if (vr && siege && !regions.includes(vr)) vr = '';
 
                 const centres = [...new Set(base.filter(a =>
                     matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
@@ -1613,9 +1956,14 @@
                 ).map(a => a.controleur || a.creePar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
                 if (vu && !ctrls.includes(vu)) vu = '';
 
-                el.fRegion.innerHTML = ['<option value="">Toutes les régions</option>']
+                const regPlaceholder = activeLevel === 'NATIONAL' ? 'Verrouillé (National)' : 'Toutes les régions';
+                const centrePlaceholder = activeLevel === 'NATIONAL'
+                    ? 'Verrouillé (National)'
+                    : (activeLevel === 'REGION' ? 'Verrouillé (Niveau Région)' : 'Tous les centres');
+
+                el.fRegion.innerHTML = [`<option value="">${regPlaceholder}</option>`]
                     .concat(regions.map(r => `<option value="${escapeHtml(r)}"${r === vr ? ' selected' : ''}>${escapeHtml(r)}</option>`)).join('');
-                el.fCentre.innerHTML = ['<option value="">Tous les centres</option>']
+                el.fCentre.innerHTML = [`<option value="">${centrePlaceholder}</option>`]
                     .concat(centres.map(c => `<option value="${escapeHtml(c)}"${c === vc ? ' selected' : ''}>${escapeHtml(c)}</option>`)).join('');
                 el.fControleur.innerHTML = ['<option value="">Tous les contrôleurs</option>']
                     .concat(ctrls.map(u => `<option value="${escapeHtml(u)}"${u === vu ? ' selected' : ''}>${escapeHtml(u)}</option>`)).join('');
@@ -1781,13 +2129,21 @@
             }
 
             function describeActiveScope() {
-                const reg = normaliserRegion(el.fRegion.value);
-                const cen = el.fCentre.value;
+                const reg = getEffectiveRegionFilter();
+                const cen = getEffectiveCentreFilter();
                 const ctrl = el.fControleur.value;
-                if (cen) return `Centre : ${cen}`;
-                if (reg) return `Région : ${reg}`;
-                if (ctrl) return `Contrôleur : ${ctrl}`;
-                return 'Toutes les régions';
+                if (activeLevel === 'NATIONAL') {
+                    return ctrl ? `Réseau National · Contrôleur : ${ctrl}` : 'Réseau National (toutes régions)';
+                }
+                if (activeLevel === 'REGION') {
+                    if (reg) return ctrl ? `Région ${reg} · Contrôleur : ${ctrl}` : `Région : ${reg}`;
+                    return ctrl ? `Toutes les régions · Contrôleur : ${ctrl}` : 'Vue Régionale (toutes régions)';
+                }
+                // CENTRE
+                if (cen) return reg ? `Centre : ${cen} (${reg})` : `Centre : ${cen}`;
+                if (reg) return `Centres — Région ${reg}`;
+                if (ctrl) return `Centres · Contrôleur : ${ctrl}`;
+                return 'Tous les centres';
             }
 
             function renderHeaderAndKpis(perimeterRows, filteredRows, agg) {
@@ -1832,14 +2188,23 @@
                 el.barTauxAvis.style.width = `${Math.min(100, tauxAvis)}%`;
                 el.akpiAvisSub.textContent = `${agg.avecAvis} alerte(s) avec avis responsable renseigné`;
 
-                const selectedReg = normaliserRegion(el.fRegion.value);
-                const refTotalCentres = (selectedReg && CENTRES_PAR_REGION[selectedReg]) ? CENTRES_PAR_REGION[selectedReg].length : TOTAL_CENTRES_RESEAU;
-                const pctCentres = pctNumber(agg.centresDistincts, refTotalCentres);
-                el.akpiCentresCount.textContent = agg.centresDistincts;
-                el.akpiCentresRatio.textContent = `/ ${refTotalCentres} centres`;
-                el.akpiCentresBadge.textContent = selectedReg ? `Région ${selectedReg}` : 'Réseau (140)';
-                el.barCentresImpactes.style.width = `${Math.min(100, pctCentres)}%`;
-                el.akpiCentresSub.textContent = `${agg.regionsDistinctes} région(s) · ${agg.ctrlsDistincts} contrôleur(s) actif(s)`;
+                const selectedReg = getEffectiveRegionFilter();
+                const selectedCen = getEffectiveCentreFilter();
+                if (activeLevel === 'CENTRE' && selectedCen) {
+                    el.akpiCentresCount.textContent = agg.total > 0 ? '1' : '0';
+                    el.akpiCentresRatio.textContent = '/ 1 centre ciblé';
+                    el.akpiCentresBadge.textContent = 'Focus Centre';
+                    el.barCentresImpactes.style.width = agg.total > 0 ? '100%' : '0%';
+                    el.akpiCentresSub.textContent = `${agg.ctrlsDistincts} contrôleur(s) intervenant(s) sur ce centre`;
+                } else {
+                    const refTotalCentres = (selectedReg && CENTRES_PAR_REGION[selectedReg]) ? CENTRES_PAR_REGION[selectedReg].length : TOTAL_CENTRES_RESEAU;
+                    const pctCentres = pctNumber(agg.centresDistincts, refTotalCentres);
+                    el.akpiCentresCount.textContent = agg.centresDistincts;
+                    el.akpiCentresRatio.textContent = `/ ${refTotalCentres} centres`;
+                    el.akpiCentresBadge.textContent = selectedReg ? `Région ${selectedReg}` : `Réseau (${TOTAL_CENTRES_RESEAU})`;
+                    el.barCentresImpactes.style.width = `${Math.min(100, pctCentres)}%`;
+                    el.akpiCentresSub.textContent = `${agg.regionsDistinctes} région(s) · ${agg.ctrlsDistincts} contrôleur(s) actif(s)`;
+                }
             }
 
             function renderExecutiveSummary(agg) {
@@ -1850,7 +2215,15 @@
                 el.summaryMajorPill.textContent = `${agg.majeursOuverts} alerte(s)`;
                 el.summaryMajorPill.className = `color-pill ${agg.majeursOuverts > 0 ? 'tone-red' : 'tone-green'}`;
 
-                el.summaryPeriodLine.textContent = `Période analysée : ${describeActivePeriod()} · Périmètre : ${describeActiveScope()} · Source en direct : BDD des alertes`;
+                if (activeLevel === 'CENTRE') {
+                    el.summaryNarrativeTitle.textContent = 'Lecture analytique — Niveau Centre / Site';
+                } else if (activeLevel === 'REGION') {
+                    el.summaryNarrativeTitle.textContent = 'Lecture analytique — Niveau Régional';
+                } else {
+                    el.summaryNarrativeTitle.textContent = 'Lecture analytique — Consolidation Nationale';
+                }
+
+                el.summaryPeriodLine.textContent = `Niveau : ${getLevelLabel(activeLevel)} · Période : ${describeActivePeriod()} · Périmètre : ${describeActiveScope()}`;
 
                 if (agg.total === 0) {
                     el.summaryNarrative.innerHTML = 'Aucune alerte ne correspond aux filtres sélectionnés. Ajustez la période ou cliquez sur <strong>Vider filtres</strong> pour afficher la synthèse globale.';
@@ -1862,14 +2235,45 @@
                 const topCentre = agg.byCentre[0];
                 const topCtrl = agg.byControleur[0];
                 const partSuivi = formatPct(agg.suivis, agg.total);
+                const selectedReg = getEffectiveRegionFilter();
+                const selectedCen = getEffectiveCentreFilter();
 
-                el.summaryNarrative.innerHTML =
-                    `Sur le périmètre <strong>${escapeHtml(describeActiveScope())}</strong> (${escapeHtml(describeActivePeriod())}), ` +
-                    `<strong>${agg.total} alerte(s)</strong> ont été recensées dans <strong>${agg.centresDistincts} centre(s)</strong>, ` +
-                    `avec un taux de clôture de <strong>${formatPct(agg.cloturees, agg.total)}</strong> ` +
-                    `(<strong>${agg.cloturees}</strong> clôturée(s), <strong>${agg.enCours}</strong> en cours, <strong>${agg.nonCloturees}</strong> non clôturée(s)). ` +
-                    `Les opérations de <strong>suivi (2ᵉ contrôle)</strong> représentent <strong>${agg.suivis} alerte(s)</strong> (${partSuivi}).` +
-                    (topReg ? ` La région la plus active est <strong>${escapeHtml(topReg.region)}</strong> (${topReg.total} alerte(s)).` : '');
+                if (activeLevel === 'CENTRE') {
+                    if (selectedCen) {
+                        el.summaryNarrative.innerHTML =
+                            `Diagnostic ciblé du centre <strong>${escapeHtml(selectedCen)}</strong>` +
+                            (selectedReg ? ` (région <strong>${escapeHtml(selectedReg)}</strong>)` : '') +
+                            ` sur <strong>${escapeHtml(describeActivePeriod())}</strong> : <strong>${agg.total} alerte(s)</strong> enregistrée(s) ` +
+                            `par <strong>${agg.ctrlsDistincts} contrôleur(s)</strong>, avec un taux de clôture de <strong>${formatPct(agg.cloturees, agg.total)}</strong> ` +
+                            `(<strong>${agg.cloturees}</strong> clôturée(s), <strong>${agg.enCours}</strong> en cours, <strong>${agg.nonCloturees}</strong> non clôturée(s)). ` +
+                            `Les contrôles de suivi (2ᵉ contrôle) représentent <strong>${agg.suivis} alerte(s)</strong> (${partSuivi}) et ` +
+                            `l'avis du responsable est renseigné sur <strong>${formatPct(agg.avecAvis, agg.total)}</strong> des fiches.`;
+                    } else {
+                        el.summaryNarrative.innerHTML =
+                            `Vue <strong>Analyse par centre</strong> (${escapeHtml(describeActiveScope())}, ${escapeHtml(describeActivePeriod())}) : ` +
+                            `<strong>${agg.total} alerte(s)</strong> réparties sur <strong>${agg.centresDistincts} centre(s)</strong>, taux de clôture moyen de ` +
+                            `<strong>${formatPct(agg.cloturees, agg.total)}</strong>. Sélectionnez un <strong>Centre</strong> dans le filtre surligné ci-dessus ` +
+                            `ou cliquez sur un centre dans la zone Benchmark / Classement pour isoler son diagnostic complet.`;
+                    }
+                } else if (activeLevel === 'REGION') {
+                    const refCentresReg = (selectedReg && CENTRES_PAR_REGION[selectedReg]) ? CENTRES_PAR_REGION[selectedReg].length : TOTAL_CENTRES_RESEAU;
+                    el.summaryNarrative.innerHTML =
+                        `Synthèse régionale <strong>${escapeHtml(selectedReg ? `Région ${selectedReg}` : 'Multi-régions')}</strong> (${escapeHtml(describeActivePeriod())}) : ` +
+                        `<strong>${agg.total} alerte(s)</strong> recensées sur <strong>${agg.centresDistincts} / ${refCentresReg} centre(s)</strong> ` +
+                        `(${formatPct(agg.centresDistincts, refCentresReg)} de couverture), taux de clôture de <strong>${formatPct(agg.cloturees, agg.total)}</strong> ` +
+                        `(<strong>${agg.cloturees}</strong> clôturée(s), <strong>${agg.enCours}</strong> en cours, <strong>${agg.nonCloturees}</strong> non clôturée(s)). ` +
+                        `Les suivis (2ᵉ contrôle) comptent <strong>${agg.suivis} alerte(s)</strong> (${partSuivi}).` +
+                        (topCentre ? ` Le centre le plus exposé est <strong>${escapeHtml(topCentre.centre)}</strong> (${topCentre.total} alerte(s)).` : '');
+                } else {
+                    el.summaryNarrative.innerHTML =
+                        `Consolidation <strong>Nationale</strong> (${escapeHtml(describeActivePeriod())}) : ` +
+                        `<strong>${agg.total} alerte(s)</strong> consolidées sur <strong>${agg.regionsDistinctes} région(s)</strong> et ` +
+                        `<strong>${agg.centresDistincts} / ${TOTAL_CENTRES_RESEAU} centres</strong> (${formatPct(agg.centresDistincts, TOTAL_CENTRES_RESEAU)} du réseau), ` +
+                        `avec un taux de clôture national de <strong>${formatPct(agg.cloturees, agg.total)}</strong> ` +
+                        `(<strong>${agg.cloturees}</strong> clôturée(s), <strong>${agg.enCours}</strong> en cours, <strong>${agg.nonCloturees}</strong> non clôturée(s)). ` +
+                        `Les opérations de suivi (2ᵉ contrôle) représentent <strong>${agg.suivis} alerte(s)</strong> (${partSuivi}).` +
+                        (topReg ? ` La région au plus fort volume est <strong>${escapeHtml(topReg.region)}</strong> (${topReg.total} alerte(s)).` : '');
+                }
 
                 const signals = [];
                 if (agg.critiquesNonClot > 0) {
@@ -1880,7 +2284,12 @@
                 } else {
                     signals.push(`<li class="sig-green"><strong>Maîtrise des risques majeurs :</strong> aucune alerte Critique ou Élevée ouverte sur le périmètre analysé.</li>`);
                 }
-                if (topCentre && (topCentre.nonClot > 0 || topCentre.majeurs > 0)) {
+                if (activeLevel === 'NATIONAL' && agg.byRegion.length > 1) {
+                    const worstReg = [...agg.byRegion].sort((a, b) => b.nonClot - a.nonClot || b.majeurs - a.majeurs || b.total - a.total)[0];
+                    if (worstReg && (worstReg.nonClot > 0 || worstReg.majeurs > 0)) {
+                        signals.push(`<li class="sig-orange"><strong>Région prioritaire :</strong> ${escapeHtml(worstReg.region)} concentre <strong>${worstReg.nonClot} non clôturée(s)</strong> et ${worstReg.majeurs} risque(s) majeur(s) (clôture : ${worstReg.tauxCloture.toFixed(1).replace('.', ',')} %).</li>`);
+                    }
+                } else if (topCentre && !selectedCen && (topCentre.nonClot > 0 || topCentre.majeurs > 0)) {
                     signals.push(`<li class="sig-orange"><strong>Centre le plus exposé :</strong> ${escapeHtml(topCentre.centre)} (${escapeHtml(topCentre.region)}) totalise <strong>${topCentre.total} alerte(s)</strong> dont ${topCentre.nonClot} non clôturée(s) et ${topCentre.majeurs} à risque majeur.</li>`);
                 }
                 const sansAvisOuvertes = agg.openPriorities.filter(a => !(a.avisResponsable && String(a.avisResponsable).trim())).length;
@@ -1892,6 +2301,302 @@
                 }
 
                 el.prioritySignalsList.innerHTML = signals.join('');
+            }
+
+            function getBenchmarkBaselineRows(regionFilter = '') {
+                const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
+                const ve = el.fEtat.value, vn = el.fRisque.value, vt = el.fType.value;
+                return getVisibleAlerts().filter(a => {
+                    if (!matchesDateFilter(a.dateAlerte, vdDebut, vdFin)) return false;
+                    if (regionFilter && normaliserRegion(a.regionConcernee) !== regionFilter) return false;
+                    if (vn && a.niveauRisque !== vn) return false;
+                    if (!matchesTypeFilter(a, vt)) return false;
+                    if (activeTabFilter === 'CLOTUREE' && a.etatAlerte !== 'CLOTUREE') return false;
+                    if (activeTabFilter === 'EN_COURS' && a.etatAlerte !== 'EN_COURS') return false;
+                    if (activeTabFilter === 'NON_CLOTUREE' && a.etatAlerte !== 'NON_CLOTUREE') return false;
+                    if (activeTabFilter === 'SUIVI' && !a.estSuivi) return false;
+                    if (ve && a.etatAlerte !== ve) return false;
+                    return true;
+                });
+            }
+
+            function computeQuickRates(rows) {
+                const total = rows.length;
+                const clot = rows.filter(a => a.etatAlerte === 'CLOTUREE').length;
+                const maj = rows.filter(a => a.niveauRisque === 'CRITIQUE' || a.niveauRisque === 'ELEVE').length;
+                const avis = rows.filter(a => Boolean(a.avisResponsable && String(a.avisResponsable).trim())).length;
+                return {
+                    total,
+                    tauxClot: pctNumber(clot, total),
+                    tauxMaj: pctNumber(maj, total),
+                    tauxAvis: pctNumber(avis, total)
+                };
+            }
+
+            function renderDeltaBadge(val, refVal, lowerIsBetter = false, suffix = 'pts') {
+                const diff = val - refVal;
+                const absStr = Math.abs(diff).toFixed(1).replace('.', ',');
+                const sign = diff > 0.05 ? '+' : diff < -0.05 ? '−' : '±';
+                let cls = 'tone-blue';
+                if (Math.abs(diff) >= 0.5) {
+                    const isGood = lowerIsBetter ? diff < 0 : diff > 0;
+                    cls = isGood ? 'tone-green' : 'tone-red';
+                }
+                return `<span class="color-pill ${cls}">${sign}${absStr} ${suffix}</span>`;
+            }
+
+            function renderLevelBenchmarkAndCoverage(filteredRows, agg) {
+                const siege = isSiegeUser(currentUser);
+                const selectedReg = getEffectiveRegionFilter();
+                const selectedCen = getEffectiveCentreFilter();
+                const cur = computeQuickRates(filteredRows);
+
+                if (activeLevel === 'CENTRE') {
+                    const targetReg = selectedReg || (filteredRows[0] ? normaliserRegion(filteredRows[0].regionConcernee) : '');
+                    const refRegRows = targetReg ? getBenchmarkBaselineRows(targetReg) : [];
+                    const refNatRows = getBenchmarkBaselineRows('');
+                    const refReg = computeQuickRates(refRegRows);
+                    const refNat = computeQuickRates(refNatRows);
+                    const natLabel = siege ? 'Moy. Nationale' : 'Moy. Périmètre';
+
+                    el.levelBenchmarkTitle.textContent = selectedCen
+                        ? `Diagnostic & Benchmark du Centre — ${selectedCen}`
+                        : 'Positionnement & Benchmark — Niveau Centre / Site';
+                    el.levelBenchmarkBadge.textContent = selectedCen
+                        ? (targetReg ? `Centre · Région ${targetReg}` : 'Focus Centre')
+                        : `${agg.centresDistincts} centre(s) actif(s)`;
+
+                    el.levelBenchmarkGrid.innerHTML = `
+                        <div class="benchmark-card">
+                            <div class="benchmark-card-head">
+                                <span>Taux de clôture</span>
+                                ${refReg.total > 0 ? renderDeltaBadge(cur.tauxClot, refReg.tauxClot, false) : '<span class="color-pill tone-blue">Réf. N/A</span>'}
+                            </div>
+                            <div class="benchmark-val">${cur.tauxClot.toFixed(1).replace('.', ',')} %</div>
+                            <div class="benchmark-compare-row">
+                                <span>Moy. Région ${escapeHtml(targetReg || '—')} : <strong>${refReg.tauxClot.toFixed(1).replace('.', ',')} %</strong></span>
+                                <span>${natLabel} : <strong>${refNat.tauxClot.toFixed(1).replace('.', ',')} %</strong></span>
+                            </div>
+                        </div>
+                        <div class="benchmark-card">
+                            <div class="benchmark-card-head">
+                                <span>Part risques majeurs</span>
+                                ${refReg.total > 0 ? renderDeltaBadge(cur.tauxMaj, refReg.tauxMaj, true) : '<span class="color-pill tone-blue">Réf. N/A</span>'}
+                            </div>
+                            <div class="benchmark-val">${cur.tauxMaj.toFixed(1).replace('.', ',')} %</div>
+                            <div class="benchmark-compare-row">
+                                <span>Moy. Région ${escapeHtml(targetReg || '—')} : <strong>${refReg.tauxMaj.toFixed(1).replace('.', ',')} %</strong></span>
+                                <span>${natLabel} : <strong>${refNat.tauxMaj.toFixed(1).replace('.', ',')} %</strong></span>
+                            </div>
+                        </div>
+                        <div class="benchmark-card">
+                            <div class="benchmark-card-head">
+                                <span>Taux d'avis responsable</span>
+                                ${refReg.total > 0 ? renderDeltaBadge(cur.tauxAvis, refReg.tauxAvis, false) : '<span class="color-pill tone-blue">Réf. N/A</span>'}
+                            </div>
+                            <div class="benchmark-val">${cur.tauxAvis.toFixed(1).replace('.', ',')} %</div>
+                            <div class="benchmark-compare-row">
+                                <span>Moy. Région ${escapeHtml(targetReg || '—')} : <strong>${refReg.tauxAvis.toFixed(1).replace('.', ',')} %</strong></span>
+                                <span>${natLabel} : <strong>${refNat.tauxAvis.toFixed(1).replace('.', ',')} %</strong></span>
+                            </div>
+                        </div>
+                    `;
+
+                    if (selectedCen) {
+                        const partReg = refReg.total > 0 ? formatPct(agg.total, refReg.total) : '—';
+                        const ctrlChips = agg.byControleur.length > 0
+                            ? agg.byControleur.map(u => {
+                                const cls = u.nonClot > 0 ? 'is-hit' : 'is-ok';
+                                return `<span class="coverage-chip ${cls}">${escapeHtml(u.controleur)} · ${u.total} alerte(s)${u.nonClot > 0 ? ` (${u.nonClot} ouv.)` : ''}</span>`;
+                            }).join('')
+                            : '<span class="coverage-chip is-idle">Aucun contrôleur sur ce centre pour les filtres actuels.</span>';
+                        el.levelCoverageBox.innerHTML = `
+                            <div class="coverage-title">
+                                <span>Intervenants &amp; poids du centre dans la région ${escapeHtml(targetReg || '—')}</span>
+                                <span>Poids régional : ${partReg} (${agg.total} / ${refReg.total} alerte(s))</span>
+                            </div>
+                            <div class="coverage-chips">${ctrlChips}</div>
+                        `;
+                    } else {
+                        const quickCentres = agg.byCentre.slice(0, 18);
+                        const chips = quickCentres.length > 0
+                            ? quickCentres.map(c => {
+                                const cls = c.nonClot > 0 ? 'is-hit' : 'is-ok';
+                                return `<button type="button" class="coverage-chip ${cls}" style="cursor:pointer;" data-jump-centre="${escapeHtml(c.centre)}" data-jump-centre-reg="${escapeHtml(c.region)}" title="Ouvrir le diagnostic du centre ${escapeHtml(c.centre)}">${escapeHtml(c.centre)} · ${c.total} (${c.nonClot} NC)</button>`;
+                            }).join('')
+                            : '<span class="coverage-chip is-idle">Aucun centre avec alerte sur les filtres actuels.</span>';
+                        el.levelCoverageBox.innerHTML = `
+                            <div class="coverage-title">
+                                <span>Accès rapide par Centre (cliquez sur un centre pour lancer son diagnostic ciblé)</span>
+                                <span>${agg.centresDistincts} centre(s) actif(s)</span>
+                            </div>
+                            <div class="coverage-chips">${chips}</div>
+                        `;
+                    }
+                    return;
+                }
+
+                if (activeLevel === 'REGION') {
+                    const refNatRows = getBenchmarkBaselineRows('');
+                    const refNat = computeQuickRates(refNatRows);
+                    const refCentresList = (selectedReg && CENTRES_PAR_REGION[selectedReg]) ? CENTRES_PAR_REGION[selectedReg] : null;
+                    const refTotalC = refCentresList ? refCentresList.length : TOTAL_CENTRES_RESEAU;
+                    const covPct = pctNumber(agg.centresDistincts, refTotalC);
+                    const sansAlerteCount = Math.max(0, refTotalC - agg.centresDistincts);
+
+                    el.levelBenchmarkTitle.textContent = selectedReg
+                        ? `Benchmark Régional & Couverture des Centres — Région ${selectedReg}`
+                        : 'Benchmark Régional & Couverture Territoriale';
+                    el.levelBenchmarkBadge.textContent = selectedReg
+                        ? `${agg.centresDistincts} / ${refTotalC} centres impactés`
+                        : `${agg.regionsDistinctes} région(s) · ${agg.centresDistincts} centres`;
+
+                    el.levelBenchmarkGrid.innerHTML = `
+                        <div class="benchmark-card">
+                            <div class="benchmark-card-head">
+                                <span>Taux de clôture régional</span>
+                                ${siege && refNat.total > 0
+                                    ? renderDeltaBadge(cur.tauxClot, refNat.tauxClot, false)
+                                    : renderDeltaBadge(cur.tauxClot, 75, false)}
+                            </div>
+                            <div class="benchmark-val">${cur.tauxClot.toFixed(1).replace('.', ',')} %</div>
+                            <div class="benchmark-compare-row">
+                                <span>${siege ? `Moy. Nationale : <strong>${refNat.tauxClot.toFixed(1).replace('.', ',')} %</strong>` : 'Objectif cible : <strong>75,0 %</strong>'}</span>
+                                <span>${agg.cloturees}/${agg.total} clôturée(s)</span>
+                            </div>
+                        </div>
+                        <div class="benchmark-card">
+                            <div class="benchmark-card-head">
+                                <span>Couverture du parc régional</span>
+                                <span class="color-pill tone-blue">${covPct.toFixed(1).replace('.', ',')} %</span>
+                            </div>
+                            <div class="benchmark-val">${agg.centresDistincts} / ${refTotalC}</div>
+                            <div class="benchmark-compare-row">
+                                <span>Centres impactés : <strong>${agg.centresDistincts}</strong></span>
+                                <span>Sans alerte : <strong>${sansAlerteCount}</strong></span>
+                            </div>
+                        </div>
+                        <div class="benchmark-card">
+                            <div class="benchmark-card-head">
+                                <span>Risques majeurs &amp; Avis</span>
+                                ${siege && refNat.total > 0
+                                    ? renderDeltaBadge(cur.tauxMaj, refNat.tauxMaj, true)
+                                    : `<span class="color-pill ${agg.majeursOuverts > 0 ? 'tone-red' : 'tone-green'}">${agg.majeursOuverts} ouv.</span>`}
+                            </div>
+                            <div class="benchmark-val">${cur.tauxMaj.toFixed(1).replace('.', ',')} %</div>
+                            <div class="benchmark-compare-row">
+                                <span>${siege ? `Moy. Nat. Maj. : <strong>${refNat.tauxMaj.toFixed(1).replace('.', ',')} %</strong>` : `Majeurs : <strong>${agg.majeurs}</strong>`}</span>
+                                <span>Avis resp. : <strong>${cur.tauxAvis.toFixed(1).replace('.', ',')} %</strong></span>
+                            </div>
+                        </div>
+                    `;
+
+                    if (selectedReg && refCentresList) {
+                        const centreStatsMap = new Map(agg.byCentre.map(c => [c.centre, c]));
+                        const hitChips = agg.byCentre.map(c => {
+                            const cls = c.nonClot > 0 ? 'is-hit' : 'is-ok';
+                            return `<button type="button" class="coverage-chip ${cls}" style="cursor:pointer;" data-jump-centre="${escapeHtml(c.centre)}" data-jump-centre-reg="${escapeHtml(selectedReg)}" title="Analyser le centre ${escapeHtml(c.centre)}">${escapeHtml(c.centre)} · ${c.total}${c.nonClot > 0 ? ` (${c.nonClot} NC)` : ' ✓'}</button>`;
+                        });
+                        const quietCentres = refCentresList.filter(name => !centreStatsMap.has(name));
+                        const quietChip = quietCentres.length > 0
+                            ? `<span class="coverage-chip is-idle" title="${escapeHtml(quietCentres.join(', '))}">✓ ${quietCentres.length} centre(s) sans alerte sur la période</span>`
+                            : '<span class="coverage-chip is-hit">100 % des centres de la région ont au moins 1 alerte</span>';
+                        el.levelCoverageBox.innerHTML = `
+                            <div class="coverage-title">
+                                <span>Couverture des centres — Région ${escapeHtml(selectedReg)} (cliquez un centre pour basculer en Analyse par centre)</span>
+                                <span>${agg.centresDistincts} impacté(s) · ${quietCentres.length} sans alerte</span>
+                            </div>
+                            <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, covPct)}%; background:#0D3B8E;"></div></div>
+                            <div class="coverage-chips">${hitChips.join('')}${quietChip}</div>
+                        `;
+                    } else {
+                        const regStatsMap = new Map(agg.byRegion.map(r => [r.region, r]));
+                        const regChips = Object.keys(CENTRES_PAR_REGION).map(regName => {
+                            const st = regStatsMap.get(regName);
+                            if (!st) {
+                                return `<button type="button" class="coverage-chip is-idle" style="cursor:pointer;" data-jump-region="${escapeHtml(regName)}">${escapeHtml(regName)} · 0</button>`;
+                            }
+                            const cls = st.nonClot > 0 ? 'is-hit' : 'is-ok';
+                            return `<button type="button" class="coverage-chip ${cls}" style="cursor:pointer;" data-jump-region="${escapeHtml(regName)}">${escapeHtml(regName)} · ${st.total}${st.nonClot > 0 ? ` (${st.nonClot} NC)` : ' ✓'}</button>`;
+                        }).join('');
+                        el.levelCoverageBox.innerHTML = `
+                            <div class="coverage-title">
+                                <span>Sélection rapide d'une Région (cliquez pour concentrer l'Analyse par région)</span>
+                                <span>${agg.regionsDistinctes} / ${Object.keys(CENTRES_PAR_REGION).length} entités actives</span>
+                            </div>
+                            <div class="coverage-chips">${regChips}</div>
+                        `;
+                    }
+                    return;
+                }
+
+                // NATIONAL (Espace Siège)
+                const totalRegionsRef = Object.keys(CENTRES_PAR_REGION).length;
+                const covNatPct = pctNumber(agg.centresDistincts, TOTAL_CENTRES_RESEAU);
+                const topBest = [...agg.byRegion]
+                    .sort((a, b) => b.tauxCloture - a.tauxCloture || b.total - a.total)
+                    .slice(0, 3);
+                const topExposed = [...agg.byRegion]
+                    .sort((a, b) => b.nonClot - a.nonClot || b.majeurs - a.majeurs || b.total - a.total)
+                    .slice(0, 3);
+
+                el.levelBenchmarkTitle.textContent = 'Consolidation Nationale & Couverture du Réseau (140 Centres)';
+                el.levelBenchmarkBadge.textContent = `${agg.regionsDistinctes} / ${totalRegionsRef} entités · ${agg.centresDistincts} / ${TOTAL_CENTRES_RESEAU} centres`;
+
+                el.levelBenchmarkGrid.innerHTML = `
+                    <div class="benchmark-card">
+                        <div class="benchmark-card-head">
+                            <span>Couverture réseau national</span>
+                            <span class="color-pill tone-blue">${covNatPct.toFixed(1).replace('.', ',')} %</span>
+                        </div>
+                        <div class="benchmark-val">${agg.centresDistincts} / ${TOTAL_CENTRES_RESEAU}</div>
+                        <div class="benchmark-compare-row">
+                            <span>Régions actives : <strong>${agg.regionsDistinctes} / ${totalRegionsRef}</strong></span>
+                            <span>Contrôleurs : <strong>${agg.ctrlsDistincts}</strong></span>
+                        </div>
+                    </div>
+                    <div class="benchmark-card">
+                        <div class="benchmark-card-head">
+                            <span>Top 3 — Meilleure clôture</span>
+                            <span class="color-pill tone-green">Performance</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:4px; font-size:0.78rem; font-weight:700; color:var(--blue-ink);">
+                            ${topBest.length > 0
+                                ? topBest.map((r, i) => `<div style="display:flex; justify-content:space-between;"><span>${i + 1}. ${escapeHtml(r.region)}</span><strong>${r.tauxCloture.toFixed(1).replace('.', ',')} % (${r.clot}/${r.total})</strong></div>`).join('')
+                                : '<span style="color:var(--blue-muted);">Aucune donnée régionale</span>'}
+                        </div>
+                    </div>
+                    <div class="benchmark-card">
+                        <div class="benchmark-card-head">
+                            <span>Top 3 — Plus forte exposition</span>
+                            <span class="color-pill tone-red">Vigilance</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:4px; font-size:0.78rem; font-weight:700; color:var(--blue-ink);">
+                            ${topExposed.length > 0
+                                ? topExposed.map((r, i) => `<div style="display:flex; justify-content:space-between;"><span>${i + 1}. ${escapeHtml(r.region)}</span><strong>${r.nonClot} NC · ${r.majeurs} Maj.</strong></div>`).join('')
+                                : '<span style="color:var(--blue-muted);">Aucune donnée régionale</span>'}
+                        </div>
+                    </div>
+                `;
+
+                const regStatsMap = new Map(agg.byRegion.map(r => [r.region, r]));
+                const natRegChips = Object.keys(CENTRES_PAR_REGION).map(regName => {
+                    const st = regStatsMap.get(regName);
+                    if (!st) {
+                        return `<button type="button" class="coverage-chip is-idle" style="cursor:pointer;" data-jump-region="${escapeHtml(regName)}" title="Ouvrir l'analyse de ${escapeHtml(regName)}">${escapeHtml(regName)} · 0</button>`;
+                    }
+                    const cls = st.nonClot > 0 ? 'is-hit' : 'is-ok';
+                    return `<button type="button" class="coverage-chip ${cls}" style="cursor:pointer;" data-jump-region="${escapeHtml(regName)}" title="Ouvrir l'analyse de ${escapeHtml(regName)}">${escapeHtml(regName)} · ${st.total} (${st.tauxCloture.toFixed(0)} % clôt.)</button>`;
+                }).join('');
+
+                el.levelCoverageBox.innerHTML = `
+                    <div class="coverage-title">
+                        <span>Cartographie des Régions (cliquez sur une région pour basculer dans l'onglet Analyse par région)</span>
+                        <span>Taux clôture national : ${formatPct(agg.cloturees, agg.total)}</span>
+                    </div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, covNatPct)}%; background:#0D3B8E;"></div></div>
+                    <div class="coverage-chips">${natRegChips}</div>
+                `;
             }
 
             function destroyChart(key) {
@@ -1998,24 +2703,52 @@
                     });
                 }
 
-                // 3. Comparatif géographique (Par Région, ou Par Centre si une région précise est filtrée)
+                // 3. Comparatif géographique / structurel adapté au niveau actif (Centre / Région / National)
                 destroyChart('geo');
-                const selectedReg = normaliserRegion(el.fRegion.value);
-                const useCentres = Boolean(selectedReg);
-                const geoRows = useCentres ? agg.byCentre.slice(0, 12) : agg.byRegion;
-                el.titleChartGeo.textContent = useCentres
-                    ? `Comparatif des alertes par Centre — Région ${selectedReg}`
-                    : 'Comparatif des alertes par Région';
-                el.subChartGeo.textContent = useCentres
-                    ? 'Top centres de la région sélectionnée (empilé par État)'
-                    : 'Empilé par État de l\'alerte';
+                const selectedReg = getEffectiveRegionFilter();
+                const selectedCen = getEffectiveCentreFilter();
+                let geoRows = [];
+                let geoLabels = [];
+
+                if (activeLevel === 'CENTRE') {
+                    if (selectedCen) {
+                        geoRows = agg.byControleur.slice(0, 12);
+                        geoLabels = geoRows.map(r => truncate(r.controleur, 22));
+                        el.titleChartGeo.textContent = `Alertes par Contrôleur — ${truncate(selectedCen, 30)}`;
+                        el.subChartGeo.textContent = 'Répartition des interventions sur le centre sélectionné (empilé par État)';
+                    } else {
+                        geoRows = agg.byCentre.slice(0, 12);
+                        geoLabels = geoRows.map(r => truncate(r.centre, 22));
+                        el.titleChartGeo.textContent = selectedReg
+                            ? `Top Centres exposés — Région ${selectedReg}`
+                            : 'Top 12 Centres les plus exposés';
+                        el.subChartGeo.textContent = 'Empilé par État de l\'alerte (sélectionnez un centre pour voir par contrôleur)';
+                    }
+                } else if (activeLevel === 'REGION') {
+                    if (selectedReg) {
+                        geoRows = agg.byCentre.slice(0, 14);
+                        geoLabels = geoRows.map(r => truncate(r.centre, 22));
+                        el.titleChartGeo.textContent = `Comparatif des alertes par Centre — Région ${selectedReg}`;
+                        el.subChartGeo.textContent = 'Centres de la région sélectionnée (empilé par État)';
+                    } else {
+                        geoRows = agg.byRegion;
+                        geoLabels = geoRows.map(r => r.region);
+                        el.titleChartGeo.textContent = 'Comparatif des alertes par Région';
+                        el.subChartGeo.textContent = 'Sélectionnez une région pour afficher le détail par centre';
+                    }
+                } else {
+                    geoRows = agg.byRegion;
+                    geoLabels = geoRows.map(r => r.region);
+                    el.titleChartGeo.textContent = 'Comparatif National des alertes par Région';
+                    el.subChartGeo.textContent = 'Consolidation nationale empilée par État de l\'alerte';
+                }
 
                 toggleEmpty('chart-geo', el.emptyChartGeo, geoRows.length > 0);
                 if (geoRows.length > 0) {
                     chartInstances.geo = new window.Chart(document.getElementById('chart-geo'), {
                         type: 'bar',
                         data: {
-                            labels: geoRows.map(r => useCentres ? truncate(r.centre, 22) : r.region),
+                            labels: geoLabels,
                             datasets: [
                                 { label: 'Non clôturée', data: geoRows.map(r => r.nonClot), backgroundColor: '#DC2626', borderColor: '#082567', borderWidth: 1 },
                                 { label: 'En cours',     data: geoRows.map(r => r.encours), backgroundColor: '#EAB308', borderColor: '#082567', borderWidth: 1 },
@@ -2266,9 +2999,15 @@
 
                 renderHeaderAndKpis(perimeterRows, filteredRows, agg);
                 renderExecutiveSummary(agg);
+                renderLevelBenchmarkAndCoverage(filteredRows, agg);
                 renderCharts(agg);
                 renderMatrix(agg);
                 renderTables(agg);
+
+                const showRegionsRanking = activeLevel === 'NATIONAL' || (activeLevel === 'REGION' && !getEffectiveRegionFilter());
+                if (el.sectionRegionsRanking) {
+                    el.sectionRegionsRanking.style.display = showRegionsRanking ? '' : 'none';
+                }
             }
 
             // =========================================================================
@@ -2282,8 +3021,10 @@
                 }
                 const agg = computeAggregations(rows);
                 const stamp = new Date().toISOString().slice(0, 10);
+                const levelSlug = activeLevel === 'CENTRE' ? 'Centre' : activeLevel === 'REGION' ? 'Region' : 'National';
 
                 const sheetSynthese = [
+                    { 'Indicateur': "Niveau d'analyse", 'Valeur': getLevelLabel(activeLevel) },
                     { 'Indicateur': 'Périmètre analysé', 'Valeur': describeActiveScope() },
                     { 'Indicateur': 'Période analysée', 'Valeur': describeActivePeriod() },
                     { 'Indicateur': 'Total des alertes', 'Valeur': agg.total },
@@ -2356,8 +3097,8 @@
                         window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetPriorites), 'Alertes prioritaires');
                     }
                     window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetDetail), 'Detail filtre');
-                    window.XLSX.writeFile(wb, `GA_Analyse_Pilotage_${stamp}.xlsx`);
-                    showToast(`Rapport Excel multi-onglets généré (${rows.length} alerte(s)).`);
+                    window.XLSX.writeFile(wb, `GA_Analyse_${levelSlug}_${stamp}.xlsx`);
+                    showToast(`Rapport Excel (${getLevelLabel(activeLevel)}) généré (${rows.length} alerte(s)).`);
                 } else {
                     const headers = Object.keys(sheetDetail[0]);
                     const csv = [headers.join(';')]
@@ -2367,10 +3108,10 @@
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.href = url;
-                    link.download = `GA_Analyse_Pilotage_${stamp}.csv`;
+                    link.download = `GA_Analyse_${levelSlug}_${stamp}.csv`;
                     link.click();
                     URL.revokeObjectURL(url);
-                    showToast(`Export CSV généré (${rows.length} alerte(s)).`);
+                    showToast(`Export CSV (${getLevelLabel(activeLevel)}) généré (${rows.length} alerte(s)).`);
                 }
             }
 
@@ -2382,16 +3123,33 @@
                 }
                 const agg = computeAggregations(rows);
                 const stamp = new Date().toISOString().slice(0, 10);
+                const levelSlug = activeLevel === 'CENTRE' ? 'Centre' : activeLevel === 'REGION' ? 'Region' : 'National';
 
                 const regRowsHtml = agg.byRegion.map(r =>
                     `<tr><td>${escapeHtml(r.region)}</td><td style="text-align:center;">${r.total}</td><td style="text-align:center;">${r.clot}</td><td style="text-align:center;">${r.encours}</td><td style="text-align:center;">${r.nonClot}</td><td style="text-align:center;">${r.majeurs}</td><td style="text-align:center;">${r.tauxCloture.toFixed(1).replace('.', ',')} %</td></tr>`
+                ).join('');
+
+                const centreRowsHtml = agg.byCentre.slice(0, 25).map(c =>
+                    `<tr><td>${escapeHtml(c.centre)}</td><td>${escapeHtml(c.region)}</td><td style="text-align:center;">${c.total}</td><td style="text-align:center;">${c.nonClot}</td><td style="text-align:center;">${c.encours}</td><td style="text-align:center;">${c.clot}</td><td style="text-align:center;">${c.majeurs}</td><td style="text-align:center;">${c.tauxCloture.toFixed(1).replace('.', ',')} %</td></tr>`
                 ).join('');
 
                 const prioRowsHtml = agg.openPriorities.slice(0, 25).map(a =>
                     `<tr><td>${escapeHtml(formatDateFR(a.dateAlerte))}</td><td>${escapeHtml(a.regionConcernee)}</td><td>${escapeHtml(a.centreConcerne)}</td><td>${escapeHtml((ETAT_META[a.etatAlerte] || ETAT_META.NON_CLOTUREE).label)}</td><td>${escapeHtml((RISQUE_META[a.niveauRisque] || RISQUE_META.ELEVE).label)}</td><td>${escapeHtml(a.objet)}</td><td>${escapeHtml(a.recommandation)}</td></tr>`
                 ).join('') || '<tr><td colspan="7" style="text-align:center;">Aucune alerte ouverte sur ce périmètre.</td></tr>';
 
-                const wordHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Note de Pilotage GA V1</title>
+                const section2Html = activeLevel === 'NATIONAL'
+                    ? `<h2>2. Synthèse par Région</h2>
+                       <table>
+                           <tr><th>Région</th><th>Total</th><th>Clôturées</th><th>En cours</th><th>Non clôturées</th><th>Critique + Élevé</th><th>Taux clôture</th></tr>
+                           ${regRowsHtml}
+                       </table>`
+                    : `<h2>2. Synthèse par Centre</h2>
+                       <table>
+                           <tr><th>Centre</th><th>Région</th><th>Total</th><th>Non clôturées</th><th>En cours</th><th>Clôturées</th><th>Critique + Élevé</th><th>Taux clôture</th></tr>
+                           ${centreRowsHtml}
+                       </table>`;
+
+                const wordHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Note de Pilotage GA V1 — ${escapeHtml(getLevelLabel(activeLevel))}</title>
                 <style>
                     body { font-family: Calibri, Arial, sans-serif; color: #082567; font-size: 10.5pt; }
                     .banner { background: #FFD60A; border: 2px solid #082567; padding: 12px 16px; text-align: center; margin-bottom: 14px; }
@@ -2405,7 +3163,7 @@
                 </style></head><body>
                 <div class="banner">
                     <h1>DIRECTION CONTRÔLE GÉNÉRALE — DIVISION CONTRÔLE PERMANENT — BARID AL-MAGHRIB</h1>
-                    <p>Gestion Des Alertes (GA) V1 — Note de Synthèse &amp; Pilotage (${escapeHtml(formatDateFR(stamp))})</p>
+                    <p>Gestion Des Alertes (GA) V1 — ${escapeHtml(getLevelLabel(activeLevel))} (${escapeHtml(formatDateFR(stamp))})</p>
                     <p>Périmètre : ${escapeHtml(describeActiveScope())} | Période : ${escapeHtml(describeActivePeriod())}</p>
                 </div>
                 <h2>1. Indicateurs clés</h2>
@@ -2414,11 +3172,7 @@
                     <tr><td style="text-align:center;"><strong>${agg.total}</strong></td><td style="text-align:center;">${agg.cloturees}</td><td style="text-align:center;">${agg.enCours}</td><td style="text-align:center;">${agg.nonCloturees}</td><td style="text-align:center;">${agg.suivis}</td><td style="text-align:center;"><strong>${formatPct(agg.cloturees, agg.total)}</strong></td><td style="text-align:center;"><strong>${agg.majeursOuverts}</strong></td><td style="text-align:center;">${agg.centresDistincts}</td></tr>
                 </table>
                 <div class="summary">${el.summaryNarrative.innerHTML}</div>
-                <h2>2. Synthèse par Région</h2>
-                <table>
-                    <tr><th>Région</th><th>Total</th><th>Clôturées</th><th>En cours</th><th>Non clôturées</th><th>Critique + Élevé</th><th>Taux clôture</th></tr>
-                    ${regRowsHtml}
-                </table>
+                ${section2Html}
                 <h2>3. Alertes prioritaires ouvertes</h2>
                 <table>
                     <tr><th>Date</th><th>Région</th><th>Centre</th><th>État</th><th>Risque</th><th>Objet</th><th>Recommandation</th></tr>
@@ -2430,10 +3184,10 @@
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = `GA_Note_Pilotage_${stamp}.doc`;
+                link.download = `GA_Note_${levelSlug}_${stamp}.doc`;
                 link.click();
                 URL.revokeObjectURL(url);
-                showToast(`Note de pilotage Word générée (${rows.length} alerte(s)).`);
+                showToast(`Note Word (${getLevelLabel(activeLevel)}) générée (${rows.length} alerte(s)).`);
             }
 
             // =========================================================================
@@ -2445,19 +3199,51 @@
             el.btnExportWord.addEventListener('click', exporterWordSynthese);
             el.btnPrint.addEventListener('click', () => window.print());
 
+            // 3 sous-onglets latéraux : Centre / Région / National
+            [el.sideNavCentre, el.sideNavRegion, el.sideNavNational].forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (btn.disabled) {
+                        showToast('L\'Analyse nationale est réservée aux comptes du Siège.');
+                        return;
+                    }
+                    changerNiveauAnalyse(btn.dataset.level);
+                });
+            });
+
+            // Puces cliquables dans le panneau Benchmark & Couverture Territoriale
+            el.levelCoverageBox.addEventListener('click', (e) => {
+                const btnReg = e.target.closest('[data-jump-region]');
+                if (btnReg) {
+                    changerNiveauAnalyse('REGION', { region: btnReg.dataset.jumpRegion });
+                    return;
+                }
+                const btnCen = e.target.closest('[data-jump-centre]');
+                if (btnCen) {
+                    const reg = btnCen.dataset.jumpCentreReg && btnCen.dataset.jumpCentreReg !== '—'
+                        ? btnCen.dataset.jumpCentreReg
+                        : undefined;
+                    changerNiveauAnalyse('CENTRE', { region: reg, centre: btnCen.dataset.jumpCentre });
+                }
+            });
+
             el.btnResetFilters.addEventListener('click', () => {
                 activeTabFilter = 'TOUTES';
                 el.fDateDebut.value = '';
                 el.fDateFin.value = '';
-                el.fRegion.value = '';
+                if (isSiegeUser(currentUser)) {
+                    el.fRegion.value = '';
+                } else {
+                    el.fRegion.value = normaliserRegion(currentUser.region);
+                }
                 el.fCentre.value = '';
                 el.fControleur.value = '';
                 el.fEtat.value = '';
                 el.fRisque.value = '';
                 el.fType.value = '';
+                appliquerEtatNiveau();
                 applyViewMode('ALL');
                 renderAll();
-                showToast('Filtres du tableau de bord réinitialisés.');
+                showToast(`Filtres réinitialisés (${getLevelLabel(activeLevel)}).`);
             });
 
             // 5 compteurs KPI cliquables (synchronisés avec fEtat / fType)
@@ -2511,26 +3297,20 @@
                 showToast(`Filtre appliqué : ${ETAT_META[etat].label} × ${RISQUE_META[risque].label}.`);
             });
 
-            // Clics sur les lignes des tableaux de classement (drill-down instantané)
+            // Clics sur les lignes des tableaux de classement (drill-down multi-niveaux instantané)
             el.tbodyRegions.addEventListener('click', (e) => {
                 const tr = e.target.closest('tr[data-pick-region]');
                 if (!tr) return;
-                el.fRegion.value = tr.dataset.pickRegion;
-                el.fCentre.value = '';
-                renderAll();
-                showToast(`Périmètre filtré sur la région ${tr.dataset.pickRegion}.`);
+                changerNiveauAnalyse('REGION', { region: tr.dataset.pickRegion });
             });
 
             el.tbodyCentres.addEventListener('click', (e) => {
                 const tr = e.target.closest('tr[data-pick-centre]');
                 if (!tr) return;
-                if (tr.dataset.pickCentreReg && tr.dataset.pickCentreReg !== '—') {
-                    el.fRegion.value = tr.dataset.pickCentreReg;
-                }
-                syncLinkedFilters();
-                el.fCentre.value = tr.dataset.pickCentre;
-                renderAll();
-                showToast(`Périmètre filtré sur le centre ${tr.dataset.pickCentre}.`);
+                const reg = (tr.dataset.pickCentreReg && tr.dataset.pickCentreReg !== '—')
+                    ? tr.dataset.pickCentreReg
+                    : undefined;
+                changerNiveauAnalyse('CENTRE', { region: reg, centre: tr.dataset.pickCentre });
             });
 
             el.tbodyControleurs.addEventListener('click', (e) => {
@@ -2576,7 +3356,13 @@
 
             loadStore();
             applyViewMode('ALL');
-            renderAll();
+
+            const hashLevel = String(window.location.hash || '').replace('#', '').toUpperCase();
+            const initialLevel = (hashLevel === 'CENTRE' || hashLevel === 'REGION' || (hashLevel === 'NATIONAL' && isSiegeUser(currentUser)))
+                ? hashLevel
+                : (isSiegeUser(currentUser) ? 'NATIONAL' : 'REGION');
+            changerNiveauAnalyse(initialLevel, { silent: true });
+
             if (window.GADatabase) {
                 window.GADatabase.syncFromFirestore(false);
                 setInterval(() => {
