@@ -450,6 +450,31 @@
         .tone-orange { background: var(--color-orange-bg); border-color: var(--color-orange-border); color: var(--color-orange-text); }
         .tone-red { background: var(--color-red-bg); border-color: var(--color-red-border); color: var(--color-red-text); }
 
+        /* Colonne & journal Historique des actions */
+        .col-hist { min-width: 240px; max-width: 320px; }
+        .hist-list { display: flex; flex-direction: column; gap: 4px; }
+        .hist-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 0.74rem; line-height: 1.35; color: var(--blue-ink); }
+        .hist-user { font-weight: 800; color: var(--blue-ink); }
+        .hist-date { font-size: 0.70rem; font-weight: 600; color: var(--blue-muted); }
+        .hist-action-tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 0.69rem; font-weight: 800; border: 1px solid transparent; white-space: nowrap; }
+        .hist-tag-create { background: #E0E7FF; color: #1E3A8A; border-color: #60A5FA; }
+        .hist-tag-modif  { background: #FFEDD5; color: #C2410C; border-color: #FB923C; }
+        .hist-tag-suivi  { background: #DBEAFE; color: #1E40AF; border-color: #3B82F6; }
+        .hist-tag-delete { background: #FEE2E2; color: #991B1B; border-color: #DC2626; }
+        .hist-tag-pub    { background: #FEF3C7; color: #92400E; border-color: #D97706; }
+
+        .hist-backdrop { position: fixed; inset: 0; background: rgba(8, 37, 103, 0.56); display: none; align-items: center; justify-content: center; z-index: 960; padding: 18px; }
+        .hist-backdrop.open { display: flex; }
+        .hist-panel { width: 100%; max-width: 880px; max-height: 85vh; background: var(--yellow-surface); border: 2.5px solid var(--blue-ink); border-radius: var(--radius-lg); box-shadow: 0 20px 48px rgba(8, 37, 103, 0.34); display: flex; flex-direction: column; overflow: hidden; }
+        .hist-head { background: linear-gradient(135deg, var(--yellow-sidebar) 0%, var(--yellow-band) 100%); border-bottom: 2px solid var(--blue-ink); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .hist-head h3 { font-size: 1.05rem; font-weight: 800; color: var(--blue-ink); }
+        .hist-head p { font-size: 0.78rem; font-weight: 600; color: var(--blue-muted); margin-top: 2px; }
+        .hist-body { padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: var(--yellow-input); flex: 1; }
+        .hist-card { background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-left: 5px solid var(--blue-strong); border-radius: var(--radius-md); padding: 10px 14px; display: flex; flex-direction: column; gap: 5px; }
+        .hist-card.is-delete { border-left-color: #DC2626; background: #FFF5F5; }
+        .hist-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .hist-card-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.76rem; font-weight: 700; color: var(--blue-muted); }
+
         .table-footer {
             background: var(--yellow-surface-elevated);
             border-top: 1.5px solid var(--blue-ink);
@@ -582,6 +607,10 @@
                 <button type="button" id="btn-refresh" class="btn btn-sm" title="Recharger et actualiser la page">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
                     Actualiser
+                </button>
+                <button type="button" id="btn-historique-actions" class="btn btn-sm" title="Afficher l'historique complet des actions (Création, Modification, Suivi, Suppression, Partage, Publication) avec le nom d'utilisateur">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                    Historique
                 </button>
                 <button type="button" id="btn-vider-bdd" class="btn btn-sm" title="Vider la BDD des alertes (snapshot automatique pour l'Admin ; masquage personnel sécurisé pour un collaborateur)">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
@@ -721,20 +750,40 @@
                             <th class="col-text">Risque</th>
                             <th class="col-text">Recommandation</th>
                             <th class="col-avis">Avis du responsable de l'entité contrôlée</th>
+                            <th class="col-hist">Historique des actions</th>
                         </tr>
                     </thead>
                     <tbody id="bdd-tbody">
-                        <tr class="empty-row"><td colspan="11">Chargement des alertes...</td></tr>
+                        <tr class="empty-row"><td colspan="12">Chargement des alertes...</td></tr>
                     </tbody>
                 </table>
             </div>
 
             <div class="table-footer">
                 <span id="bdd-footer-summary">0 alerte(s) affichée(s)</span>
-                <span>Modification, Suivi et Suppression : utilisez le bouton « Charger » dans l'Espace de modification de la Feuille 1 (Fiches des alertes).</span>
+                <span>Modification, Suivi et Suppression : réservés au Siège, au créateur et à la région de l'alerte (via le bouton « Charger » de la Feuille 1).</span>
             </div>
         </section>
     </main>
+
+    <!-- JOURNAL COMPLET DE L'HISTORIQUE DES ACTIONS (Y COMPRIS SUPPRESSIONS) -->
+    <div class="hist-backdrop" id="actions-history-modal" role="dialog" aria-modal="true" aria-labelledby="hist-modal-title">
+        <div class="hist-panel">
+            <div class="hist-head">
+                <div>
+                    <h3 id="hist-modal-title">Historique des actions — Traçabilité BDD des alertes</h3>
+                    <p>Journal des actions effectuées (Archivage, Modification, Suivi, Suppression, Partage, Publication) avec le nom d'utilisateur.</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="btn-refresh-history" class="btn btn-sm">Actualiser</button>
+                    <button type="button" id="btn-close-history" class="btn btn-sm">Fermer</button>
+                </div>
+            </div>
+            <div class="hist-body" id="actions-history-list">
+                <div style="text-align:center;padding:30px;font-weight:700;color:var(--blue-muted);">Chargement de l'historique...</div>
+            </div>
+        </div>
+    </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -890,6 +939,7 @@
                 sidebar: document.getElementById('app-sidebar'),
                 btnMobileMenu: document.getElementById('btn-mobile-menu'),
                 btnRefresh: document.getElementById('btn-refresh'),
+                btnHistoriqueActions: document.getElementById('btn-historique-actions'),
                 btnViderBdd: document.getElementById('btn-vider-bdd'),
                 btnExportExcel: document.getElementById('btn-export-excel'),
                 btnPrint: document.getElementById('btn-print'),
@@ -924,6 +974,10 @@
                 filteredCountBadge: document.getElementById('filtered-count-badge'),
                 bddTbody: document.getElementById('bdd-tbody'),
                 bddFooterSummary: document.getElementById('bdd-footer-summary'),
+                actionsHistoryModal: document.getElementById('actions-history-modal'),
+                btnRefreshHistory: document.getElementById('btn-refresh-history'),
+                btnCloseHistory: document.getElementById('btn-close-history'),
+                actionsHistoryList: document.getElementById('actions-history-list'),
                 toast: document.getElementById('toast')
             };
 
@@ -1014,7 +1068,8 @@
                     if (ve && a.etatAlerte !== ve) return false;
                     if (vn && a.niveauRisque !== vn) return false;
                     if (q) {
-                        const hay = `${a.dateAlerte} ${a.regionConcernee} ${a.centreConcerne} ${a.controleur || a.creePar} ${a.objet} ${a.description} ${a.risqueIdentifie} ${a.recommandation} ${a.avisResponsable || ''}`.toLowerCase();
+                        const histTxt = formatAlertHistoryPlainText(a);
+                        const hay = `${a.dateAlerte} ${a.regionConcernee} ${a.centreConcerne} ${a.controleur || a.creePar} ${a.objet} ${a.description} ${a.risqueIdentifie} ${a.recommandation} ${a.avisResponsable || ''} ${histTxt}`.toLowerCase();
                         if (!hay.includes(q)) return false;
                     }
                     return true;
@@ -1024,6 +1079,74 @@
                     if (cmpDate !== 0) return cmpDate;
                     return String(a.dateCreation || '').localeCompare(String(b.dateCreation || ''));
                 });
+            }
+
+            function formatDateTimeFR(iso) {
+                if (!iso) return '';
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return String(iso);
+                return d.toLocaleString('fr-FR', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            }
+
+            function getActionTagClass(action) {
+                const raw = String(action || '').toLowerCase();
+                if (raw.includes('supprim')) return 'hist-tag-delete';
+                if (raw.includes('modifi')) return 'hist-tag-modif';
+                if (raw.includes('suivi')) return 'hist-tag-suivi';
+                if (raw.includes('publi')) return 'hist-tag-pub';
+                return 'hist-tag-create';
+            }
+
+            function getAlertHistoryList(a) {
+                if (a && Array.isArray(a.historiqueActions) && a.historiqueActions.length > 0) {
+                    return a.historiqueActions;
+                }
+                const fallback = [];
+                if (a && (a.creePar || a.controleur)) {
+                    fallback.push({
+                        action: a.estSuivi ? 'Suivi (2ᵉ contrôle)' : 'Archivée',
+                        par: a.suiviPar || a.creePar || a.controleur || '—',
+                        date: a.dateCreation || a.dateAlerte || ''
+                    });
+                }
+                if (a && a.estModifiee) {
+                    fallback.push({
+                        action: 'Modifiée',
+                        par: a.modifiePar || a.derniereActionPar || a.creePar || '—',
+                        date: a.dateMaj || ''
+                    });
+                }
+                if (a && a.estDiffuseeNationale) {
+                    fallback.push({
+                        action: 'Publiée au réseau',
+                        par: a.publiePar || 'Siège',
+                        date: a.dateMaj || ''
+                    });
+                }
+                return fallback;
+            }
+
+            function formatAlertHistoryPlainText(a) {
+                return getAlertHistoryList(a)
+                    .map(h => `${h.action} par ${h.par}${h.date ? ' (' + formatDateTimeFR(h.date) + ')' : ''}`)
+                    .join(' | ');
+            }
+
+            function renderAlertHistoryCell(a) {
+                const list = getAlertHistoryList(a);
+                if (!list.length) return '<span class="hist-date">—</span>';
+                return `<div class="hist-list">${list.map(h => {
+                    const cls = getActionTagClass(h.action);
+                    const dt = h.date ? `<span class="hist-date">(${escapeHtml(formatDateTimeFR(h.date))})</span>` : '';
+                    return `<div class="hist-entry">
+                        <span class="hist-action-tag ${cls}">${escapeHtml(h.action)}</span>
+                        <span>par <span class="hist-user">${escapeHtml(h.par || '—')}</span></span>
+                        ${dt}
+                    </div>`;
+                }).join('')}</div>`;
             }
 
             function renderKpisAndSidebar() {
@@ -1054,7 +1177,7 @@
                 el.bddFooterSummary.textContent = `${rows.length} alerte(s) affichée(s) sur ${totalVisible} en BDD`;
 
                 if (rows.length === 0) {
-                    el.bddTbody.innerHTML = '<tr class="empty-row"><td colspan="11">Aucune alerte enregistrée ne correspond aux filtres sélectionnés.</td></tr>';
+                    el.bddTbody.innerHTML = '<tr class="empty-row"><td colspan="12">Aucune alerte enregistrée ne correspond aux filtres sélectionnés.</td></tr>';
                     return;
                 }
 
@@ -1085,11 +1208,12 @@
                             <td class="col-text">${escapeHtml(a.risqueIdentifie)}</td>
                             <td class="col-text">${escapeHtml(a.recommandation)}</td>
                             <td class="col-avis">${avisCell}</td>
+                            <td class="col-hist">${renderAlertHistoryCell(a)}</td>
                         </tr>`;
                 }).join('');
             }
 
-            // Export Excel (.xlsx via SheetJS avec fallback CSV) — strictement les 11 colonnes métier demandées
+            // Export Excel (.xlsx via SheetJS avec fallback CSV) — avec colonne Historique des actions
             function exporterExcel() {
                 const rows = getFilteredRows();
                 if (rows.length === 0) {
@@ -1110,7 +1234,8 @@
                         'Niveau de risque': risqueMeta.label,
                         'Risque': a.risqueIdentifie || '',
                         'Recommandation': a.recommandation || '',
-                        "Avis du responsable de l'entité contrôlée": (a.avisResponsable && String(a.avisResponsable).trim()) ? String(a.avisResponsable).trim() : ''
+                        "Avis du responsable de l'entité contrôlée": (a.avisResponsable && String(a.avisResponsable).trim()) ? String(a.avisResponsable).trim() : '',
+                        'Historique des actions': formatAlertHistoryPlainText(a)
                     };
                 });
 
@@ -1137,10 +1262,54 @@
                 }
             }
 
+            function renderActionsHistoryModal() {
+                if (!el.actionsHistoryList) return;
+                const raw = (window.GADatabase && typeof window.GADatabase.readLocalActionsLog === 'function')
+                    ? window.GADatabase.readLocalActionsLog()
+                    : [];
+                const siege = isSiegeUser(currentUser);
+                const uReg = normaliserRegion(currentUser.region);
+                const uName = String(currentUser.username || '').toLowerCase();
+                const visibleLog = raw.filter(item => {
+                    if (!item) return false;
+                    if (siege) return true;
+                    return String(item.par || '').toLowerCase() === uName ||
+                           (uReg && normaliserRegion(item.regionConcernee) === uReg);
+                }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+                if (visibleLog.length === 0) {
+                    el.actionsHistoryList.innerHTML = '<div style="text-align:center;padding:30px;font-weight:700;color:var(--blue-muted);">Aucune action enregistrée dans l\'historique pour le moment.</div>';
+                    return;
+                }
+
+                el.actionsHistoryList.innerHTML = visibleLog.map(item => {
+                    const cls = getActionTagClass(item.action);
+                    const isDelete = String(item.action || '').toLowerCase().includes('supprim');
+                    return `<div class="hist-card ${isDelete ? 'is-delete' : ''}">
+                        <div class="hist-card-top">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span class="hist-action-tag ${cls}">${escapeHtml(item.action || 'Action')}</span>
+                                <strong style="color:var(--blue-ink);font-size:0.88rem;">${escapeHtml(item.objet || item.reference || 'Alerte')}</strong>
+                            </div>
+                            <span class="hist-date">${escapeHtml(formatDateTimeFR(item.date))}</span>
+                        </div>
+                        <div class="hist-card-meta">
+                            <span><strong>Utilisateur :</strong> ${escapeHtml(item.par || '—')}</span>
+                            <span><strong>Région :</strong> ${escapeHtml(item.regionConcernee || '—')}</span>
+                            <span><strong>Centre :</strong> ${escapeHtml(item.centreConcerne || '—')}</span>
+                            ${item.reference ? `<span><strong>Réf. :</strong> ${escapeHtml(item.reference)}</span>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
             function renderAll() {
                 renderKpisAndSidebar();
                 syncLinkedBddFilters();
                 renderTable();
+                if (el.actionsHistoryModal && el.actionsHistoryModal.classList.contains('open')) {
+                    renderActionsHistoryModal();
+                }
             }
 
             async function viderBddAction() {
@@ -1192,6 +1361,25 @@
             // Événements
             el.btnMobileMenu.addEventListener('click', () => el.sidebar.classList.toggle('open'));
             el.btnRefresh.addEventListener('click', () => window.location.reload());
+            el.btnHistoriqueActions.addEventListener('click', async () => {
+                el.actionsHistoryModal.classList.add('open');
+                renderActionsHistoryModal();
+                if (window.GADatabase && typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                    await window.GADatabase.syncActionsLogFromFirestore(true);
+                    renderActionsHistoryModal();
+                }
+            });
+            el.btnCloseHistory.addEventListener('click', () => el.actionsHistoryModal.classList.remove('open'));
+            el.actionsHistoryModal.addEventListener('click', (e) => {
+                if (e.target === el.actionsHistoryModal) el.actionsHistoryModal.classList.remove('open');
+            });
+            el.btnRefreshHistory.addEventListener('click', async () => {
+                if (window.GADatabase && typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                    await window.GADatabase.syncActionsLogFromFirestore(false);
+                }
+                renderActionsHistoryModal();
+                showToast('Historique des actions actualisé.');
+            });
             el.btnViderBdd.addEventListener('click', viderBddAction);
             el.btnExportExcel.addEventListener('click', exporterExcel);
             el.btnPrint.addEventListener('click', () => window.print());
@@ -1245,24 +1433,44 @@
                 renderAll();
             });
 
+            window.addEventListener('ga-actions-synced', () => {
+                if (el.actionsHistoryModal && el.actionsHistoryModal.classList.contains('open')) {
+                    renderActionsHistoryModal();
+                }
+            });
+
             window.addEventListener('storage', (evt) => {
                 if (evt.key === STORAGE_KEY) {
                     loadStore();
                     renderAll();
+                } else if (window.GADatabase && evt.key === window.GADatabase.ACTIONS_LOG_STORAGE_KEY) {
+                    if (el.actionsHistoryModal && el.actionsHistoryModal.classList.contains('open')) {
+                        renderActionsHistoryModal();
+                    }
                 }
             });
 
             window.addEventListener('pageshow', () => {
                 loadStore();
                 renderAll();
-                if (window.GADatabase) window.GADatabase.syncFromFirestore(true);
+                if (window.GADatabase) {
+                    window.GADatabase.syncFromFirestore(true);
+                    if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                        window.GADatabase.syncActionsLogFromFirestore(true);
+                    }
+                }
             });
 
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     loadStore();
                     renderAll();
-                    if (window.GADatabase) window.GADatabase.syncFromFirestore(true);
+                    if (window.GADatabase) {
+                        window.GADatabase.syncFromFirestore(true);
+                        if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                            window.GADatabase.syncActionsLogFromFirestore(true);
+                        }
+                    }
                 }
             });
 
@@ -1270,8 +1478,16 @@
             renderAll();
             if (window.GADatabase) {
                 window.GADatabase.syncFromFirestore(false);
+                if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                    window.GADatabase.syncActionsLogFromFirestore(true);
+                }
                 setInterval(() => {
-                    if (!document.hidden) window.GADatabase.syncFromFirestore(true);
+                    if (!document.hidden) {
+                        window.GADatabase.syncFromFirestore(true);
+                        if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                            window.GADatabase.syncActionsLogFromFirestore(true);
+                        }
+                    }
                 }, 10000);
             }
         })();

@@ -69,7 +69,7 @@ service cloud.firestore {
           resource.data.controleur == userUsername()
         )
       );
-      allow create, update: if isAdminGA() || (
+      allow create: if isAdminGA() || (
         isActiveCollaborator() && (
           isSiegeGA() ||
           request.resource.data.creePar == userUsername() ||
@@ -77,11 +77,12 @@ service cloud.firestore {
           request.resource.data.regionConcernee == userRegion()
         )
       );
-      allow delete: if isAdminGA() || (
+      allow update, delete: if isAdminGA() || (
         isActiveCollaborator() && (
           isSiegeGA() ||
           resource.data.creePar == userUsername() ||
-          resource.data.controleur == userUsername()
+          resource.data.controleur == userUsername() ||
+          (resource.data.regionConcernee == userRegion() && resource.data.espaceSaisie != 'SIEGE')
         )
       );
     }
@@ -122,6 +123,21 @@ service cloud.firestore {
     // 7. Suivi individuel Lu / Non lu par compte utilisateur (strictement personnel)
     match /ga_alertes_lues/{uid} {
       allow read, write: if isAdminGA() || (isActiveCollaborator() && request.auth.uid == uid);
+    }
+
+    // 8. Historique des actions BDD (Création, Modification, Suivi, Suppression, Partage, Publication)
+    match /ga_actions_historique/{entryId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.par == userUsername() ||
+          resource.data.regionConcernee == userRegion()
+        )
+      );
+      allow create: if isAdminGA() || (
+        isActiveCollaborator() && request.resource.data.par == userUsername()
+      );
+      allow update, delete: if isAdminGA();
     }
 
     // Fermeture par défaut

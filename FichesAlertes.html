@@ -1450,6 +1450,30 @@
                 return Boolean(targetReg) && targetReg === userReg;
             }
 
+            // Règle métier : Modifier, Suivi et Supprimer sont réservés au Siège + créateur + contrôleur + région de l'alerte
+            function canManageAlert(alerte, user) {
+                if (!alerte || !user) return false;
+                if (isSiegeUser(user)) return true;
+                const uName = String(user.username || '').trim().toLowerCase();
+                const creator = String(alerte.creePar || '').trim().toLowerCase();
+                const ctrl = String(alerte.controleur || '').trim().toLowerCase();
+                if ((creator && uName === creator) || (ctrl && uName === ctrl)) return true;
+                if (alerte.espaceSaisie === 'SIEGE') return false;
+                const userReg = normaliserRegion(user.region);
+                const alertReg = normaliserRegion(alerte.regionConcernee);
+                return Boolean(alertReg) && alertReg === userReg;
+            }
+
+            function appendAlertHistoryEntry(existingList, action, username, nowIso) {
+                const list = Array.isArray(existingList) ? existingList.slice() : [];
+                list.push({
+                    action: String(action || 'Action'),
+                    par: String(username || (currentUser && currentUser.username) || '—'),
+                    date: nowIso || new Date().toISOString()
+                });
+                return list.slice(-50);
+            }
+
             function createSeedAlerts() {
                 const now = new Date().toISOString();
                 return [
@@ -2021,9 +2045,32 @@
                 el.avisResponsable.value = '';
 
                 el.editLockHint.textContent = 'Mode saisie : cliquez d\'abord sur « Partager », puis sur « Archiver » pour enregistrer en BDD et vider la fiche.';
+                syncManageButtonsLockState(null);
 
                 updateColorVisualsAndCenterSummary();
                 updateNavigationButtons();
+            }
+
+            function syncManageButtonsLockState(alerte) {
+                const btns = [el.btnModifier, el.btnSuivi, el.btnSupprimerModif].filter(Boolean);
+                if (!alerte) {
+                    // Nouvelle saisie : déverrouillé (les actions demanderont de charger une alerte)
+                    // Consultation d'une alerte reçue hors BDD : verrouillé en lecture seule
+                    const isReadOnlyReceived = Boolean(loadedReceivedShare);
+                    btns.forEach(b => {
+                        b.disabled = isReadOnlyReceived;
+                        b.title = isReadOnlyReceived
+                            ? 'Verrouillé (lecture seule) : seuls le Siège, le créateur et la région de l\'alerte peuvent modifier, suivre ou supprimer.'
+                            : '';
+                    });
+                    return;
+                }
+                const allowed = canManageAlert(alerte, currentUser);
+                const lockMsg = `Verrouillé (lecture seule) : seuls le Siège, le créateur (${alerte.creePar || '—'}) et la région de l'alerte (${alerte.regionConcernee || '—'}) peuvent Modifier, faire un Suivi ou Supprimer.`;
+                btns.forEach(b => {
+                    b.disabled = !allowed;
+                    b.title = allowed ? '' : lockMsg;
+                });
             }
 
             function loadAlertIntoForm(alerte) {
@@ -2033,8 +2080,13 @@
                 pendingSharedDraft = null;
                 clearValidationErrors();
 
-                el.saisieModeBadge.textContent = alerte.estSuivi ? 'Fiche de suivi (2ᵉ contrôle)' : (alerte.estModifiee ? 'Fiche modifiée' : 'Fiche chargée');
-                el.saisieSummaryText.innerHTML = `Fiche chargée depuis la BDD (<strong>${escapeHtml(formatDateFR(alerte.dateAlerte))}</strong> — <strong>${escapeHtml(alerte.centreConcerne)}</strong>). Modifiez un champ puis cliquez sur <strong>Modifier</strong> ou <strong>Suivi</strong> (2ᵉ contrôle).`;
+                const canManage = canManageAlert(alerte, currentUser);
+                el.saisieModeBadge.textContent = !canManage
+                    ? 'Lecture seule'
+                    : (alerte.estSuivi ? 'Fiche de suivi (2ᵉ contrôle)' : (alerte.estModifiee ? 'Fiche modifiée' : 'Fiche chargée'));
+                el.saisieSummaryText.innerHTML = canManage
+                    ? `Fiche chargée depuis la BDD (<strong>${escapeHtml(formatDateFR(alerte.dateAlerte))}</strong> — <strong>${escapeHtml(alerte.centreConcerne)}</strong>). Modifiez un champ puis cliquez sur <strong>Modifier</strong> ou <strong>Suivi</strong> (2ᵉ contrôle).`
+                    : `Fiche chargée en <strong>lecture seule</strong> (<strong>${escapeHtml(formatDateFR(alerte.dateAlerte))}</strong> — <strong>${escapeHtml(alerte.centreConcerne)}</strong>). Les actions <strong>Modifier</strong>, <strong>Suivi</strong> et <strong>Supprimer</strong> sont verrouillées (réservées au Siège, au créateur et à la région <strong>${escapeHtml(alerte.regionConcernee || '—')}</strong>).`;
 
                 el.date.value = alerte.dateAlerte;
                 el.regionConcernee.value = normaliserRegion(alerte.regionConcernee);
@@ -2051,7 +2103,10 @@
 
                 loadedSnapshot = getSnapshotFromValues(collectFormValues());
 
-                el.editLockHint.textContent = 'Logique FCI : modifiez la fiche puis cliquez sur « Modifier », « Suivi » ou « Supprimer ».';
+                el.editLockHint.textContent = canManage
+                    ? 'Logique FCI : modifiez la fiche puis cliquez sur « Modifier », « Suivi » ou « Supprimer ».'
+                    : `Verrouillé (lecture seule) : seuls le Siège, le créateur (${alerte.creePar || '—'}) et la région ${alerte.regionConcernee || '—'} peuvent Modifier, Suivre ou Supprimer.`;
+                syncManageButtonsLockState(alerte);
 
                 updateColorVisualsAndCenterSummary();
                 updateNavigationButtons();
@@ -2084,6 +2139,15 @@
                     const v = collectFormValues();
                     loadStore();
                     const nowIso = new Date().toISOString();
+                    let hist = Array.isArray(pendingSharedDraft.historiqueActions) ? pendingSharedDraft.historiqueActions.slice() : [];
+                    if (pendingSharedDraft.estTransmise && !hist.some(h => h.action === 'Partagée')) {
+                        hist = appendAlertHistoryEntry(hist, 'Partagée', currentUser.username, pendingSharedDraft.dateCreation || nowIso);
+                    }
+                    if (pendingSharedDraft.estDiffuseeNationale && !hist.some(h => h.action === 'Publiée au réseau')) {
+                        hist = appendAlertHistoryEntry(hist, 'Publiée au réseau', currentUser.username, nowIso);
+                    }
+                    hist = appendAlertHistoryEntry(hist, 'Archivée', currentUser.username, nowIso);
+
                     const newAlert = {
                         id: pendingSharedDraft.id,
                         reference: pendingSharedDraft.reference || generateNextReference(),
@@ -2096,6 +2160,10 @@
                         estSuivi: false,
                         estTransmise: Boolean(pendingSharedDraft.estTransmise),
                         estDiffuseeNationale: Boolean(pendingSharedDraft.estDiffuseeNationale),
+                        historiqueActions: hist,
+                        derniereAction: 'Archivée',
+                        derniereActionPar: currentUser.username,
+                        derniereActionDate: nowIso,
                         dateCreation: pendingSharedDraft.dateCreation || nowIso,
                         dateMaj: nowIso
                     };
@@ -2112,6 +2180,18 @@
                             renderAll(null);
                             return;
                         }
+                    }
+                    if (window.GADatabase && typeof window.GADatabase.enregistrerActionHistorique === 'function') {
+                        window.GADatabase.enregistrerActionHistorique({
+                            action: 'Archivée',
+                            par: currentUser.username,
+                            date: nowIso,
+                            alertId: newAlert.id,
+                            reference: newAlert.reference,
+                            regionConcernee: newAlert.regionConcernee,
+                            centreConcerne: newAlert.centreConcerne,
+                            objet: newAlert.objet
+                        });
                     }
                     // Transfère vers la BDD et vide immédiatement la Fiche des alertes
                     pendingSharedDraft = null;
@@ -2137,6 +2217,10 @@
                     showToast('Recherchez et chargez d\'abord une alerte avec le bouton « Charger » avant de cliquer sur Modifier.');
                     return;
                 }
+                if (!canManageAlert(current, currentUser)) {
+                    showToast(`Action verrouillée : seuls le Siège, le créateur (${current.creePar || '—'}) et la région ${current.regionConcernee || '—'} peuvent modifier cette alerte.`);
+                    return;
+                }
                 const check = validateForm();
                 if (!check.ok) {
                     showToast(`Champs obligatoires manquants : ${check.missing.join(', ')}.`);
@@ -2154,11 +2238,18 @@
                     resetModifFiltersAndEmptyFA();
                     return;
                 }
+                const nowIso = new Date().toISOString();
+                const hist = appendAlertHistoryEntry(target.historiqueActions, 'Modifiée', currentUser.username, nowIso);
                 Object.assign(target, v, {
                     creePar: target.creePar || currentUser.username,
                     espaceSaisie: target.espaceSaisie || (isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL'),
                     estModifiee: true,
-                    dateMaj: new Date().toISOString()
+                    modifiePar: currentUser.username,
+                    historiqueActions: hist,
+                    derniereAction: 'Modifiée',
+                    derniereActionPar: currentUser.username,
+                    derniereActionDate: nowIso,
+                    dateMaj: nowIso
                 });
                 saveStore();
                 if (window.GADatabase && typeof window.GADatabase.upsertAlert === 'function') {
@@ -2170,14 +2261,30 @@
                         return;
                     }
                 }
+                if (window.GADatabase && typeof window.GADatabase.enregistrerActionHistorique === 'function') {
+                    window.GADatabase.enregistrerActionHistorique({
+                        action: 'Modifiée',
+                        par: currentUser.username,
+                        date: nowIso,
+                        alertId: target.id,
+                        reference: target.reference,
+                        regionConcernee: target.regionConcernee,
+                        centreConcerne: target.centreConcerne,
+                        objet: target.objet
+                    });
+                }
                 resetModifFiltersAndEmptyFA();
-                showToast('Alerte mise à jour dans la BDD Cloud avec le logo Modifié. La fiche a été vidée.');
+                showToast(`Alerte mise à jour dans la BDD Cloud par ${currentUser.username} (logo Modifié). La fiche a été vidée.`);
             }
 
             async function suiviAlerteFCI() {
                 const current = getSelectedAlert();
                 if (!current) {
                     showToast('Recherchez et chargez d\'abord une alerte avec le bouton « Charger » avant de cliquer sur Suivi.');
+                    return;
+                }
+                if (!canManageAlert(current, currentUser)) {
+                    showToast(`Action verrouillée : seuls le Siège, le créateur (${current.creePar || '—'}) et la région ${current.regionConcernee || '—'} peuvent effectuer le suivi de cette alerte.`);
                     return;
                 }
                 const check = validateForm();
@@ -2193,17 +2300,25 @@
                 loadStore();
                 const nowIso = new Date().toISOString();
                 const suiviRef = generateSuiviReference(current.reference);
+                const hist = appendAlertHistoryEntry(current.historiqueActions, 'Suivi (2ᵉ contrôle)', currentUser.username, nowIso);
                 const suiviRecord = {
                     id: 'al-suivi-' + Date.now(),
                     reference: suiviRef,
                     alerteParentRef: current.reference,
                     ...v,
                     creePar: currentUser.username,
+                    suiviPar: currentUser.username,
                     firebaseUid: currentUser.uid || '',
                     regionCreateur: normaliserRegion(currentUser.region),
-                    espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
+                    espaceSaisie: current.espaceSaisie || (isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL'),
                     estModifiee: false,
                     estSuivi: true,
+                    estTransmise: Boolean(current.estTransmise),
+                    estDiffuseeNationale: Boolean(current.estDiffuseeNationale),
+                    historiqueActions: hist,
+                    derniereAction: 'Suivi (2ᵉ contrôle)',
+                    derniereActionPar: currentUser.username,
+                    derniereActionDate: nowIso,
                     dateCreation: nowIso,
                     dateMaj: nowIso
                 };
@@ -2218,8 +2333,20 @@
                         return;
                     }
                 }
+                if (window.GADatabase && typeof window.GADatabase.enregistrerActionHistorique === 'function') {
+                    window.GADatabase.enregistrerActionHistorique({
+                        action: 'Suivi (2ᵉ contrôle)',
+                        par: currentUser.username,
+                        date: nowIso,
+                        alertId: suiviRecord.id,
+                        reference: suiviRecord.reference,
+                        regionConcernee: suiviRecord.regionConcernee,
+                        centreConcerne: suiviRecord.centreConcerne,
+                        objet: suiviRecord.objet
+                    });
+                }
                 resetModifFiltersAndEmptyFA();
-                showToast('Suivi (2ᵉ contrôle) enregistré dans la BDD Cloud avec le logo Suivi ! La fiche initiale est conservée intacte et la fiche a été vidée.');
+                showToast(`Suivi (2ᵉ contrôle) enregistré par ${currentUser.username} dans la BDD Cloud ! La fiche initiale est conservée intacte.`);
             }
 
             async function supprimerAlerteFCI() {
@@ -2228,8 +2355,13 @@
                     showToast('Recherchez et chargez d\'abord une alerte avec le bouton « Charger » avant de cliquer sur Supprimer.');
                     return;
                 }
+                if (!canManageAlert(current, currentUser)) {
+                    showToast(`Action verrouillée : seuls le Siège, le créateur (${current.creePar || '—'}) et la région ${current.regionConcernee || '—'} peuvent supprimer cette alerte.`);
+                    return;
+                }
                 const ok = window.confirm(`Voulez-vous vraiment supprimer cette alerte de la fiche et de la BDD ?\n\n• Date : ${formatDateFR(current.dateAlerte)}\n• Centre : ${current.centreConcerne}\n• Objet : ${current.objet}`);
                 if (!ok) return;
+                const nowIso = new Date().toISOString();
                 loadStore();
                 alerts = alerts.filter(a => a.id !== current.id);
                 saveStore();
@@ -2242,8 +2374,20 @@
                         return;
                     }
                 }
+                if (window.GADatabase && typeof window.GADatabase.enregistrerActionHistorique === 'function') {
+                    window.GADatabase.enregistrerActionHistorique({
+                        action: 'Supprimée',
+                        par: currentUser.username,
+                        date: nowIso,
+                        alertId: current.id,
+                        reference: current.reference || '',
+                        regionConcernee: current.regionConcernee || '',
+                        centreConcerne: current.centreConcerne || '',
+                        objet: current.objet || ''
+                    });
+                }
                 resetModifFiltersAndEmptyFA();
-                showToast('Alerte supprimée de la BDD Cloud. La fiche a été vidée.');
+                showToast(`Alerte supprimée de la BDD Cloud par ${currentUser.username} (enregistré dans l'historique).`);
             }
 
             function exporterWord() {
@@ -2614,9 +2758,11 @@
                         }
                         return;
                     }
+                    const shareIso = new Date().toISOString();
                     if (isPendingDraft) {
                         pendingSharedDraft.estTransmise = true;
-                        pendingSharedDraft.dateMaj = new Date().toISOString();
+                        pendingSharedDraft.historiqueActions = appendAlertHistoryEntry(pendingSharedDraft.historiqueActions, 'Partagée', currentUser.username, shareIso);
+                        pendingSharedDraft.dateMaj = shareIso;
                         el.saisieModeBadge.textContent = 'Partagée — prête à archiver';
                         el.saisieSummaryText.innerHTML = '<strong>Alerte partagée avec succès !</strong> Cliquez maintenant sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
                         el.editLockHint.textContent = 'Étape 1/2 effectuée (Partagée) — cliquez maintenant sur « Archiver » pour enregistrer en BDD et vider la fiche.';
@@ -2626,10 +2772,26 @@
                         const stored = alerts.find(a => a.id === record.id);
                         if (stored) {
                             stored.estTransmise = true;
-                            stored.dateMaj = new Date().toISOString();
+                            stored.historiqueActions = appendAlertHistoryEntry(stored.historiqueActions, 'Partagée', currentUser.username, shareIso);
+                            stored.derniereAction = 'Partagée';
+                            stored.derniereActionPar = currentUser.username;
+                            stored.derniereActionDate = shareIso;
+                            stored.dateMaj = shareIso;
                             saveStore();
                             try { await window.GADatabase.upsertAlert(stored); } catch (e) {}
                         }
+                    }
+                    if (window.GADatabase && typeof window.GADatabase.enregistrerActionHistorique === 'function') {
+                        window.GADatabase.enregistrerActionHistorique({
+                            action: 'Partagée',
+                            par: currentUser.username,
+                            date: shareIso,
+                            alertId: record.alertId || record.id,
+                            reference: record.reference || '',
+                            regionConcernee: record.regionConcernee || '',
+                            centreConcerne: record.centreConcerne || '',
+                            objet: record.objet || ''
+                        });
                     }
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
@@ -2804,9 +2966,11 @@
                         showToast('Cette alerte a déjà été publiée au réseau national.');
                         return;
                     }
+                    const pubIso = new Date().toISOString();
                     if (isPendingDraft) {
                         pendingSharedDraft.estDiffuseeNationale = true;
-                        pendingSharedDraft.dateMaj = new Date().toISOString();
+                        pendingSharedDraft.historiqueActions = appendAlertHistoryEntry(pendingSharedDraft.historiqueActions, 'Publiée au réseau', currentUser.username, pubIso);
+                        pendingSharedDraft.dateMaj = pubIso;
                         el.saisieModeBadge.textContent = 'Publiée — prête à archiver';
                         el.saisieSummaryText.innerHTML = '<strong>Alerte publiée au réseau national !</strong> Cliquez maintenant sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
                         el.editLockHint.textContent = 'Étape 1/2 effectuée (Publiée) — cliquez maintenant sur « Archiver » pour enregistrer en BDD et vider la fiche.';
@@ -2816,9 +2980,26 @@
                     const stored = alerts.find(a => a.id === canonicalAlertId);
                     if (stored) {
                         stored.estDiffuseeNationale = true;
-                        stored.dateMaj = new Date().toISOString();
+                        stored.publiePar = currentUser.username;
+                        stored.historiqueActions = appendAlertHistoryEntry(stored.historiqueActions, 'Publiée au réseau', currentUser.username, pubIso);
+                        stored.derniereAction = 'Publiée au réseau';
+                        stored.derniereActionPar = currentUser.username;
+                        stored.derniereActionDate = pubIso;
+                        stored.dateMaj = pubIso;
                         saveStore();
                         try { await window.GADatabase.upsertAlert(stored); } catch (e) {}
+                    }
+                    if (window.GADatabase && typeof window.GADatabase.enregistrerActionHistorique === 'function') {
+                        window.GADatabase.enregistrerActionHistorique({
+                            action: 'Publiée au réseau',
+                            par: currentUser.username,
+                            date: pubIso,
+                            alertId: canonicalAlertId,
+                            reference: record.reference || '',
+                            regionConcernee: record.regionConcernee || '',
+                            centreConcerne: record.centreConcerne || '',
+                            objet: record.objet || ''
+                        });
                     }
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
@@ -3035,7 +3216,8 @@
                     loadedSnapshot = getSnapshotFromValues(collectFormValues());
                     el.editLockHint.textContent = isOwnUnarchivedShare
                         ? 'Alerte partagée en attente d\'archivage — cliquez sur « Archiver » pour l\'enregistrer en BDD.'
-                        : 'Consultation d\'une alerte reçue — votre compteur personnel a été décrémenté.';
+                        : 'Verrouillé (lecture seule) : consultation d\'une alerte reçue — seuls le Siège, le créateur et la région concernée peuvent Modifier, Suivre ou Supprimer.';
+                    syncManageButtonsLockState(null);
                     updateColorVisualsAndCenterSummary();
                     updateNavigationButtons();
                 }

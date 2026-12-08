@@ -11,9 +11,11 @@
     const READ_STORAGE_PREFIX = 'ga_v1_read_shares_';
     const HIDDEN_SHARES_PREFIX = 'ga_v1_hidden_shares_';
     const HIDDEN_PUBLISH_PREFIX = 'ga_v1_hidden_publish_';
+    const ACTIONS_LOG_STORAGE_KEY = 'ga_v1_actions_historique_v1';
     const ALERTS_COLLECTION = 'ga_alertes';
     const SHARED_COLLECTION = 'ga_alertes_partagees';
     const READS_COLLECTION = 'ga_alertes_lues';
+    const ACTIONS_LOG_COLLECTION = 'ga_actions_historique';
     const BACKUPS_COLLECTION = 'ga_backups';
     const AUDIT_COLLECTION = 'ga_audit_logs';
     const HIDDEN_COLLECTION = 'ga_user_hidden';
@@ -1139,9 +1141,151 @@
         return { alreadySent: false, shareDoc, cloudSynced, cloudError };
     }
 
+    // =========================================================================
+    // HISTORIQUE DES ACTIONS BDD (CRÉATION, MODIFICATION, SUIVI, SUPPRESSION...)
+    // =========================================================================
+    function readLocalActionsLog() {
+        try {
+            const raw = localStorage.getItem(ACTIONS_LOG_STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function writeLocalActionsLog(list) {
+        try {
+            const trimmed = Array.isArray(list) ? list.slice(0, 500) : [];
+            localStorage.setItem(ACTIONS_LOG_STORAGE_KEY, JSON.stringify(trimmed));
+        } catch (e) {}
+    }
+
+    async function enregistrerActionHistorique(entry) {
+        const cur = window.GAAuth && window.GAAuth.getCurrentUser();
+        if (!cur || !entry) return null;
+        const nowIso = entry.date || new Date().toISOString();
+        const id = sanitizeDocId(`act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
+        const doc = {
+            id,
+            action: String(entry.action || 'Action'),
+            par: String(entry.par || cur.username || ''),
+            fonctionPar: String(cur.fonction || cur.role || ''),
+            regionPar: window.GAAuth.normaliserRegion(cur.region),
+            date: nowIso,
+            alertId: String(entry.alertId || ''),
+            reference: String(entry.reference || ''),
+            regionConcernee: window.GAAuth.normaliserRegion(entry.regionConcernee),
+            centreConcerne: String(entry.centreConcerne || ''),
+            objet: String(entry.objet || ''),
+            details: String(entry.details || '')
+        };
+
+        const pendingLocal = { ...doc, _pendingCloudSync: true };
+        const existing = readLocalActionsLog().filter(x => x && x.id !== id);
+        writeLocalActionsLog([pendingLocal, ...existing]);
+        try {
+            window.dispatchEvent(new CustomEvent('ga-actions-synced', { detail: { id } }));
+        } catch (e) {}
+
+        try {
+            const headers = await getAuthHeaders(false);
+            const resp = await fetchWithTimeout(`${getBaseUrl()}/${ACTIONS_LOG_COLLECTION}/${encodeURIComponent(id)}`, {
+                method: 'PATCH',
+                headers,
+                body: JSON.stringify(objectToFields(doc))
+            });
+            if (resp.ok) {
+                const latest = readLocalActionsLog().filter(x => x && x.id !== id);
+                writeLocalActionsLog([doc, ...latest]);
+                try {
+                    window.dispatchEvent(new CustomEvent('ga-actions-synced', { detail: { id, cloudSynced: true } }));
+                } catch (e) {}
+            }
+        } catch (e) {}
+        return doc;
+    }
+
+    async function syncActionsLogFromFirestore(silent = true) {
+        const cur = window.GAAuth && window.GAAuth.getCurrentUser();
+        if (!cur) return readLocalActionsLog();
+        try {
+            const headers = await getAuthHeaders(false);
+            let remote = [];
+            if (window.GAAuth.isAdmin(cur) || window.GAAuth.isSiegeUser(cur)) {
+                remote = await listCollectionDocs(ACTIONS_LOG_COLLECTION, headers);
+            } else {
+                const url = `${getBaseUrl()}:runQuery`;
+                const reg = window.GAAuth.normaliserRegion(cur.region);
+                const queries = [
+                    {
+                        structuredQuery: {
+                            from: [{ collectionId: ACTIONS_LOG_COLLECTION }],
+                            where: { fieldFilter: { field: { fieldPath: 'par' }, op: 'EQUAL', value: { stringValue: cur.username } } }
+                        }
+                    },
+                    {
+                        structuredQuery: {
+                            from: [{ collectionId: ACTIONS_LOG_COLLECTION }],
+                            where: { fieldFilter: { field: { fieldPath: 'regionConcernee' }, op: 'EQUAL', value: { stringValue: reg } } }
+                        }
+                    }
+                ];
+                const merged = new Map();
+                for (const body of queries) {
+                    try {
+                        const resp = await fetchWithTimeout(url, { method: 'POST', headers, body: JSON.stringify(body) });
+                        if (!resp.ok) continue;
+                        const rows = await resp.json();
+                        if (Array.isArray(rows)) {
+                            rows.forEach(entry => {
+                                if (entry && entry.document) {
+                                    const obj = docToObject(entry.document);
+                                    if (obj.id) merged.set(obj.id, obj);
+                                }
+                            });
+                        }
+                    } catch (e) {}
+                }
+                remote = [...merged.values()];
+            }
+
+            const mergedMap = new Map();
+            remote.forEach(x => { if (x && x.id) mergedMap.set(x.id, x); });
+            const localPending = readLocalActionsLog().filter(x => x && x._pendingCloudSync && x.id);
+            for (const pending of localPending) {
+                if (mergedMap.has(pending.id)) continue;
+                const clean = { ...pending };
+                delete clean._pendingCloudSync;
+                let pushed = false;
+                try {
+                    const pResp = await fetchWithTimeout(`${getBaseUrl()}/${ACTIONS_LOG_COLLECTION}/${encodeURIComponent(pending.id)}`, {
+                        method: 'PATCH',
+                        headers,
+                        body: JSON.stringify(objectToFields(clean))
+                    });
+                    if (pResp.ok) pushed = true;
+                } catch (e) {}
+                mergedMap.set(pending.id, pushed ? clean : pending);
+            }
+
+            const sorted = [...mergedMap.values()].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            writeLocalActionsLog(sorted);
+            try {
+                window.dispatchEvent(new CustomEvent('ga-actions-synced', { detail: { count: sorted.length } }));
+            } catch (e) {}
+            return sorted;
+        } catch (err) {
+            if (!silent) console.warn('[GA Actions Log sync]', err.message || err);
+            return readLocalActionsLog();
+        }
+    }
+
     window.GADatabase = {
         STORAGE_KEY,
         SHARED_STORAGE_KEY,
+        ACTIONS_LOG_STORAGE_KEY,
         readLocalAlerts,
         writeLocalAlerts,
         syncFromFirestore,
@@ -1168,6 +1312,9 @@
         markSharedAlertAsRead,
         viderAlertesRecuesUtilisateur,
         viderAlertesPublierSiege,
-        reinitialiserTousLesCompteursUtilisateur
+        reinitialiserTousLesCompteursUtilisateur,
+        readLocalActionsLog,
+        enregistrerActionHistorique,
+        syncActionsLogFromFirestore
     };
 })();
