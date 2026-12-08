@@ -870,7 +870,7 @@
                 </div>
                 <div class="space-body">
                     <div class="saisie-summary" id="saisie-summary-text">
-                        Remplissez la <strong>Fiche des alertes</strong> ci-dessous puis cliquez sur <strong>Archiver</strong> pour transférer l'alerte vers la BDD et vider la fiche.
+                        Remplissez la <strong>Fiche des alertes</strong> ci-dessous, cliquez d'abord sur <strong>Partager</strong>, puis sur <strong>Archiver</strong> pour transférer l'alerte vers la BDD et vider la fiche.
                     </div>
                     <div class="space-actions">
                         <button type="button" id="btn-archiver" class="btn btn-sm">Archiver</button>
@@ -1273,6 +1273,7 @@
             let loadedSnapshot = null;
             let activeTabFilter = 'TOUTES';
             let loadedReceivedShare = null;
+            let pendingSharedDraft = null;
             let receivedTab = 'UNREAD';
 
             // =========================================================================
@@ -1604,7 +1605,7 @@
             }
 
             function updateColorVisualsAndCenterSummary() {
-                const cur = getSelectedAlert() || loadedReceivedShare;
+                const cur = getSelectedAlert() || pendingSharedDraft || loadedReceivedShare;
                 const isSuiviFlag = Boolean(cur && cur.estSuivi);
                 const isModifieeFlag = Boolean(cur && cur.estModifiee);
 
@@ -1891,11 +1892,12 @@
             function loadNewAlertForm() {
                 selectedAlertId = null;
                 loadedReceivedShare = null;
+                pendingSharedDraft = null;
                 loadedSnapshot = null;
                 clearValidationErrors();
 
                 el.saisieModeBadge.textContent = 'Nouvelle saisie';
-                el.saisieSummaryText.innerHTML = 'Remplissez la <strong>Fiche des alertes</strong> ci-dessous puis cliquez sur <strong>Archiver</strong> pour transférer l\'alerte vers la BDD et vider la fiche.';
+                el.saisieSummaryText.innerHTML = 'Remplissez la <strong>Fiche des alertes</strong> ci-dessous, cliquez d\'abord sur <strong>Partager</strong>, puis sur <strong>Archiver</strong> pour transférer l\'alerte vers la BDD et vider la fiche.';
 
                 el.date.value = dateOffsetISO(0);
                 el.regionConcernee.value = '';
@@ -1910,7 +1912,7 @@
                 el.recommandation.value = '';
                 el.avisResponsable.value = '';
 
-                el.editLockHint.textContent = 'Mode saisie : cliquez sur « Archiver » pour transférer vers la BDD et vider la fiche.';
+                el.editLockHint.textContent = 'Mode saisie : cliquez d\'abord sur « Partager », puis sur « Archiver » pour enregistrer en BDD et vider la fiche.';
 
                 updateColorVisualsAndCenterSummary();
                 updateNavigationButtons();
@@ -1920,6 +1922,7 @@
                 if (!alerte) { loadNewAlertForm(); return; }
                 selectedAlertId = alerte.id;
                 loadedReceivedShare = null;
+                pendingSharedDraft = null;
                 clearValidationErrors();
 
                 el.saisieModeBadge.textContent = alerte.estSuivi ? 'Fiche de suivi (2ᵉ contrôle)' : (alerte.estModifiee ? 'Fiche modifiée' : 'Fiche chargée');
@@ -1951,42 +1954,64 @@
                     showToast('Cette fiche est déjà en BDD. Utilisez « Modifier » ou « Suivi » dans l\'Espace de modification, ou « Vider » en haut pour saisir une nouvelle alerte.');
                     return;
                 }
+                if (loadedReceivedShare) {
+                    showToast('Cette fiche est une alerte reçue en consultation. Cliquez sur « Vider » pour saisir une nouvelle alerte.');
+                    return;
+                }
+                // Règle métier obligatoire : Partager d'abord, puis Archiver
+                const isAlreadyShared = Boolean(pendingSharedDraft && (pendingSharedDraft.estTransmise || pendingSharedDraft.estDiffuseeNationale));
+                if (!isAlreadyShared) {
+                    el.saisieSummaryText.innerHTML = '<strong style="color:#B91C1C;">Archivage bloqué :</strong> vous devez d\'abord partager l\'alerte en cliquant sur <strong>Partager</strong>, puis cliquez ensuite sur <strong>Archiver</strong>.';
+                    showToast('Archivage bloqué : veuillez d\'abord partager l\'alerte en cliquant sur « Partager », puis cliquez sur « Archiver ».');
+                    try { el.btnTransmettre.focus({ preventScroll: true }); } catch (e) {}
+                    return;
+                }
                 const check = validateForm();
                 if (!check.ok) {
                     showToast(`Champs obligatoires manquants : ${check.missing.join(', ')}.`);
                     return;
                 }
-                const v = collectFormValues();
-                loadStore();
-                const nowIso = new Date().toISOString();
-                const ref = generateNextReference();
-                const newAlert = {
-                    id: 'al-' + Date.now(),
-                    reference: ref,
-                    ...v,
-                    creePar: currentUser.username,
-                    firebaseUid: currentUser.uid || '',
-                    regionCreateur: normaliserRegion(currentUser.region),
-                    espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
-                    estModifiee: false,
-                    estSuivi: false,
-                    dateCreation: nowIso,
-                    dateMaj: nowIso
-                };
-                alerts.unshift(newAlert);
-                saveStore();
-                if (window.GADatabase && typeof window.GADatabase.upsertAlert === 'function') {
-                    try {
-                        await window.GADatabase.upsertAlert(newAlert);
-                    } catch (err) {
-                        showToast(`Enregistré localement (synchro Cloud en attente : ${err.message || 'Firestore'}).`);
-                        renderAll(null);
-                        return;
+                el.btnArchiver.disabled = true;
+                try {
+                    const v = collectFormValues();
+                    loadStore();
+                    const nowIso = new Date().toISOString();
+                    const newAlert = {
+                        id: pendingSharedDraft.id,
+                        reference: pendingSharedDraft.reference || generateNextReference(),
+                        ...v,
+                        creePar: currentUser.username,
+                        firebaseUid: currentUser.uid || '',
+                        regionCreateur: normaliserRegion(currentUser.region),
+                        espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
+                        estModifiee: false,
+                        estSuivi: false,
+                        estTransmise: Boolean(pendingSharedDraft.estTransmise),
+                        estDiffuseeNationale: Boolean(pendingSharedDraft.estDiffuseeNationale),
+                        dateCreation: pendingSharedDraft.dateCreation || nowIso,
+                        dateMaj: nowIso
+                    };
+                    if (!alerts.some(a => a.id === newAlert.id)) {
+                        alerts.unshift(newAlert);
+                        saveStore();
                     }
+                    if (window.GADatabase && typeof window.GADatabase.upsertAlert === 'function') {
+                        try {
+                            await window.GADatabase.upsertAlert(newAlert);
+                        } catch (err) {
+                            pendingSharedDraft = null;
+                            showToast(`Archivé localement (synchro Cloud en attente : ${err.message || 'Firestore'}).`);
+                            renderAll(null);
+                            return;
+                        }
+                    }
+                    // Transfère vers la BDD et vide immédiatement la Fiche des alertes
+                    pendingSharedDraft = null;
+                    renderAll(null);
+                    showToast(`Alerte archivée dans la BDD Cloud (${formatDateFR(v.dateAlerte)} — ${v.centreConcerne}). La fiche a été vidée.`);
+                } finally {
+                    el.btnArchiver.disabled = false;
                 }
-                // Transfère vers la BDD et vide immédiatement la Fiche des alertes
-                renderAll(null);
-                showToast(`Alerte enregistrée dans la BDD Cloud (${formatDateFR(v.dateAlerte)} — ${v.centreConcerne}). La fiche a été vidée.`);
             }
 
             function resetModifFiltersAndEmptyFA() {
@@ -2380,7 +2405,8 @@
                     return { ...loadedReceivedShare, id: loadedReceivedShare.alertId || loadedReceivedShare.id };
                 }
 
-                // 2. Sinon, valider le formulaire et enregistrer automatiquement l'alerte en BDD (évite tout doublon)
+                // 2. Sinon (nouvelle saisie) : valider le formulaire et préparer un brouillon partagé
+                //    sans archiver en BDD — l'utilisateur cliquera ensuite sur « Archiver » (étape 2/2).
                 const check = validateForm();
                 if (!check.ok) {
                     showToast(`Champs obligatoires manquants : ${check.missing.join(', ')}.`);
@@ -2389,9 +2415,9 @@
                 const v = collectFormValues();
                 loadStore();
                 const nowIso = new Date().toISOString();
-                const newAlert = {
-                    id: 'al-' + Date.now(),
-                    reference: generateNextReference(),
+                pendingSharedDraft = {
+                    id: (pendingSharedDraft && pendingSharedDraft.id) ? pendingSharedDraft.id : ('al-' + Date.now()),
+                    reference: (pendingSharedDraft && pendingSharedDraft.reference) ? pendingSharedDraft.reference : generateNextReference(),
                     ...v,
                     creePar: currentUser.username,
                     firebaseUid: currentUser.uid || '',
@@ -2399,20 +2425,12 @@
                     espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
                     estModifiee: false,
                     estSuivi: false,
-                    estTransmise: false,
-                    estDiffuseeNationale: false,
-                    dateCreation: nowIso,
+                    estTransmise: Boolean(pendingSharedDraft && pendingSharedDraft.estTransmise),
+                    estDiffuseeNationale: Boolean(pendingSharedDraft && pendingSharedDraft.estDiffuseeNationale),
+                    dateCreation: (pendingSharedDraft && pendingSharedDraft.dateCreation) ? pendingSharedDraft.dateCreation : nowIso,
                     dateMaj: nowIso
                 };
-                alerts.unshift(newAlert);
-                saveStore();
-                if (window.GADatabase && typeof window.GADatabase.upsertAlert === 'function') {
-                    try { await window.GADatabase.upsertAlert(newAlert); } catch (e) {}
-                }
-                selectedAlertId = newAlert.id;
-                renderKpisAndSidebar();
-                syncLinkedModifFilters();
-                return newAlert;
+                return pendingSharedDraft;
             }
 
             async function transmettreAlerteAction() {
@@ -2422,29 +2440,51 @@
                     showToast('Module de partage indisponible.');
                     return;
                 }
+                const isPendingDraft = Boolean(pendingSharedDraft && record.id === pendingSharedDraft.id && !selectedAlertId && !loadedReceivedShare);
                 el.btnTransmettre.disabled = true;
                 try {
                     const res = await window.GADatabase.publishSharedAlert(record, 'PARTAGEE');
                     if (res.alreadySent) {
-                        showToast('Cette alerte a déjà été partagée.');
-                        updateColorVisualsAndCenterSummary();
+                        if (isPendingDraft) {
+                            pendingSharedDraft.estTransmise = true;
+                            updateColorVisualsAndCenterSummary();
+                            showToast('Cette alerte a déjà été partagée. Cliquez maintenant sur « Archiver » pour l\'enregistrer dans la BDD.');
+                            try { el.btnArchiver.focus({ preventScroll: true }); } catch (e) {}
+                        } else {
+                            showToast('Cette alerte a déjà été partagée.');
+                            updateColorVisualsAndCenterSummary();
+                        }
                         return;
                     }
-                    // Marquer l'alerte en BDD avec le statut anti-doublon estTransmise
-                    loadStore();
-                    const stored = alerts.find(a => a.id === record.id);
-                    if (stored) {
-                        stored.estTransmise = true;
-                        stored.dateMaj = new Date().toISOString();
-                        saveStore();
-                        try { await window.GADatabase.upsertAlert(stored); } catch (e) {}
+                    if (isPendingDraft) {
+                        pendingSharedDraft.estTransmise = true;
+                        pendingSharedDraft.dateMaj = new Date().toISOString();
+                        el.saisieModeBadge.textContent = 'Partagée — prête à archiver';
+                        el.saisieSummaryText.innerHTML = '<strong>Alerte partagée avec succès !</strong> Cliquez maintenant sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
+                        el.editLockHint.textContent = 'Étape 1/2 effectuée (Partagée) — cliquez maintenant sur « Archiver » pour enregistrer en BDD et vider la fiche.';
+                    } else {
+                        // Marquer l'alerte déjà en BDD avec le statut anti-doublon estTransmise
+                        loadStore();
+                        const stored = alerts.find(a => a.id === record.id);
+                        if (stored) {
+                            stored.estTransmise = true;
+                            stored.dateMaj = new Date().toISOString();
+                            saveStore();
+                            try { await window.GADatabase.upsertAlert(stored); } catch (e) {}
+                        }
                     }
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
-                    const msg = isSiegeUser(currentUser)
+                    const baseMsg = isSiegeUser(currentUser)
                         ? 'Alerte partagée avec les comptes du Siège uniquement.'
                         : `Alerte partagée avec le Siège et votre région (${normaliserRegion(currentUser.region)}).`;
+                    const msg = isPendingDraft
+                        ? `${baseMsg} Cliquez maintenant sur « Archiver » pour l'enregistrer dans la BDD.`
+                        : baseMsg;
                     showToast(res.cloudSynced ? msg : `${msg} (synchro Cloud : publiez les règles firestore.rules)`);
+                    if (isPendingDraft) {
+                        try { el.btnArchiver.focus({ preventScroll: true }); } catch (e) {}
+                    }
                 } catch (err) {
                     showToast(err && err.message ? err.message : 'Erreur lors du partage.');
                 } finally {
@@ -2463,26 +2503,48 @@
                     showToast('Module de publication indisponible.');
                     return;
                 }
+                const isPendingDraft = Boolean(pendingSharedDraft && record.id === pendingSharedDraft.id && !selectedAlertId && !loadedReceivedShare);
                 el.btnDiffusionNationale.disabled = true;
                 try {
                     const res = await window.GADatabase.publishSharedAlert(record, 'DIFFUSION_NATIONALE');
                     if (res.alreadySent) {
-                        showToast('Cette alerte a déjà été publiée au réseau national.');
-                        updateColorVisualsAndCenterSummary();
+                        if (isPendingDraft) {
+                            pendingSharedDraft.estDiffuseeNationale = true;
+                            updateColorVisualsAndCenterSummary();
+                            showToast('Cette alerte a déjà été publiée au réseau national. Cliquez maintenant sur « Archiver » pour l\'enregistrer dans la BDD.');
+                            try { el.btnArchiver.focus({ preventScroll: true }); } catch (e) {}
+                        } else {
+                            showToast('Cette alerte a déjà été publiée au réseau national.');
+                            updateColorVisualsAndCenterSummary();
+                        }
                         return;
                     }
-                    loadStore();
-                    const stored = alerts.find(a => a.id === record.id);
-                    if (stored) {
-                        stored.estDiffuseeNationale = true;
-                        stored.dateMaj = new Date().toISOString();
-                        saveStore();
-                        try { await window.GADatabase.upsertAlert(stored); } catch (e) {}
+                    if (isPendingDraft) {
+                        pendingSharedDraft.estDiffuseeNationale = true;
+                        pendingSharedDraft.dateMaj = new Date().toISOString();
+                        el.saisieModeBadge.textContent = 'Publiée — prête à archiver';
+                        el.saisieSummaryText.innerHTML = '<strong>Alerte publiée au réseau national !</strong> Cliquez maintenant sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
+                        el.editLockHint.textContent = 'Étape 1/2 effectuée (Publiée) — cliquez maintenant sur « Archiver » pour enregistrer en BDD et vider la fiche.';
+                    } else {
+                        loadStore();
+                        const stored = alerts.find(a => a.id === record.id);
+                        if (stored) {
+                            stored.estDiffuseeNationale = true;
+                            stored.dateMaj = new Date().toISOString();
+                            saveStore();
+                            try { await window.GADatabase.upsertAlert(stored); } catch (e) {}
+                        }
                     }
                     updateColorVisualsAndCenterSummary();
                     renderReceivedAlertsBadge();
-                    const msg = 'Alerte publiée sur l\'ensemble du réseau national (Siège et toutes les régions).';
+                    const baseMsg = 'Alerte publiée sur l\'ensemble du réseau national (Siège et toutes les régions).';
+                    const msg = isPendingDraft
+                        ? `${baseMsg} Cliquez maintenant sur « Archiver » pour l'enregistrer dans la BDD.`
+                        : baseMsg;
                     showToast(res.cloudSynced ? msg : `${msg} (synchro Cloud : publiez les règles firestore.rules)`);
+                    if (isPendingDraft) {
+                        try { el.btnArchiver.focus({ preventScroll: true }); } catch (e) {}
+                    }
                 } catch (err) {
                     showToast(err && err.message ? err.message : 'Erreur lors de la publication.');
                 } finally {
@@ -2573,6 +2635,7 @@
                 } else {
                     selectedAlertId = null;
                     loadedReceivedShare = share;
+                    pendingSharedDraft = null;
                     clearValidationErrors();
 
                     const isNat = share.typePartage === 'DIFFUSION_NATIONALE' || share.portee === 'NATIONALE';
