@@ -2600,9 +2600,13 @@
                 el.receivedAlertsList.innerHTML = items.map(s => {
                     const sid = s.shareId || s.id;
                     const isNat = s.typePartage === 'DIFFUSION_NATIONALE' || s.portee === 'NATIONALE';
+                    const isArchivedInBdd = Boolean(s.alertId && alerts.some(a => a.id === s.alertId));
                     const typeBadge = isNat
-                        ? '<span class="diffusee-tag">Diffusion nationale</span>'
+                        ? '<span class="diffusee-tag">Publiée au réseau</span>'
                         : '<span class="transmise-tag">Partagée</span>';
+                    const archiveBadge = isArchivedInBdd
+                        ? ''
+                        : '<span class="modif-tag" style="background:#FEF3C7;color:#92400E;border-color:#D97706;">Non archivée</span>';
                     const rMeta = RISQUE_META[normalizeRisque(s.niveauRisque)] || RISQUE_META.ELEVE;
                     const eMeta = ETAT_META[normalizeEtat(s.etatAlerte)] || ETAT_META.NON_CLOTUREE;
                     const unreadDot = receivedTab === 'UNREAD' ? '<span class="unread-dot" title="Non lue"></span>' : '';
@@ -2612,6 +2616,7 @@
                             <span class="received-item-title">${unreadDot}${escapeHtml(s.objet || 'Alerte sans objet')}</span>
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                                 ${typeBadge}
+                                ${archiveBadge}
                                 <span class="color-pill ${rMeta.cls}" style="padding:2px 8px;font-size:0.71rem;">▲ ${escapeHtml(rMeta.label)}</span>
                                 <span class="color-pill ${eMeta.cls}" style="padding:2px 8px;font-size:0.71rem;">● ${escapeHtml(eMeta.label)}</span>
                             </div>
@@ -2633,16 +2638,43 @@
                 if (bddMatch) {
                     loadAlertIntoForm(bddMatch);
                 } else {
+                    const isNat = share.typePartage === 'DIFFUSION_NATIONALE' || share.portee === 'NATIONALE';
+                    const isOwnUnarchivedShare = String(share.emetteur || '').toLowerCase() === String(currentUser.username || '').toLowerCase();
                     selectedAlertId = null;
-                    loadedReceivedShare = share;
-                    pendingSharedDraft = null;
                     clearValidationErrors();
 
-                    const isNat = share.typePartage === 'DIFFUSION_NATIONALE' || share.portee === 'NATIONALE';
-                    el.saisieModeBadge.textContent = isNat ? 'Diffusion nationale reçue' : 'Alerte partagée reçue';
-                    el.saisieSummaryText.innerHTML = isNat
-                        ? `<strong>Diffusion nationale</strong> envoyée par <strong>${escapeHtml(share.emetteur || 'Siège')}</strong> le <strong>${escapeHtml(formatDateTimeFR(share.dateEnvoi))}</strong> (Centre : <strong>${escapeHtml(share.centreConcerne || '—')}</strong>).`
-                        : `<strong>Alerte partagée</strong> transmise par <strong>${escapeHtml(share.emetteur || '—')}</strong> (${escapeHtml(share.regionOrigine || '—')}) le <strong>${escapeHtml(formatDateTimeFR(share.dateEnvoi))}</strong>.`;
+                    if (isOwnUnarchivedShare) {
+                        loadedReceivedShare = null;
+                        pendingSharedDraft = {
+                            id: share.alertId || share.id,
+                            reference: share.reference || '',
+                            dateAlerte: share.dateAlerte || '',
+                            regionConcernee: normaliserRegion(share.regionConcernee),
+                            centreConcerne: share.centreConcerne || '',
+                            controleur: share.controleur || share.creePar || currentUser.username,
+                            creePar: share.creePar || currentUser.username,
+                            etatAlerte: normalizeEtat(share.etatAlerte),
+                            objet: share.objet || '',
+                            description: share.description || '',
+                            niveauRisque: normalizeRisque(share.niveauRisque),
+                            risqueIdentifie: share.risqueIdentifie || '',
+                            recommandation: share.recommandation || '',
+                            avisResponsable: share.avisResponsable || '',
+                            estTransmise: Boolean(share.estTransmise || share.typePartage === 'PARTAGEE'),
+                            estDiffuseeNationale: Boolean(share.estDiffuseeNationale || isNat),
+                            dateCreation: share.dateEnvoi || new Date().toISOString(),
+                            dateMaj: share.dateEnvoi || new Date().toISOString()
+                        };
+                        el.saisieModeBadge.textContent = isNat ? 'Publiée — prête à archiver' : 'Partagée — prête à archiver';
+                        el.saisieSummaryText.innerHTML = '<strong>Alerte partagée (non encore archivée) :</strong> cliquez sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
+                    } else {
+                        loadedReceivedShare = share;
+                        pendingSharedDraft = null;
+                        el.saisieModeBadge.textContent = isNat ? 'Alerte publiée reçue' : 'Alerte partagée reçue';
+                        el.saisieSummaryText.innerHTML = isNat
+                            ? `<strong>Alerte publiée au réseau</strong> envoyée par <strong>${escapeHtml(share.emetteur || 'Siège')}</strong> le <strong>${escapeHtml(formatDateTimeFR(share.dateEnvoi))}</strong> (Centre : <strong>${escapeHtml(share.centreConcerne || '—')}</strong>).`
+                            : `<strong>Alerte partagée</strong> transmise par <strong>${escapeHtml(share.emetteur || '—')}</strong> (${escapeHtml(share.regionOrigine || '—')}) le <strong>${escapeHtml(formatDateTimeFR(share.dateEnvoi))}</strong>.`;
+                    }
 
                     el.date.value = share.dateAlerte || '';
                     el.regionConcernee.value = normaliserRegion(share.regionConcernee);
@@ -2656,7 +2688,9 @@
                     el.recommandation.value = share.recommandation || '';
                     el.avisResponsable.value = share.avisResponsable || '';
                     loadedSnapshot = getSnapshotFromValues(collectFormValues());
-                    el.editLockHint.textContent = 'Consultation d\'une alerte reçue — votre compteur personnel a été décrémenté.';
+                    el.editLockHint.textContent = isOwnUnarchivedShare
+                        ? 'Alerte partagée en attente d\'archivage — cliquez sur « Archiver » pour l\'enregistrer en BDD.'
+                        : 'Consultation d\'une alerte reçue — votre compteur personnel a été décrémenté.';
                     updateColorVisualsAndCenterSummary();
                     updateNavigationButtons();
                 }
@@ -2674,12 +2708,16 @@
             el.btnDiffusionNationale.addEventListener('click', diffuserNationaleAction);
 
             el.btnAlertesRecues.addEventListener('click', async () => {
-                const { unread } = getReceivedSharesPartition();
-                receivedTab = unread.length > 0 ? 'UNREAD' : 'HISTORY';
+                const before = getReceivedSharesPartition();
+                receivedTab = before.unread.length > 0 ? 'UNREAD' : 'HISTORY';
                 el.receivedAlertsModal.classList.add('open');
                 renderReceivedAlertsPanel();
                 if (window.GADatabase) {
                     await window.GADatabase.syncSharedAlertsFromFirestore(true);
+                    const after = getReceivedSharesPartition();
+                    if (before.unread.length === 0 && after.unread.length > 0) {
+                        receivedTab = 'UNREAD';
+                    }
                     renderReceivedAlertsBadge();
                 }
             });
