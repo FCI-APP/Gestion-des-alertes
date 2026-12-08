@@ -635,7 +635,32 @@
                 remoteShares = await runSharedAlertsQueryForRegionalUser(cur, headers);
             }
 
-            remoteShares = remoteShares
+            const remoteMap = new Map();
+            remoteShares.forEach(s => {
+                const sid = s.shareId || s.id;
+                if (sid) remoteMap.set(sid, { ...s, shareId: sid });
+            });
+
+            // Préserver et retenter la synchro des alertes partagées localement en attente de Cloud
+            const localPending = readLocalSharedAlerts().filter(s => s && s._pendingCloudSync);
+            for (const pending of localPending) {
+                const sid = pending.shareId || pending.id;
+                if (!sid || remoteMap.has(sid)) continue;
+                const cleanDoc = { ...pending };
+                delete cleanDoc._pendingCloudSync;
+                let pushed = false;
+                try {
+                    const pResp = await fetchWithTimeout(`${getBaseUrl()}/${SHARED_COLLECTION}/${encodeURIComponent(sid)}`, {
+                        method: 'PATCH',
+                        headers,
+                        body: JSON.stringify(objectToFields(cleanDoc))
+                    });
+                    if (pResp.ok) pushed = true;
+                } catch (e) {}
+                remoteMap.set(sid, pushed ? { ...cleanDoc, shareId: sid } : { ...pending, shareId: sid });
+            }
+
+            remoteShares = [...remoteMap.values()]
                 .filter(s => canReceiveSharedAlert(s, cur))
                 .sort((a, b) => String(b.dateEnvoi || '').localeCompare(String(a.dateEnvoi || '')));
 
@@ -750,7 +775,7 @@
             emetteurRole: cur.role || '',
             regionOrigine,
             dateEnvoi: nowIso,
-            // Snapshot complet de la fiche pour consultation directe par tous les destinataires autorisés
+            // Snapshot complet de la fiche pour consultation directe (même avant archivage en BDD)
             dateAlerte: alertObj.dateAlerte || '',
             regionConcernee: window.GAAuth.normaliserRegion(alertObj.regionConcernee),
             centreConcerne: alertObj.centreConcerne || '',
@@ -769,10 +794,12 @@
             estDiffuseeNationale: typePartage === 'DIFFUSION_NATIONALE' ? true : Boolean(alertObj.estDiffuseeNationale)
         };
 
-        // Mise à jour immédiate du cache local + marquage automatique comme lu pour l'émetteur
-        const updatedList = [shareDoc, ...existingLocal.filter(s => s.shareId !== shareId)];
-        writeLocalSharedAlerts(updatedList);
-        await markSharedAlertAsRead(shareId);
+        // Mise à jour immédiate du cache local (non marquée lue afin d'apparaître tout de suite dans « Afficher les alertes »)
+        const pendingLocalDoc = { ...shareDoc, _pendingCloudSync: true };
+        writeLocalSharedAlerts([pendingLocalDoc, ...existingLocal.filter(s => s.shareId !== shareId)]);
+        try {
+            window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { shareId, typePartage } }));
+        } catch (e) {}
 
         let cloudSynced = false;
         let cloudError = '';
@@ -785,6 +812,8 @@
             });
             if (resp.ok) {
                 cloudSynced = true;
+                const latestLocal = readLocalSharedAlerts();
+                writeLocalSharedAlerts([shareDoc, ...latestLocal.filter(s => s.shareId !== shareId)]);
             } else {
                 cloudError = `HTTP ${resp.status}`;
             }
@@ -793,7 +822,7 @@
         }
 
         try {
-            window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { shareId, typePartage } }));
+            window.dispatchEvent(new CustomEvent('ga-shared-synced', { detail: { shareId, typePartage, cloudSynced } }));
         } catch (e) {}
 
         return { alreadySent: false, shareDoc, cloudSynced, cloudError };
