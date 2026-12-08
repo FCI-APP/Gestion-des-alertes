@@ -1337,10 +1337,12 @@
             function canAccessAlert(a, u) {
                 if (!a || !u) return false;
                 if (isSiegeUser(u)) return true;
+                if (Boolean(a.estDiffuseeNationale) || a.bddAudienceKey === 'NATIONALE') return true;
+                if (a.creePar === u.username || a.controleur === u.username) return true;
                 if (a.espaceSaisie === 'SIEGE') return false;
                 const ur = normaliserRegion(u.region);
                 const tr = normaliserRegion(a.regionConcernee);
-                return a.creePar === u.username || a.controleur === u.username || (Boolean(tr) && tr === ur);
+                return Boolean(tr) && tr === ur;
             }
 
             function dateOffsetISO(daysOffset = 0) {
@@ -2575,7 +2577,12 @@
             loadStore();
             applyViewMode('ALL');
             renderAll();
-            if (window.GADatabase) window.GADatabase.syncFromFirestore(false);
+            if (window.GADatabase) {
+                window.GADatabase.syncFromFirestore(false);
+                setInterval(() => {
+                    if (!document.hidden) window.GADatabase.syncFromFirestore(true);
+                }, 10000);
+            }
         })();
     </script>
 </body>
