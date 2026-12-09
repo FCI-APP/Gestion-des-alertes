@@ -7,15 +7,21 @@
     'use strict';
 
     window.GAGuideData = {
-        version: 'Guide GA V1.0',
+        version: 'Guide GA V1.1 — Illustré',
         dateMaj: '2026',
+
+        captureLogin: {
+            src: 'guide-assets/01_login.png',
+            titre: 'Portail de connexion sécurisé GA V1 (login.html)',
+            legende: 'Saisissez votre nom d\'utilisateur (sans exemples affichés) et votre mot de passe personnel. La session Firebase Authentication expire automatiquement à la fermeture du navigateur.'
+        },
 
         profiles: [
             {
                 id: 'ALL',
                 label: 'Tous les profils',
                 short: 'Tous',
-                summary: 'Affiche l\'intégralité du guide GA V1 (Espace Siège, Espace Régions et Administration).'
+                summary: 'Affiche l\'intégralité du guide illustré GA V1 (captures d\'écran Admin + exemples Mode démo, Espace Siège, Espace Régions et Administration).'
             },
             {
                 id: 'CONTROLEUR',
@@ -100,7 +106,7 @@
                 num: '01',
                 titre: 'Se connecter avec son compte personnel',
                 profils: ['ALL'],
-                detail: 'Ouvrez la page de connexion (login.html), saisissez votre identifiant (ex. RABAT-001, CASA-002, chef service-001, directeur-001 ou admin-siege) et votre mot de passe personnel. L\'authentification vérifie votre licence active sur Firebase Auth.'
+                detail: 'Ouvrez la page de connexion (login.html), saisissez votre nom d\'utilisateur et votre mot de passe personnel. L\'authentification vérifie votre licence active sur Firebase Auth.'
             },
             {
                 num: '02',
@@ -165,7 +171,7 @@
         },
 
         // =====================================================================
-        // RUBRIQUE 4 : GUIDE DÉTAILLÉ PAR FEUILLE
+        // RUBRIQUE 4 : GUIDE DÉTAILLÉ PAR FEUILLE (AVEC CAPTURES & EXEMPLES DÉMO)
         // =====================================================================
         feuilles: [
             {
@@ -175,6 +181,36 @@
                 lien: 'FichesAlertes.html',
                 profils: ['ALL'],
                 resume: 'Point d\'entrée principal pour créer, partager, archiver, consulter les alertes reçues, publier au réseau (Siège) et gérer les modifications/suivis/suppressions.',
+                captures: [
+                    {
+                        src: 'guide-assets/02_fiche_mode_demo.png',
+                        titre: 'Feuille 1 — Fiche des alertes remplie via « Mode démo » (Compte Admin)',
+                        legende: 'Vue complète après clic sur « Mode démo » : barre d\'actions, 5 compteurs KPI, Espace de saisie (Archiver, Partager, Afficher les alertes, Publier Siège), Espace de modification, les 11 champs remplis avec le scénario 1/6 et la zone bleue de synthèse générée automatiquement.'
+                    },
+                    {
+                        src: 'guide-assets/03_fiche_afficher_alertes.png',
+                        titre: 'Fenêtre « Afficher les alertes » — Bouton « Consulter la fiche » & « Publier »',
+                        legende: 'Affiche les alertes partagées et publiées reçues (Non lues / Historique). Sous chaque alerte figure le bouton « Consulter la fiche » (tous comptes) ainsi que « Publier » (Siège uniquement) et « Vider » en haut.'
+                    },
+                    {
+                        src: 'guide-assets/04_fiche_publier_siege.png',
+                        titre: 'Fenêtre « Publier » — Diffusion au réseau national (Siège uniquement)',
+                        legende: 'Alimentée par toutes les alertes partagées (À publier / Déjà publiées). Cliquer sur « Publier au réseau » diffuse l\'alerte aux autres régions (hors créateur et région d\'origine) et réduit automatiquement le compteur.'
+                    }
+                ],
+                exemplesChamps: [
+                    { champ: 'Date *', obligatoire: 'Oui', exemple: '09/12/2026', explication: 'Date du constat ou de l\'émission de l\'alerte (sert aussi au classement automatique dans archives/AAAA/MM/).' },
+                    { champ: 'Région *', obligatoire: 'Oui', exemple: 'CASA (Casablanca)', explication: 'Direction Régionale concernée par le centre contrôlé ; filtre automatiquement la liste des centres.' },
+                    { champ: 'Centre *', obligatoire: 'Oui', exemple: 'PNC (ou CASA COMPLEXE MOHAMMED 5 CD)', explication: 'Site ou agence contrôlée parmi les 140 centres du référentiel Barid Al-Maghrib.' },
+                    { champ: 'Nom contrôleur *', obligatoire: 'Oui', exemple: 'CASA-001', explication: 'Identifiant du contrôleur permanent (ou chef de service) ayant réalisé le contrôle.' },
+                    { champ: 'État de l\'alerte *', obligatoire: 'Oui', exemple: 'Non clôturée (Rouge) / En cours (Jaune) / Clôturée (Vert)', explication: 'Statut d\'avancement de la résolution ; colore automatiquement la fiche et met à jour les 5 KPI.' },
+                    { champ: 'Objet de l\'alerte *', obligatoire: 'Oui', exemple: 'Écart de caisse non justifié lors du contrôle inopiné des encaisses', explication: 'Titre synthétique clair qui apparaît dans « Afficher les alertes », la BDD et les alertes prioritaires.' },
+                    { champ: 'Alerte *', obligatoire: 'Oui', exemple: 'Lors de l\'arrêté inopiné de la caisse principale, un déficit de 14 850,00 DH a été constaté...', explication: 'Description factuelle et chiffrée de l\'anomalie constatée sur le terrain.' },
+                    { champ: 'Niveau de risque *', obligatoire: 'Oui', exemple: 'Critique (Rouge) / Élevé (Orange) / Moyen (Jaune) / Faible (Vert)', explication: 'Cotation de gravité utilisée dans la matrice État × Risque et les alertes prioritaires de l\'Analyse.' },
+                    { champ: 'Risque *', obligatoire: 'Oui', exemple: 'Risque financier direct (détournement ou erreur d\'imputation), atteinte à la fiabilité des arrêtés...', explication: 'Explication des impacts financiers, opérationnels, sécuritaires ou réglementaires encourus.' },
+                    { champ: 'Recommandation *', obligatoire: 'Oui', exemple: 'Procéder à la régularisation immédiate avec PV contradictoire, instaurer un double comptage...', explication: 'Mesure corrective concrète et délai de mise en œuvre demandés à l\'entité contrôlée.' },
+                    { champ: 'Avis du responsable', obligatoire: 'Facultatif', exemple: 'Procès-verbal établi sur place ; vérification des opérations de la veille engagée.', explication: 'Réponse, observations ou plan d\'action du responsable du centre (alimente le KPI Taux de réponse entité).' }
+                ],
                 boutons: [
                     { nom: 'Partager', profils: ['ALL'], role: 'Étape 1 obligatoire : envoie immédiatement l\'alerte dans « Afficher les alertes » (Contrôleur → Siège + sa région ; Siège → comptes Siège) sans vider la fiche.' },
                     { nom: 'Archiver', profils: ['ALL'], role: 'Étape 2 obligatoire (après Partager) : enregistre définitivement l\'alerte dans la BDD Cloud Firestore (visible immédiatement dans la BDD des utilisateurs concernés), déclenche l\'auto-archivage Année/Mois si actif et vide la fiche.' },
@@ -184,7 +220,7 @@
                     { nom: 'Réinitialiser', profils: ['ALL'], role: 'Remet à zéro tous les compteurs et boutons de la feuille (Afficher les alertes, Publier, Partager, filtres et formulaire).' },
                     { nom: 'Charger / Modifier / Suivi / Supprimer', profils: ['ALL'], role: 'Dans l\'Espace de modification : charge une alerte archivée. Les actions Modifier, Suivi (2e contrôle) et Supprimer sont autorisées uniquement au Siège, au créateur, au contrôleur et à la région de l\'alerte (verrouillées en lecture seule pour les autres).' }
                 ],
-                astuce: 'Respectez toujours l\'ordre : 1) Remplir la fiche → 2) Cliquer sur Partager (la fiche reste remplie) → 3) Cliquer sur Archiver (l\'alerte passe en BDD et la fiche se vide).'
+                astuce: 'Respectez toujours l\'ordre : 1) Remplir la fiche (ou cliquer sur Mode démo) → 2) Cliquer sur Partager (la fiche reste remplie) → 3) Cliquer sur Archiver (l\'alerte passe en BDD et la fiche se vide).'
             },
             {
                 id: 'feuille-2',
@@ -193,6 +229,18 @@
                 lien: 'BDDAlertes.html',
                 profils: ['ALL'],
                 resume: 'Tableau consolidé temps réel de toutes les alertes accessibles avec filtres croisés, traçabilité complète des actions et module d\'archivage haute capacité par Année/Mois.',
+                captures: [
+                    {
+                        src: 'guide-assets/05_bdd_alertes.png',
+                        titre: 'Feuille 2 — BDD des alertes peuplée avec les exemples démo multi-régions',
+                        legende: 'Affiche la ligne d\'état stockage haute capacité (IndexedDB + localStorage + Cloud Firestore + dépôt GitHub), les 5 KPI, les 8 filtres croisés et le tableau 12 colonnes incluant les badges Suivi / Modifié et l\'Historique nominatif des actions.'
+                    },
+                    {
+                        src: 'guide-assets/06_bdd_archives_annee_mois.png',
+                        titre: 'Fenêtre « Archives Année/Mois » — Archivage haute capacité (archives/AAAA/MM/)',
+                        legende: 'Présente le classement automatique par dossier mensuel (archives/2026/12/, archives/2026/11/...), la configuration du dépôt privé FCI-APP/Gestion-des-alertes-archives, les actions Siège (Archiver, Lister, Restaurer, Token GitHub) et l\'export Backup JSON.'
+                    }
+                ],
                 boutons: [
                     { nom: 'Archives Année/Mois', profils: ['ALL'], role: 'Ouvre le gestionnaire haute capacité : état IndexedDB + quota, classement local par archives/AAAA/MM/, export Backup JSON (tous comptes), et pour le Siège : configuration dépôt/token GitHub, archivage complet BDD, listing et restauration par Année/Mois.' },
                     { nom: 'Historique', profils: ['ALL'], role: 'Affiche le journal chronologique complet de toutes les actions (Archivage, Modification, Suivi, Suppression, Partage, Publication) avec le nom de l\'utilisateur auteur — y compris les alertes supprimées.' },
@@ -209,6 +257,23 @@
                 lien: 'AnalysePilotage.html',
                 profils: ['ALL'],
                 resume: 'Tableau de bord décisionnel structuré en 3 sous-onglets permanents dans la barre latérale (Centre, Région, National) avec benchmarks, graphiques et matrice des risques.',
+                captures: [
+                    {
+                        src: 'guide-assets/07_analyse_national.png',
+                        titre: 'Sous-onglet « Analyse nationale » (Espace Siège) — Vue consolidée 140 centres',
+                        legende: 'Vue complète avec les 3 sous-onglets latéraux, 5 KPI + 4 indicateurs analytiques, Synthèse décisionnelle bleue, Consolidation Nationale (Top 3 meilleure clôture & Top 3 plus forte exposition + cartographie régions), 4 graphiques Chart.js, Matrice État × Risque cliquable et classements.'
+                    },
+                    {
+                        src: 'guide-assets/08_analyse_region.png',
+                        titre: 'Sous-onglet « Analyse par région » — Focus Région CASA',
+                        legende: 'Filtre Centre verrouillé, Région CASA mise en focus : affiche le taux de clôture régional, la couverture du parc de centres (2/26 centres) et la synthèse décisionnelle régionale.'
+                    },
+                    {
+                        src: 'guide-assets/10_analyse_centre.png',
+                        titre: 'Sous-onglet « Analyse par centre » — Focus CASA COMPLEXE MOHAMMED 5 CD',
+                        legende: 'Filtre Centre mis en focus : diagnostic ciblé d\'un centre avec benchmark vs moyenne régionale et nationale, contrôleurs intervenants et alertes prioritaires ouvertes.'
+                    }
+                ],
                 boutons: [
                     { nom: 'Analyse par centre', profils: ['ALL'], role: 'Met le focus sur le filtre Centre, compare le centre sélectionné à la Moyenne Régionale et Nationale (taux de clôture, risques majeurs, avis responsable), affiche les contrôleurs intervenants et adapte le graphique 3 par contrôleur.' },
                     { nom: 'Analyse par région', profils: ['ALL'], role: 'Verrouille le filtre Centre et analyse la région (verrouillée sur la région du compte pour un contrôleur) : couverture du parc de centres (X / Y centres avec puces cliquables), benchmark vs National (ou cible 75 %) et graphique par Centre.' },
@@ -225,6 +290,13 @@
                 lien: 'GestionAcces.html',
                 profils: ['ADMIN'],
                 resume: 'Espace privé strictement réservé à l\'Administrateur (admin-siege) pour piloter la sécurité, les licences, les sauvegardes Cloud et les mots de passe des 41 comptes GA V1.',
+                captures: [
+                    {
+                        src: 'guide-assets/09_gestion_acces.png',
+                        titre: 'Feuille 4 — Espace privé Administrateur (4 onglets de gouvernance)',
+                        legende: 'Permet à l\'Administrateur de déverrouiller la session Firebase Admin pour gérer les licences des 40 collaborateurs, créer/restaurer des snapshots Cloud, provisionner les comptes et modifier les mots de passe.'
+                    }
+                ],
                 boutons: [
                     { nom: 'Onglet 1 — Licences & Accès', profils: ['ADMIN'], role: 'Active ou suspend instantanément n\'importe lequel des 40 comptes collaborateurs (le compte admin-siege est protégé contre toute désactivation).' },
                     { nom: 'Onglet 2 — Sauvegarde, Restauration & Audit', profils: ['ADMIN'], role: 'Crée des snapshots Firestore, restaure un point de sauvegarde ou un fichier JSON par utilisateur, lève les masques « Vider BDD » d\'un collaborateur et consulte le journal d\'audit.' },
