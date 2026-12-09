@@ -7,13 +7,18 @@
     'use strict';
 
     window.GAGuideData = {
-        version: 'Guide GA V1.1 — Illustré',
+        version: 'Guide GA V1.2 — Illustré & Annoté',
         dateMaj: '2026',
 
         captureLogin: {
             src: 'guide-assets/01_login.png',
             titre: 'Portail de connexion sécurisé GA V1 (login.html)',
-            legende: 'Saisissez votre nom d\'utilisateur (sans exemples affichés) et votre mot de passe personnel. La session Firebase Authentication expire automatiquement à la fermeture du navigateur.'
+            legende: 'Connexion sécurisée Firebase Authentication : suivez les repères numérotés 1 → 2 → 3 ci-dessous.',
+            annotations: [
+                { num: 1, label: 'Nom d\'utilisateur', detail: 'Saisissez votre nom d\'utilisateur personnel (« Saisissez votre nom d\'utilisateur », sans exemples affichés).' },
+                { num: 2, label: 'Mot de passe', detail: 'Saisissez votre mot de passe confidentiel (le bouton « Voir » permet de vérifier la saisie).' },
+                { num: 3, label: 'Se connecter', detail: 'Valide votre session sécurisée Firebase et ouvre automatiquement la Feuille 1 (Fiche des alertes).' }
+            ]
         },
 
         profiles: [
@@ -21,7 +26,7 @@
                 id: 'ALL',
                 label: 'Tous les profils',
                 short: 'Tous',
-                summary: 'Affiche l\'intégralité du guide illustré GA V1 (captures d\'écran Admin + exemples Mode démo, Espace Siège, Espace Régions et Administration).'
+                summary: 'Affiche l\'intégralité du guide illustré & annoté GA V1 (flèches numérotées + captures Admin + exemples Mode démo, Espace Siège, Espace Régions et Administration).'
             },
             {
                 id: 'CONTROLEUR',
@@ -171,7 +176,7 @@
         },
 
         // =====================================================================
-        // RUBRIQUE 4 : GUIDE DÉTAILLÉ PAR FEUILLE (AVEC CAPTURES & EXEMPLES DÉMO)
+        // RUBRIQUE 4 : GUIDE DÉTAILLÉ PAR FEUILLE (AVEC CAPTURES & FLÈCHES NUMÉROTÉES)
         // =====================================================================
         feuilles: [
             {
@@ -185,17 +190,39 @@
                     {
                         src: 'guide-assets/02_fiche_mode_demo.png',
                         titre: 'Feuille 1 — Fiche des alertes remplie via « Mode démo » (Compte Admin)',
-                        legende: 'Vue complète après clic sur « Mode démo » : barre d\'actions, 5 compteurs KPI, Espace de saisie (Archiver, Partager, Afficher les alertes, Publier Siège), Espace de modification, les 11 champs remplis avec le scénario 1/6 et la zone bleue de synthèse générée automatiquement.'
+                        legende: 'Repères numérotés 1 à 8 indiquant le flux complet : Mode démo, Partager, Archiver, Afficher les alertes, Publier (Siège), Charger/Modifier, Fiche remplie et Synthèse bleue.',
+                        annotations: [
+                            { num: 1, label: 'Bouton « Mode démo »', detail: 'Pré-remplit automatiquement les 11 champs avec l\'un des 6 scénarios réalistes.' },
+                            { num: 2, label: 'Étape 1 : Partager', detail: 'Envoie l\'alerte dans « Afficher les alertes » sans vider la fiche.' },
+                            { num: 3, label: 'Étape 2 : Archiver', detail: 'Enregistre l\'alerte dans la BDD Cloud Firestore et vide automatiquement la fiche.' },
+                            { num: 4, label: 'Afficher les alertes', detail: 'Ouvre les alertes partagées/publiées reçues (avec bouton « Consulter la fiche »).' },
+                            { num: 5, label: 'Publier (Siège)', detail: 'Diffuse les alertes partagées aux autres régions du réseau national.' },
+                            { num: 6, label: 'Espace de modification', detail: 'Bouton « Charger » puis « Suivi », « Modifier » ou « Supprimer » (si habilité).' },
+                            { num: 7, label: 'Fiche des alertes (11 champs)', detail: 'Exemple concret rempli (Date, Région CASA, Centre PNC, CASA-001, Critique, Non clôturée...).' },
+                            { num: 8, label: 'Synthèse bleue automatique', detail: 'Génère instantanément le résumé de l\'état et du niveau de risque du centre.' }
+                        ]
                     },
                     {
                         src: 'guide-assets/03_fiche_afficher_alertes.png',
                         titre: 'Fenêtre « Afficher les alertes » — Bouton « Consulter la fiche » & « Publier »',
-                        legende: 'Affiche les alertes partagées et publiées reçues (Non lues / Historique). Sous chaque alerte figure le bouton « Consulter la fiche » (tous comptes) ainsi que « Publier » (Siège uniquement) et « Vider » en haut.'
+                        legende: 'Repères 1 à 4 : onglets Non lues / Historique, vidage personnel, consultation directe et publication Siège.',
+                        annotations: [
+                            { num: 1, label: 'Onglets Non lues / Historique', detail: 'Suivi individuel des alertes non encore consultées et déjà lues.' },
+                            { num: 2, label: 'Bouton « Vider »', detail: 'Vide la liste affichée dans « Afficher les alertes ».' },
+                            { num: 3, label: 'Consulter la fiche', detail: 'Présent sous chaque alerte pour tous les comptes ; ouvre la fiche et réduit le compteur.' },
+                            { num: 4, label: 'Publier (Siège uniquement)', detail: 'Permet au Siège de diffuser l\'alerte aux autres régions.' }
+                        ]
                     },
                     {
                         src: 'guide-assets/04_fiche_publier_siege.png',
                         titre: 'Fenêtre « Publier » — Diffusion au réseau national (Siège uniquement)',
-                        legende: 'Alimentée par toutes les alertes partagées (À publier / Déjà publiées). Cliquer sur « Publier au réseau » diffuse l\'alerte aux autres régions (hors créateur et région d\'origine) et réduit automatiquement le compteur.'
+                        legende: 'Repères 1 à 4 : file des alertes partagées à publier, bouton Vider, consultation avant diffusion et publication au réseau.',
+                        annotations: [
+                            { num: 1, label: 'Onglets À publier / Déjà publiées', detail: 'Alimentés automatiquement par toutes les alertes partagées.' },
+                            { num: 2, label: 'Bouton « Vider »', detail: 'Vide l\'espace Publier du Siège et remet le compteur à 0.' },
+                            { num: 3, label: 'Consulter la fiche', detail: 'Permet de relire l\'alerte complète avant de la publier au réseau.' },
+                            { num: 4, label: 'Publier au réseau', detail: 'Diffuse aux autres régions (hors créateur & région d\'origine) et décrémente le compteur.' }
+                        ]
                     }
                 ],
                 exemplesChamps: [
@@ -233,12 +260,27 @@
                     {
                         src: 'guide-assets/05_bdd_alertes.png',
                         titre: 'Feuille 2 — BDD des alertes peuplée avec les exemples démo multi-régions',
-                        legende: 'Affiche la ligne d\'état stockage haute capacité (IndexedDB + localStorage + Cloud Firestore + dépôt GitHub), les 5 KPI, les 8 filtres croisés et le tableau 12 colonnes incluant les badges Suivi / Modifié et l\'Historique nominatif des actions.'
+                        legende: 'Repères 1 à 6 : état stockage haute capacité, Archives Année/Mois, Historique nominatif, Vider BDD, filtres croisés et tableau 12 colonnes.',
+                        annotations: [
+                            { num: 1, label: 'Statut stockage haute capacité', detail: 'Affiche le moteur local (IndexedDB + localStorage), le quota Mo, Cloud Firestore et le dépôt GitHub.' },
+                            { num: 2, label: 'Archives Année/Mois', detail: 'Ouvre le gestionnaire d\'archivage haute capacité classé dans archives/AAAA/MM/.' },
+                            { num: 3, label: 'Historique', detail: 'Affiche le journal complet des actions (y compris suppressions) avec nom d\'utilisateur.' },
+                            { num: 4, label: 'Vider BDD', detail: 'Admin : snapshot automatique avant vidage global ; Collaborateur : masquage personnel sécurisé.' },
+                            { num: 5, label: 'Filtres croisés', detail: 'Filtre en direct par Date, Région, Centre, Contrôleur, État, Niveau de risque et Recherche.' },
+                            { num: 6, label: 'Tableau consolidé 12 colonnes', detail: 'Affiche chaque alerte archivée avec ses badges Suivi / Modifié et l\'Historique des actions.' }
+                        ]
                     },
                     {
                         src: 'guide-assets/06_bdd_archives_annee_mois.png',
                         titre: 'Fenêtre « Archives Année/Mois » — Archivage haute capacité (archives/AAAA/MM/)',
-                        legende: 'Présente le classement automatique par dossier mensuel (archives/2026/12/, archives/2026/11/...), la configuration du dépôt privé FCI-APP/Gestion-des-alertes-archives, les actions Siège (Archiver, Lister, Restaurer, Token GitHub) et l\'export Backup JSON.'
+                        legende: 'Repères 1 à 5 : configuration IndexedDB/GitHub, archivage complet BDD, configuration du Token, export JSON et classement mensuel.',
+                        annotations: [
+                            { num: 1, label: 'Moteur local & Dépôt privé', detail: 'Confirme le quota IndexedDB et le dépôt cible FCI-APP/Gestion-des-alertes-archives.' },
+                            { num: 2, label: 'Archiver toute la BDD', detail: 'Envoie toutes les alertes et actions dans archives/AAAA/MM/ (auto-partitionnement > 12 Mo).' },
+                            { num: 3, label: 'Configurer Token GitHub', detail: 'Enregistre le Fine-grained Token (Contents : Read and write) pour l\'auto-archivage Siège.' },
+                            { num: 4, label: 'Exporter Backup JSON', detail: 'Télécharge une sauvegarde JSON structurée par Année/Mois (accessible à tous les comptes).' },
+                            { num: 5, label: 'Classement archives/AAAA/MM/', detail: 'Aperçu immédiat des dossiers mensuels (archives/2026/12/, archives/2026/11/...) et volumes.' }
+                        ]
                     }
                 ],
                 boutons: [
@@ -261,17 +303,37 @@
                     {
                         src: 'guide-assets/07_analyse_national.png',
                         titre: 'Sous-onglet « Analyse nationale » (Espace Siège) — Vue consolidée 140 centres',
-                        legende: 'Vue complète avec les 3 sous-onglets latéraux, 5 KPI + 4 indicateurs analytiques, Synthèse décisionnelle bleue, Consolidation Nationale (Top 3 meilleure clôture & Top 3 plus forte exposition + cartographie régions), 4 graphiques Chart.js, Matrice État × Risque cliquable et classements.'
+                        legende: 'Repères 1 à 6 : sous-onglet National, exports dédiés, Synthèse bleue, Consolidation 140 centres, Graphiques Chart.js et Matrice État × Risque.',
+                        annotations: [
+                            { num: 1, label: 'Sous-onglet Analyse nationale', detail: 'Réservé à l\'Espace Siège ; verrouille les filtres Région/Centre sur la consolidation nationale.' },
+                            { num: 2, label: 'Exports Excel & Note Word', detail: 'Génère un classeur multi-onglets ou une Note Word titrée « Analyse nationale ».' },
+                            { num: 3, label: 'Synthèse décisionnelle bleue', detail: 'Lecture automatique consolidée et détection des urgences Critiques / régions prioritaires.' },
+                            { num: 4, label: 'Consolidation 140 centres', detail: 'Couverture réseau, Top 3 meilleure clôture, Top 3 plus forte exposition et puces régions cliquables.' },
+                            { num: 5, label: 'Graphiques Chart.js adaptatifs', detail: 'État, Risque, Comparatif National par Région et Évolution chronologique.' },
+                            { num: 6, label: 'Matrice croisée État × Risque', detail: 'Cliquez sur n\'importe quelle cellule chiffrée pour filtrer instantanément le tableau de bord.' }
+                        ]
                     },
                     {
                         src: 'guide-assets/08_analyse_region.png',
                         titre: 'Sous-onglet « Analyse par région » — Focus Région CASA',
-                        legende: 'Filtre Centre verrouillé, Région CASA mise en focus : affiche le taux de clôture régional, la couverture du parc de centres (2/26 centres) et la synthèse décisionnelle régionale.'
+                        legende: 'Repères 1 à 4 : sous-onglet Région, filtre Région en focus, couverture du parc régional et synthèse dédiée.',
+                        annotations: [
+                            { num: 1, label: 'Sous-onglet Analyse par région', detail: 'Verrouille automatiquement le filtre Centre pour isoler l\'analyse d\'une région.' },
+                            { num: 2, label: 'Filtre Région en focus', detail: 'Sélection de la région (ex. CASA ; verrouillé sur sa région pour un contrôleur régional).' },
+                            { num: 3, label: 'Couverture du parc régional', detail: 'Indique le nombre de centres impactés par rapport au parc total de la région (2 / 26 centres).' },
+                            { num: 4, label: 'Synthèse régionale bleue', detail: 'Lecture analytique et points d\'attention propres à la région sélectionnée.' }
+                        ]
                     },
                     {
                         src: 'guide-assets/10_analyse_centre.png',
                         titre: 'Sous-onglet « Analyse par centre » — Focus CASA COMPLEXE MOHAMMED 5 CD',
-                        legende: 'Filtre Centre mis en focus : diagnostic ciblé d\'un centre avec benchmark vs moyenne régionale et nationale, contrôleurs intervenants et alertes prioritaires ouvertes.'
+                        legende: 'Repères 1 à 4 : sous-onglet Centre, filtre Centre en focus, KPI risques majeurs et diagnostic ciblé.',
+                        annotations: [
+                            { num: 1, label: 'Sous-onglet Analyse par centre', detail: 'Active le diagnostic granulaire au niveau d\'un centre / site précis.' },
+                            { num: 2, label: 'Filtre Centre en focus', detail: 'Sélection directe du site ciblé (ex. CASA COMPLEXE MOHAMMED 5 CD).' },
+                            { num: 3, label: 'Indicateurs du centre', detail: 'Taux de clôture, risques majeurs ouverts, taux d\'avis responsable et contrôleurs intervenants.' },
+                            { num: 4, label: 'Diagnostic ciblé du centre', detail: 'Synthèse spécifique et benchmark du centre face aux moyennes régionale et nationale.' }
+                        ]
                     }
                 ],
                 boutons: [
@@ -294,7 +356,12 @@
                     {
                         src: 'guide-assets/09_gestion_acces.png',
                         titre: 'Feuille 4 — Espace privé Administrateur (4 onglets de gouvernance)',
-                        legende: 'Permet à l\'Administrateur de déverrouiller la session Firebase Admin pour gérer les licences des 40 collaborateurs, créer/restaurer des snapshots Cloud, provisionner les comptes et modifier les mots de passe.'
+                        legende: 'Repères 1 à 3 : déverrouillage Firebase Admin, 4 onglets de gouvernance et pilotage des 40 licences.',
+                        annotations: [
+                            { num: 1, label: 'Déverrouillage Admin Firebase', detail: 'Authentifie la session Administrateur avant toute modification de licence, snapshot ou mot de passe.' },
+                            { num: 2, label: '4 onglets d\'administration', detail: 'Licences & Accès, Sauvegarde & Restauration Cloud, Comptes Firebase Auth et Mots de passe.' },
+                            { num: 3, label: 'Pilotage des 40 licences', detail: 'Recherche, filtrage par région et activation/suspension instantanée des comptes collaborateurs.' }
+                        ]
                     }
                 ],
                 boutons: [
