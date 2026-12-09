@@ -447,10 +447,39 @@
             padding: 3px 10px; font-size: 0.70rem; font-weight: 800;
         }
         .capture-meta {
-            padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+            padding: 10px 12px; display: flex; flex-direction: column; gap: 5px;
         }
         .capture-meta strong { font-size: 0.81rem; font-weight: 800; color: var(--blue-ink); line-height: 1.35; }
-        .capture-meta span { font-size: 0.74rem; font-weight: 600; color: var(--blue-muted); line-height: 1.42; }
+        .capture-meta > span { font-size: 0.74rem; font-weight: 600; color: var(--blue-muted); line-height: 1.42; }
+
+        /* REPÈRES NUMÉROTÉS MAGENTA (CORRESPONDANCE FLÈCHES SUR CAPTURES) */
+        .annot-box {
+            margin-top: 5px; padding-top: 7px; border-top: 1px dashed rgba(162, 28, 175, 0.35);
+            display: flex; flex-direction: column; gap: 5px;
+        }
+        .annot-header {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 0.71rem; font-weight: 900; color: #86198F; text-transform: uppercase; letter-spacing: 0.03em;
+        }
+        .annot-list {
+            list-style: none; margin: 0; padding: 0;
+            display: flex; flex-direction: column; gap: 5px;
+        }
+        .annot-item {
+            display: flex; align-items: flex-start; gap: 7px;
+            font-size: 0.74rem; line-height: 1.40; color: var(--blue-ink); font-weight: 600;
+        }
+        .annot-item strong { font-size: 0.74rem; font-weight: 800; color: #701A75; }
+        .annot-badge {
+            min-width: 21px; height: 21px; border-radius: 999px;
+            background: #A21CAF; color: #FFFFFF;
+            border: 1.5px solid #FFFFFF;
+            box-shadow: 0 1px 4px rgba(4, 21, 61, 0.32), 0 0 0 1px #A21CAF;
+            font-size: 0.70rem; font-weight: 900; line-height: 1;
+            display: inline-flex; align-items: center; justify-content: center;
+            flex-shrink: 0; margin-top: 1px;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
 
         .demo-example-val {
             display: inline-block; background: #FFF9D2; border: 1px solid var(--blue-border-strong);
@@ -484,7 +513,13 @@
         }
         .lightbox-caption {
             width: 100%; background: var(--yellow-surface); border: 1.5px solid var(--blue-ink);
-            border-radius: var(--radius-sm); padding: 10px 13px; font-size: 0.81rem; font-weight: 700; color: var(--blue-ink);
+            border-radius: var(--radius-sm); padding: 11px 14px; font-size: 0.81rem; font-weight: 700; color: var(--blue-ink);
+        }
+        .lightbox-annot-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin-top: 8px;
+        }
+        @media (max-width: 780px) {
+            .lightbox-annot-grid { grid-template-columns: 1fr; }
         }
 
         /* PROCÉDURES */
@@ -820,6 +855,22 @@
                 }).join('');
             }
 
+            // Rendu des repères numérotés magenta (#A21CAF) correspondant aux flèches sur les captures
+            function renderAnnotationsHtml(annots, inLightbox = false) {
+                if (!Array.isArray(annots) || !annots.length) return '';
+                const listCls = inLightbox ? 'annot-list lightbox-annot-grid' : 'annot-list';
+                const itemsHtml = annots.map(a => `
+                    <div class="annot-item">
+                        <span class="annot-badge" aria-label="Repère ${esc(a.num)}">${esc(a.num)}</span>
+                        <span><strong>${esc(a.label)} :</strong> ${esc(a.detail)}</span>
+                    </div>
+                `).join('');
+                return `<div class="annot-box">
+                    <div class="annot-header">➜ Légende des flèches numérotées sur la capture (${annots.length} repère${annots.length > 1 ? 's' : ''})</div>
+                    <div class="${listCls}">${itemsHtml}</div>
+                </div>`;
+            }
+
             // 3. Rendu des 8 rubriques + indexation recherche
             function renderGuideSections() {
                 searchIndex.length = 0;
@@ -866,8 +917,11 @@
                 const registerCaptureCard = (cap, targetId, catLabel) => {
                     const idx = visibleCaptures.length;
                     visibleCaptures.push(cap);
-                    searchIndex.push({ target: targetId, cat: catLabel, title: cap.titre, text: cap.legende });
-                    return `<button type="button" class="capture-card" data-lightbox-idx="${idx}" title="Cliquer pour agrandir la capture d'écran">
+                    const annotsText = Array.isArray(cap.annotations)
+                        ? ' ' + cap.annotations.map(a => `${a.num} ${a.label} ${a.detail}`).join(' ')
+                        : '';
+                    searchIndex.push({ target: targetId, cat: catLabel, title: cap.titre, text: cap.legende + annotsText });
+                    return `<button type="button" class="capture-card" data-lightbox-idx="${idx}" title="Cliquer pour agrandir la capture d'écran annotée">
                         <div class="capture-thumb-wrap">
                             <img class="capture-thumb" src="${esc(cap.src)}" alt="${esc(cap.titre)}" loading="lazy">
                             <span class="capture-zoom-pill">🔍 Agrandir</span>
@@ -875,6 +929,7 @@
                         <div class="capture-meta">
                             <strong>${esc(cap.titre)}</strong>
                             <span>${esc(cap.legende)}</span>
+                            ${renderAnnotationsHtml(cap.annotations, false)}
                         </div>
                     </button>`;
                 };
@@ -1210,7 +1265,7 @@
                 lightboxTitle.textContent = `${cap.titre} (${currentLightboxIdx + 1}/${visibleCaptures.length})`;
                 lightboxImg.src = cap.src;
                 lightboxImg.alt = cap.titre;
-                lightboxCaption.textContent = cap.legende;
+                lightboxCaption.innerHTML = `<div>${esc(cap.legende)}</div>${renderAnnotationsHtml(cap.annotations, true)}`;
                 lightboxModal.classList.add('open');
             }
             function closeLightbox() {
