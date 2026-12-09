@@ -2776,7 +2776,11 @@
                 el.date.value = dateOffsetISO(0);
                 el.regionConcernee.value = targetRegion;
                 populateFormCentres(targetRegion, targetCentre);
-                populateFormControleurs(currentUser.username);
+                const allKnownCtrls = Object.values(CONTROLEURS_PAR_REGION).flat();
+                const targetCtrl = allKnownCtrls.includes(currentUser.username)
+                    ? currentUser.username
+                    : ((CONTROLEURS_PAR_REGION[targetRegion] && CONTROLEURS_PAR_REGION[targetRegion][0]) || allKnownCtrls[0] || '');
+                populateFormControleurs(targetCtrl);
                 el.etat.value = sc.etat;
                 el.niveauRisque.value = sc.niveauRisque;
                 el.objet.value = sc.objet;

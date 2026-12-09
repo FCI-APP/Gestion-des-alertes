@@ -416,6 +416,77 @@
             border-radius: var(--radius-sm); padding: 9px 12px; font-size: 0.79rem; font-weight: 700; color: #082567;
         }
 
+        /* CAPTURES D'ÉCRAN ILLUSTRÉES & LIGHTBOX ZOOM (STYLE FCI) */
+        .captures-block-title {
+            font-size: 0.77rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+            color: var(--blue-strong); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        }
+        .captures-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px;
+        }
+        .capture-card {
+            background: var(--yellow-surface); border: 2px solid var(--blue-ink);
+            border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: var(--shadow-sm); cursor: pointer; transition: transform 0.16s ease, box-shadow 0.16s ease;
+            text-align: left; padding: 0; font-family: inherit;
+        }
+        .capture-card:hover {
+            transform: translateY(-2px); box-shadow: var(--shadow-md);
+        }
+        .capture-thumb-wrap {
+            position: relative; background: #FFFDF0; border-bottom: 1.5px solid var(--blue-ink);
+            height: 215px; overflow: hidden; display: flex; align-items: flex-start; justify-content: center;
+        }
+        .capture-thumb {
+            width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block;
+        }
+        .capture-zoom-pill {
+            position: absolute; right: 8px; bottom: 8px;
+            background: rgba(8, 37, 103, 0.90); color: var(--yellow-sidebar);
+            border: 1.5px solid var(--yellow-sidebar); border-radius: 999px;
+            padding: 3px 10px; font-size: 0.70rem; font-weight: 800;
+        }
+        .capture-meta {
+            padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+        }
+        .capture-meta strong { font-size: 0.81rem; font-weight: 800; color: var(--blue-ink); line-height: 1.35; }
+        .capture-meta span { font-size: 0.74rem; font-weight: 600; color: var(--blue-muted); line-height: 1.42; }
+
+        .demo-example-val {
+            display: inline-block; background: #FFF9D2; border: 1px solid var(--blue-border-strong);
+            border-radius: 5px; padding: 2px 7px; font-size: 0.77rem; font-weight: 700; color: var(--blue-ink);
+        }
+
+        .lightbox-backdrop {
+            display: none; position: fixed; inset: 0; z-index: 500;
+            background: rgba(4, 21, 61, 0.84); padding: 20px;
+            align-items: center; justify-content: center;
+        }
+        .lightbox-backdrop.open { display: flex; }
+        .lightbox-card {
+            background: var(--yellow-surface); border: 2px solid var(--yellow-sidebar);
+            border-radius: var(--radius-lg); max-width: 1220px; width: 100%; max-height: 92vh;
+            display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+        .lightbox-head {
+            background: linear-gradient(135deg, #082567 0%, #0D3B8E 100%);
+            color: #FFFFFF; padding: 12px 16px; border-bottom: 2px solid var(--yellow-sidebar);
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        }
+        .lightbox-head h3 { font-size: 0.94rem; font-weight: 800; color: var(--yellow-sidebar); }
+        .lightbox-body {
+            overflow: auto; padding: 14px; background: #FFFDF0;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .lightbox-img {
+            max-width: 100%; height: auto; border: 2px solid var(--blue-ink);
+            border-radius: 8px; box-shadow: var(--shadow-md);
+        }
+        .lightbox-caption {
+            width: 100%; background: var(--yellow-surface); border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-sm); padding: 10px 13px; font-size: 0.81rem; font-weight: 700; color: var(--blue-ink);
+        }
+
         /* PROCÉDURES */
         .proc-card {
             background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
@@ -640,6 +711,24 @@
 
     <button type="button" class="back-to-top" id="btn-back-to-top" title="Retour en haut" aria-label="Retour en haut">↑</button>
 
+    <!-- LIGHTBOX ZOOM PLEIN ÉCRAN POUR LES CAPTURES D'ÉCRAN -->
+    <div class="lightbox-backdrop" id="lightbox-modal" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+        <div class="lightbox-card">
+            <div class="lightbox-head">
+                <h3 id="lightbox-title">Aperçu agrandi</h3>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-gold" id="btn-lightbox-prev">◀ Précédente</button>
+                    <button type="button" class="btn btn-sm btn-gold" id="btn-lightbox-next">Suivante ▶</button>
+                    <button type="button" class="btn btn-sm" id="btn-close-lightbox">Fermer (Échap)</button>
+                </div>
+            </div>
+            <div class="lightbox-body">
+                <img id="lightbox-img" class="lightbox-img" src="" alt="Capture agrandie GA V1">
+                <div class="lightbox-caption" id="lightbox-caption"></div>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function () {
             'use strict';
@@ -698,6 +787,7 @@
             // État filtre profil
             let activeProfile = 'ALL';
             const searchIndex = [];
+            const visibleCaptures = [];
 
             function matchesProfile(profils) {
                 if (activeProfile === 'ALL') return true;
@@ -771,8 +861,30 @@
                     </div>`;
                 searchIndex.push({ target: 'rub-1', cat: '1. Présentation', title: 'Présentation générale GA V1 & Valeur ajoutée', text: p.intro + ' ' + p.perimetre.map(x => x.titre + ' ' + x.description).join(' ') });
 
+                // Registre des captures visibles (pour navigation Lightbox)
+                visibleCaptures.length = 0;
+                const registerCaptureCard = (cap, targetId, catLabel) => {
+                    const idx = visibleCaptures.length;
+                    visibleCaptures.push(cap);
+                    searchIndex.push({ target: targetId, cat: catLabel, title: cap.titre, text: cap.legende });
+                    return `<button type="button" class="capture-card" data-lightbox-idx="${idx}" title="Cliquer pour agrandir la capture d'écran">
+                        <div class="capture-thumb-wrap">
+                            <img class="capture-thumb" src="${esc(cap.src)}" alt="${esc(cap.titre)}" loading="lazy">
+                            <span class="capture-zoom-pill">🔍 Agrandir</span>
+                        </div>
+                        <div class="capture-meta">
+                            <strong>${esc(cap.titre)}</strong>
+                            <span>${esc(cap.legende)}</span>
+                        </div>
+                    </button>`;
+                };
+
                 // RUBRIQUE 2 : Première utilisation
                 const steps = data.premiereUtilisation.filter(s => matchesProfile(s.profils));
+                const loginCapHtml = data.captureLogin
+                    ? `<div class="captures-block-title"><span>Capture d'écran — Portail d'authentification</span><span>Cliquez sur l'image pour agrandir</span></div>
+                       <div class="captures-grid">${registerCaptureCard(data.captureLogin, 'rub-2', '2. Première utilisation')}</div>`
+                    : '';
                 document.getElementById('rub-2').innerHTML = `
                     <div class="sec-head">
                         <h2>2. Première utilisation &amp; Prise en main rapide</h2>
@@ -790,6 +902,7 @@
                                 </article>
                             `).join('')}
                         </div>
+                        ${loginCapHtml}
                     </div>`;
                 steps.forEach(s => searchIndex.push({ target: 'rub-2', cat: '2. Première utilisation', title: s.titre, text: s.detail }));
 
@@ -826,17 +939,40 @@
                     </div>`;
                 searchIndex.push({ target: 'rub-3', cat: '3. Interface', title: 'Codes couleurs, états, risques et badges', text: ig.zones.map(z => z.nom + ' ' + z.description).join(' ') + ' ' + ig.badges.map(b => b.nom + ' ' + b.sens).join(' ') });
 
-                // RUBRIQUE 4 : Guide par feuille
+                // RUBRIQUE 4 : Guide par feuille (avec captures illustrées + exemples Mode démo)
                 const sheetsVisible = data.feuilles.filter(f => matchesProfile(f.profils));
                 document.getElementById('rub-4').innerHTML = `
                     <div class="sec-head">
-                        <h2>4. Guide détaillé par feuille</h2>
+                        <h2>4. Guide détaillé par feuille (Captures réelles &amp; Exemples Mode démo)</h2>
                         <span class="sec-badge">${sheetsVisible.length} feuille(s)</span>
                     </div>
                     <div class="sec-body">
                         ${sheetsVisible.map(f => {
                             const btns = f.boutons.filter(b => matchesProfile(b.profils));
                             btns.forEach(b => searchIndex.push({ target: f.id, cat: `4. ${f.code}`, title: `${b.nom} (${f.code})`, text: b.role }));
+                            const capsHtml = (Array.isArray(f.captures) && f.captures.length > 0)
+                                ? `<div class="captures-block-title"><span>Captures d'écran réelles — ${esc(f.code)} (Compte Administrateur + Mode démo)</span><span>Cliquez sur une capture pour l'agrandir</span></div>
+                                   <div class="captures-grid">${f.captures.map(c => registerCaptureCard(c, f.id, `4. ${f.code}`)).join('')}</div>`
+                                : '';
+                            const fieldsHtml = (Array.isArray(f.exemplesChamps) && f.exemplesChamps.length > 0)
+                                ? `<div style="margin-top:4px;">
+                                       <div class="captures-block-title" style="margin-bottom:6px;"><span>Exemple concret champ par champ (issu du bouton « Mode démo »)</span><span>11 informations guidées</span></div>
+                                       <table class="btn-list-table">
+                                           <thead><tr><th style="width:170px;">Champ</th><th style="width:85px;">Requis</th><th style="width:34%;">Exemple concret (Mode démo)</th><th>Rôle et conseil de saisie</th></tr></thead>
+                                           <tbody>
+                                               ${f.exemplesChamps.map(ex => {
+                                                   searchIndex.push({ target: f.id, cat: `4. ${f.code} · Champ`, title: `${ex.champ} — Exemple Mode démo`, text: ex.exemple + ' ' + ex.explication });
+                                                   return `<tr>
+                                                       <td><strong>${esc(ex.champ)}</strong></td>
+                                                       <td><span class="color-pill ${ex.obligatoire === 'Oui' ? 'tone-red' : 'tone-blue'}" style="font-size:0.69rem;padding:2px 7px;">${esc(ex.obligatoire)}</span></td>
+                                                       <td><span class="demo-example-val">${esc(ex.exemple)}</span></td>
+                                                       <td>${esc(ex.explication)}</td>
+                                                   </tr>`;
+                                               }).join('')}
+                                           </tbody>
+                                       </table>
+                                   </div>`
+                                : '';
                             return `<article class="sheet-guide-block" id="${esc(f.id)}">
                                 <div class="sheet-guide-head">
                                     <div>
@@ -846,6 +982,8 @@
                                     <a class="btn btn-sm" href="${esc(f.lien)}">Ouvrir cette feuille →</a>
                                 </div>
                                 <p class="lead-p">${esc(f.resume)}</p>
+                                ${capsHtml}
+                                ${fieldsHtml}
                                 <table class="btn-list-table">
                                     <thead><tr><th style="width:230px;">Bouton / Fonction</th><th>Rôle et comportement</th></tr></thead>
                                     <tbody>
@@ -1054,6 +1192,48 @@
                 }, { rootMargin: '-20% 0px -65% 0px' });
                 document.querySelectorAll('.guide-section').forEach(sec => obs.observe(sec));
             }
+
+            // Lightbox plein écran pour agrandir les captures d'écran
+            const lightboxModal = document.getElementById('lightbox-modal');
+            const lightboxTitle = document.getElementById('lightbox-title');
+            const lightboxImg = document.getElementById('lightbox-img');
+            const lightboxCaption = document.getElementById('lightbox-caption');
+            const btnLbPrev = document.getElementById('btn-lightbox-prev');
+            const btnLbNext = document.getElementById('btn-lightbox-next');
+            const btnLbClose = document.getElementById('btn-close-lightbox');
+            let currentLightboxIdx = 0;
+
+            function openLightbox(idx) {
+                if (!visibleCaptures.length) return;
+                currentLightboxIdx = (idx + visibleCaptures.length) % visibleCaptures.length;
+                const cap = visibleCaptures[currentLightboxIdx];
+                lightboxTitle.textContent = `${cap.titre} (${currentLightboxIdx + 1}/${visibleCaptures.length})`;
+                lightboxImg.src = cap.src;
+                lightboxImg.alt = cap.titre;
+                lightboxCaption.textContent = cap.legende;
+                lightboxModal.classList.add('open');
+            }
+            function closeLightbox() {
+                lightboxModal.classList.remove('open');
+            }
+
+            document.getElementById('guide-content-root').addEventListener('click', (e) => {
+                const card = e.target.closest('button[data-lightbox-idx]');
+                if (!card) return;
+                openLightbox(parseInt(card.dataset.lightboxIdx, 10) || 0);
+            });
+            btnLbPrev.addEventListener('click', () => openLightbox(currentLightboxIdx - 1));
+            btnLbNext.addEventListener('click', () => openLightbox(currentLightboxIdx + 1));
+            btnLbClose.addEventListener('click', closeLightbox);
+            lightboxModal.addEventListener('click', (e) => {
+                if (e.target === lightboxModal) closeLightbox();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (!lightboxModal.classList.contains('open')) return;
+                if (e.key === 'Escape') closeLightbox();
+                else if (e.key === 'ArrowLeft') openLightbox(currentLightboxIdx - 1);
+                else if (e.key === 'ArrowRight') openLightbox(currentLightboxIdx + 1);
+            });
 
             renderProfileBar();
             renderQuickNav();
