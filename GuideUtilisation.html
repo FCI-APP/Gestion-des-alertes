@@ -681,6 +681,10 @@
                     </div>
                 </div>
                 <div class="header-actions">
+                    <button type="button" class="btn btn-sm btn-gold" id="btn-export-word" title="Exporter le guide d'utilisation complet avec captures annotées au format Word (.doc)">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5L12 14l2.5 4L16 13"/></svg>
+                        <span>Exporter Word</span>
+                    </button>
                     <button type="button" class="btn btn-sm btn-gold" id="btn-print-guide">Imprimer / PDF</button>
                     <button type="button" class="btn btn-sm" id="btn-toggle-all-faq">Tout déplier (FAQ)</button>
                     <button type="button" class="btn btn-sm" id="btn-refresh-guide">Actualiser</button>
@@ -1289,6 +1293,361 @@
                 else if (e.key === 'ArrowLeft') openLightbox(currentLightboxIdx - 1);
                 else if (e.key === 'ArrowRight') openLightbox(currentLightboxIdx + 1);
             });
+
+            // Export Word (.doc MHTML autonome avec les 8 rubriques, captures annotées embarquées & repères magenta)
+            const btnExportWord = document.getElementById('btn-export-word');
+
+            function wrapBase64(b64) {
+                return String(b64 || '').replace(/\s+/g, '').replace(/.{1,76}/g, '$&\r\n').trim();
+            }
+
+            function utf8ToBase64(str) {
+                const bytes = new TextEncoder().encode(str);
+                let binary = '';
+                const chunkSize = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+                }
+                return btoa(binary);
+            }
+
+            function measureImageDataUrl(dataUrl) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => resolve({ w: img.naturalWidth || 1440, h: img.naturalHeight || 900 });
+                    img.onerror = () => resolve({ w: 1440, h: 900 });
+                    img.src = dataUrl;
+                });
+            }
+
+            async function loadCapturePart(src) {
+                const safeName = String(src || 'capture.png').replace(/[^a-zA-Z0-9._-]+/g, '_');
+                const contentLocation = `file:///C:/ga-guide/${safeName}`;
+                let dataUrl = '';
+                try {
+                    const resp = await fetch(src, { cache: 'force-cache' });
+                    if (resp.ok) {
+                        const blob = await resp.blob();
+                        dataUrl = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(String(reader.result || ''));
+                            reader.onerror = reject;
+                            reader.readAsDataURL(blob);
+                        });
+                    }
+                } catch (_err) {
+                    // Fallback via l'image déjà chargée dans le DOM si exécuté hors serveur HTTP
+                    try {
+                        const domImg = Array.from(document.querySelectorAll('img.capture-thumb'))
+                            .find(el => el.getAttribute('src') === src && el.complete && el.naturalWidth > 0);
+                        if (domImg) {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = domImg.naturalWidth;
+                            canvas.height = domImg.naturalHeight;
+                            canvas.getContext('2d').drawImage(domImg, 0, 0);
+                            dataUrl = canvas.toDataURL('image/png');
+                        }
+                    } catch (_e2) { /* ignoré */ }
+                }
+
+                if (!dataUrl || !dataUrl.includes(',')) return null;
+                const [header, b64] = dataUrl.split(',');
+                const mimeMatch = header.match(/data:([^;]+);/);
+                const contentType = mimeMatch ? mimeMatch[1] : 'image/png';
+                const dims = await measureImageDataUrl(dataUrl);
+                const maxW = 610;
+                const width = Math.min(maxW, dims.w);
+                const height = Math.max(120, Math.round(width * (dims.h / Math.max(1, dims.w))));
+                return { src, contentLocation, contentType, b64: wrapBase64(b64), width, height };
+            }
+
+            async function exportGuideToWord() {
+                if (!btnExportWord) return;
+                const labelSpan = btnExportWord.querySelector('span');
+                const prevText = labelSpan ? labelSpan.textContent : btnExportWord.textContent;
+                btnExportWord.disabled = true;
+                if (labelSpan) labelSpan.textContent = 'Export Word…';
+
+                try {
+                    const profList = Array.isArray(data.profiles) ? data.profiles : [];
+                    const profObj = profList.find(pr => pr.id === activeProfile) || { id: 'ALL', label: 'Tous les profils' };
+                    const sheetsVisible = data.feuilles.filter(f => matchesProfile(f.profils));
+                    const steps = data.premiereUtilisation.filter(s => matchesProfile(s.profils));
+                    const procs = data.procedures.filter(pr => matchesProfile(pr.profils));
+                    const faqs = data.faq.filter(q => matchesProfile(q.profils));
+
+                    // Collecter toutes les captures uniques visibles et les convertir en pièces MHTML base64
+                    const allCaps = [];
+                    if (data.captureLogin) allCaps.push(data.captureLogin);
+                    sheetsVisible.forEach(f => {
+                        if (Array.isArray(f.captures)) f.captures.forEach(c => allCaps.push(c));
+                    });
+                    const uniqueSrcs = [...new Set(allCaps.map(c => c.src).filter(Boolean))];
+                    const loadedParts = await Promise.all(uniqueSrcs.map(s => loadCapturePart(s)));
+                    const partsBySrc = new Map();
+                    loadedParts.forEach(pt => { if (pt) partsBySrc.set(pt.src, pt); });
+
+                    const renderWordCapture = (cap) => {
+                        const part = partsBySrc.get(cap.src);
+                        const imgHtml = part
+                            ? `<p style="text-align:center;margin:8pt 0 6pt 0;"><img src="${part.contentLocation}" width="${part.width}" height="${part.height}" style="width:${(part.width * 0.026458).toFixed(2)}cm;height:auto;border:1.5pt solid #082567;" alt="${esc(cap.titre)}" /></p>`
+                            : '';
+                        const annotsHtml = (Array.isArray(cap.annotations) && cap.annotations.length > 0)
+                            ? `<table class="annot-tbl" cellspacing="0" cellpadding="0">
+                                <tr><td colspan="2" style="background:#FDF4FF;color:#86198F;font-weight:bold;font-size:9pt;padding:4pt 7pt;border:1pt solid #E9D5FF;">Légende des flèches numérotées sur la capture (${cap.annotations.length} repères)</td></tr>
+                                ${cap.annotations.map(a => `
+                                    <tr>
+                                        <td style="width:26pt;text-align:center;vertical-align:top;padding:4pt 4pt;border:1pt solid #E9D5FF;background:#FAF5FF;">
+                                            <span style="display:inline-block;background:#A21CAF;color:#FFFFFF;font-weight:bold;font-size:9pt;padding:1pt 5pt;">${esc(a.num)}</span>
+                                        </td>
+                                        <td style="vertical-align:top;padding:4pt 7pt;border:1pt solid #E9D5FF;font-size:9pt;color:#082567;">
+                                            <strong style="color:#701A75;">${esc(a.label)} :</strong> ${esc(a.detail)}
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </table>`
+                            : '';
+                        return `<div class="cap-box">
+                            <p class="cap-title">${esc(cap.titre)}</p>
+                            <p class="cap-sub">${esc(cap.legende)}</p>
+                            ${imgHtml}
+                            ${annotsHtml}
+                        </div>`;
+                    };
+
+                    const now = new Date();
+                    const exportDateStr = now.toLocaleString('fr-FR');
+                    const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                    const p = data.presentation;
+                    const ig = data.interfaceGuide;
+
+                    const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8" />
+<title>Guide d'utilisation — Gestion Des Alertes (GA) V1</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+<style>
+    @page Section1 { size: 21cm 29.7cm; margin: 1.5cm 1.5cm 1.5cm 1.5cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; }
+    div.Section1 { page: Section1; }
+    body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; color: #082567; line-height: 1.42; }
+    .banner { background: #082567; color: #FFFFFF; padding: 14pt 16pt; border-bottom: 4pt solid #FFD60A; margin-bottom: 12pt; }
+    .banner-org { font-size: 9pt; font-weight: bold; color: #FFD60A; text-transform: uppercase; letter-spacing: 0.5pt; margin: 0 0 4pt 0; }
+    .banner-title { font-size: 17pt; font-weight: bold; color: #FFFFFF; margin: 0 0 5pt 0; }
+    .banner-sub { font-size: 9.5pt; color: #E8F0FF; margin: 0; }
+    .meta-tbl { width: 100%; border-collapse: collapse; margin-bottom: 14pt; font-size: 9pt; }
+    .meta-tbl td { border: 1pt solid #082567; padding: 5pt 8pt; background: #FFFDF0; }
+    .meta-tbl td.k { background: #FFF4B3; font-weight: bold; width: 22%; color: #082567; }
+    h1.rub { background: #082567; color: #FFD60A; font-size: 12.5pt; font-weight: bold; padding: 6pt 10pt; border-left: 5pt solid #FFD60A; margin: 16pt 0 8pt 0; page-break-after: avoid; }
+    h2.sub { color: #082567; font-size: 11pt; font-weight: bold; border-bottom: 1.5pt solid #FFD60A; padding-bottom: 3pt; margin: 12pt 0 6pt 0; page-break-after: avoid; }
+    h3.sub2 { color: #0D3B8E; font-size: 10pt; font-weight: bold; margin: 8pt 0 4pt 0; page-break-after: avoid; }
+    p { margin: 4pt 0 6pt 0; }
+    ul, ol { margin: 4pt 0 8pt 18pt; padding: 0; }
+    li { margin-bottom: 3pt; }
+    table.data-tbl { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt 0; font-size: 9pt; }
+    table.data-tbl th { background: #082567; color: #FFD60A; font-weight: bold; text-align: left; padding: 5pt 7pt; border: 1pt solid #082567; }
+    table.data-tbl td { padding: 5pt 7pt; border: 1pt solid #9FB3D8; vertical-align: top; background: #FFFFFF; }
+    table.data-tbl tr:nth-child(even) td { background: #FFFDF2; }
+    table.annot-tbl { width: 100%; border-collapse: collapse; margin: 6pt 0 4pt 0; }
+    .cap-box { border: 1.5pt solid #082567; background: #FFFDF2; padding: 8pt 10pt; margin: 8pt 0 12pt 0; page-break-inside: avoid; }
+    .cap-title { font-size: 10pt; font-weight: bold; color: #082567; margin: 0 0 2pt 0; }
+    .cap-sub { font-size: 8.8pt; color: #1E3A6D; margin: 0 0 6pt 0; }
+    .tip-box { background: #FFF4B3; border: 1pt solid #082567; border-left: 4pt solid #082567; padding: 6pt 9pt; margin: 6pt 0 10pt 0; font-size: 9.2pt; font-weight: bold; color: #082567; }
+    .demo-val { background: #FFF9D2; border: 0.75pt solid #082567; padding: 1pt 4pt; font-weight: bold; }
+    .faq-box { border: 1pt solid #9FB3D8; margin: 6pt 0; page-break-inside: avoid; }
+    .faq-q-doc { background: #FFF4B3; color: #082567; font-weight: bold; padding: 5pt 8pt; font-size: 9.5pt; border-bottom: 1pt solid #9FB3D8; }
+    .faq-a-doc { background: #FFFFFF; color: #082567; padding: 6pt 8pt; font-size: 9.2pt; }
+    .toc-box { border: 1pt solid #082567; background: #FFFDF0; padding: 8pt 12pt; margin-bottom: 12pt; }
+    .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+<div class="Section1">
+    <div class="banner">
+        <p class="banner-org">Direction Contrôle Générale · Division Contrôle Permanent · Barid Al-Maghrib</p>
+        <p class="banner-title">Guide d'utilisation — Gestion Des Alertes (GA) V1</p>
+        <p class="banner-sub">Manuel complet illustré et annoté (flèches numérotées magenta) : saisie, partage, publication réseau, BDD Cloud, archivage Année/Mois, analyse 3 niveaux et gestion des accès.</p>
+    </div>
+
+    <table class="meta-tbl" cellspacing="0" cellpadding="0">
+        <tr>
+            <td class="k">Version du guide</td><td>${esc(data.version)} (${esc(data.dateMaj)})</td>
+            <td class="k">Profil affiché</td><td>${esc(profObj.label)}</td>
+        </tr>
+        <tr>
+            <td class="k">Exporté par</td><td>${esc(currentUser.username)} (${esc(currentUser.accountLabel)})</td>
+            <td class="k">Date d'export</td><td>${esc(exportDateStr)}</td>
+        </tr>
+    </table>
+
+    <div class="toc-box">
+        <p style="font-weight:bold;color:#082567;margin:0 0 4pt 0;">SOMMAIRE DU GUIDE</p>
+        <ol style="margin:0 0 0 18pt;font-size:9.3pt;">
+            <li>Présentation générale de Gestion Des Alertes (GA) V1</li>
+            <li>Première utilisation &amp; Prise en main rapide</li>
+            <li>Découverte de l'interface, codes couleurs &amp; badges</li>
+            <li>Guide détaillé par feuille (Captures annotées &amp; Exemples Mode démo)</li>
+            <li>Procédures de travail pas à pas</li>
+            <li>Questions fréquentes (FAQ)</li>
+            <li>Résolution des problèmes courants</li>
+            <li>Bonnes pratiques &amp; Sécurité</li>
+        </ol>
+    </div>
+
+    <h1 class="rub">1. Présentation générale de Gestion Des Alertes (GA) V1</h1>
+    <p>${esc(p.intro)}</p>
+    <table class="data-tbl" cellspacing="0" cellpadding="0">
+        <thead><tr><th style="width:28%;">Volet</th><th style="width:18%;">Portée</th><th>Description</th></tr></thead>
+        <tbody>
+            ${p.perimetre.map(item => `<tr><td><strong>${esc(item.titre)}</strong></td><td><strong>${esc(item.badge)}</strong></td><td>${esc(item.description)}</td></tr>`).join('')}
+        </tbody>
+    </table>
+    <h2 class="sub">${esc(p.avantages.siege.titre)}</h2>
+    <ul>${p.avantages.siege.points.map(pt => `<li><strong>${esc(pt.cle)} :</strong> ${esc(pt.texte)}</li>`).join('')}</ul>
+    <h2 class="sub">${esc(p.avantages.regions.titre)}</h2>
+    <ul>${p.avantages.regions.points.map(pt => `<li><strong>${esc(pt.cle)} :</strong> ${esc(pt.texte)}</li>`).join('')}</ul>
+
+    <h1 class="rub">2. Première utilisation &amp; Prise en main rapide</h1>
+    <table class="data-tbl" cellspacing="0" cellpadding="0">
+        <thead><tr><th style="width:10%;">Étape</th><th style="width:28%;">Action</th><th>Détail opérationnel</th></tr></thead>
+        <tbody>
+            ${steps.map(s => `<tr><td style="text-align:center;"><strong>${esc(s.num)}</strong></td><td><strong>${esc(s.titre)}</strong></td><td>${esc(s.detail)}</td></tr>`).join('')}
+        </tbody>
+    </table>
+    ${data.captureLogin ? renderWordCapture(data.captureLogin) : ''}
+
+    <h1 class="rub">3. Découverte de l'interface, codes couleurs &amp; badges</h1>
+    <h2 class="sub">Zones principales de l'interface</h2>
+    <table class="data-tbl" cellspacing="0" cellpadding="0">
+        <thead><tr><th style="width:28%;">Zone</th><th>Description</th></tr></thead>
+        <tbody>
+            ${ig.zones.map(z => `<tr><td><strong>${esc(z.nom)}</strong></td><td>${esc(z.description)}</td></tr>`).join('')}
+        </tbody>
+    </table>
+    <h2 class="sub">Codes couleurs — État de l'alerte &amp; Niveau de risque</h2>
+    <table class="data-tbl" cellspacing="0" cellpadding="0">
+        <thead><tr><th style="width:22%;">Catégorie</th><th style="width:20%;">Libellé</th><th>Signification</th></tr></thead>
+        <tbody>
+            ${ig.etats.map(e => `<tr><td>État de l'alerte</td><td><strong>${esc(e.label)}</strong></td><td>${esc(e.sens)}</td></tr>`).join('')}
+            ${ig.risques.map(r => `<tr><td>Niveau de risque</td><td><strong>${esc(r.label)}</strong></td><td>${esc(r.sens)}</td></tr>`).join('')}
+        </tbody>
+    </table>
+    <h2 class="sub">Signification des badges de traçabilité</h2>
+    <table class="data-tbl" cellspacing="0" cellpadding="0">
+        <thead><tr><th style="width:28%;">Badge</th><th>Signification</th></tr></thead>
+        <tbody>
+            ${ig.badges.map(b => `<tr><td><strong>${esc(b.nom)}</strong></td><td>${esc(b.sens)}</td></tr>`).join('')}
+        </tbody>
+    </table>
+
+    <h1 class="rub page-break">4. Guide détaillé par feuille (Captures annotées &amp; Exemples Mode démo)</h1>
+    ${sheetsVisible.map(f => {
+        const btns = f.boutons.filter(b => matchesProfile(b.profils));
+        const capsWord = (Array.isArray(f.captures) && f.captures.length > 0)
+            ? f.captures.map(c => renderWordCapture(c)).join('')
+            : '';
+        const fieldsWord = (Array.isArray(f.exemplesChamps) && f.exemplesChamps.length > 0)
+            ? `<h3 class="sub2">Exemple concret champ par champ (issu du bouton « Mode démo » — 11 informations)</h3>
+               <table class="data-tbl" cellspacing="0" cellpadding="0">
+                   <thead><tr><th style="width:18%;">Champ</th><th style="width:9%;">Requis</th><th style="width:33%;">Exemple concret (Mode démo)</th><th>Rôle et conseil de saisie</th></tr></thead>
+                   <tbody>
+                       ${f.exemplesChamps.map(ex => `<tr><td><strong>${esc(ex.champ)}</strong></td><td><strong>${esc(ex.obligatoire)}</strong></td><td><span class="demo-val">${esc(ex.exemple)}</span></td><td>${esc(ex.explication)}</td></tr>`).join('')}
+                   </tbody>
+               </table>`
+            : '';
+        return `<h2 class="sub">${esc(f.code)} — ${esc(f.titre)}</h2>
+            <p>${esc(f.resume)}</p>
+            ${capsWord}
+            ${fieldsWord}
+            <h3 class="sub2">Boutons et fonctions clés — ${esc(f.code)}</h3>
+            <table class="data-tbl" cellspacing="0" cellpadding="0">
+                <thead><tr><th style="width:28%;">Bouton / Fonction</th><th>Rôle et comportement</th></tr></thead>
+                <tbody>
+                    ${btns.map(b => `<tr><td><strong>${esc(b.nom)}</strong></td><td>${esc(b.role)}</td></tr>`).join('')}
+                </tbody>
+            </table>
+            <div class="tip-box">Astuce : ${esc(f.astuce)}</div>`;
+    }).join('')}
+
+    <h1 class="rub page-break">5. Procédures de travail pas à pas</h1>
+    ${procs.map(pr => `
+        <h2 class="sub">${esc(pr.titre)}</h2>
+        <ol>${pr.etapes.map(et => `<li>${esc(et)}</li>`).join('')}</ol>
+    `).join('')}
+
+    <h1 class="rub">6. Questions fréquentes (FAQ)</h1>
+    ${faqs.map((item, idx) => `
+        <div class="faq-box">
+            <div class="faq-q-doc">Q${idx + 1}. ${esc(item.q)}</div>
+            <div class="faq-a-doc">${esc(item.r)}</div>
+        </div>
+    `).join('')}
+
+    <h1 class="rub">7. Résolution des problèmes courants</h1>
+    <table class="data-tbl" cellspacing="0" cellpadding="0">
+        <thead><tr><th style="width:30%;">Symptôme observé</th><th style="width:30%;">Cause probable</th><th>Solution immédiate</th></tr></thead>
+        <tbody>
+            ${data.depannage.map(d => `<tr><td><strong>${esc(d.symptome)}</strong></td><td>${esc(d.cause)}</td><td>${esc(d.solution)}</td></tr>`).join('')}
+        </tbody>
+    </table>
+
+    <h1 class="rub">8. Bonnes pratiques &amp; Sécurité</h1>
+    ${data.bonnesPratiques.map(bp => `
+        <h2 class="sub">${esc(bp.titre)}</h2>
+        <ul>${bp.points.map(pt => `<li>${esc(pt)}</li>`).join('')}</ul>
+    `).join('')}
+</div>
+</body>
+</html>`;
+
+                    const boundary = '----=_NextPart_GA_GUIDE_V1_WORD_EXPORT';
+                    const parts = [
+                        'MIME-Version: 1.0',
+                        `Content-Type: multipart/related; boundary="${boundary}"`,
+                        '',
+                        `--${boundary}`,
+                        'Content-Location: file:///C:/ga-guide/guide.htm',
+                        'Content-Transfer-Encoding: base64',
+                        'Content-Type: text/html; charset="utf-8"',
+                        '',
+                        wrapBase64(utf8ToBase64(wordHtml))
+                    ];
+
+                    partsBySrc.forEach(part => {
+                        parts.push(
+                            '',
+                            `--${boundary}`,
+                            `Content-Location: ${part.contentLocation}`,
+                            'Content-Transfer-Encoding: base64',
+                            `Content-Type: ${part.contentType}`,
+                            '',
+                            part.b64
+                        );
+                    });
+                    parts.push('', `--${boundary}--`, '');
+
+                    const mhtmlContent = parts.join('\r\n');
+                    const blob = new Blob([mhtmlContent], { type: 'application/msword;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    const profSlug = String(activeProfile || 'ALL').replace(/[^a-zA-Z0-9_-]+/g, '_');
+                    link.href = url;
+                    link.download = `GA_Guide_Utilisation_V1_${profSlug}_${stamp}.doc`;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                } catch (err) {
+                    console.error('Erreur export Word du Guide:', err);
+                    alert('Impossible de générer le document Word. Veuillez réessayer.');
+                } finally {
+                    btnExportWord.disabled = false;
+                    if (labelSpan) labelSpan.textContent = prevText;
+                }
+            }
+
+            if (btnExportWord) {
+                btnExportWord.addEventListener('click', exportGuideToWord);
+            }
 
             renderProfileBar();
             renderQuickNav();
