@@ -55,9 +55,67 @@
         ],
 
         // =====================================================================
-        // RUBRIQUE 1 : PRÉSENTATION GÉNÉRALE
+        // RUBRIQUE 1 : INTRODUCTION & PRÉSENTATION GÉNÉRALE
         // =====================================================================
         presentation: {
+            introductionStrategique: {
+                titre: "Introduction — Pourquoi Gestion Des Alertes (GA) V1 transforme le contrôle permanent à Barid Al-Maghrib",
+                accroche: "Passer d'une gestion informelle, dispersée et manuelle à un dispositif institutionnel unifié, sécurisé, traçable et piloté en temps réel au service des Directions Régionales et du Siège.",
+                paragraphes: [
+                    "Avant la mise en place de Gestion Des Alertes (GA) V1, la remontée et le suivi des alertes de contrôle permanent reposaient essentiellement sur des circuits non unifiés (e-mails, messageries, fichiers tableurs individuels, appels téléphoniques ou supports papier). Cette absence d'organisation centralisée exposait les équipes à des délais de transmission, des informations incomplètes ou hétérogènes, des risques de perte de données, des envois en doublon, une faible visibilité sur l'état de clôture des anomalies et un travail manuel considérable de consolidation tant au niveau régional qu'au Siège.",
+                    "Conçue spécifiquement pour répondre aux exigences opérationnelles de la Division Contrôle Permanent (Direction Contrôle Générale — Barid Al-Maghrib), l'application Gestion Des Alertes (GA) V1 marque une véritable avancée organisationnelle et digitale. Elle instaure un cadre de travail unique, structuré et moderne reliant en temps réel les 10 Directions Régionales (140 centres du réseau) et le Siège : chaque anomalie détectée est désormais formalisée selon un référentiel commun de 11 informations, partagée instantanément, publiée intelligemment au réseau sans aucun doublon, centralisée dans une base Cloud sécurisée haute capacité et analysée en un clic sur 3 niveaux (Centre, Région et National).",
+                    "Cette nouvelle organisation crée une valeur ajoutée immédiate et mesurable pour tous les acteurs. Au niveau des Directions Régionales, les contrôleurs gagnent un temps précieux, sécurisent leurs constats grâce à des droits d'édition protégés, suivent facilement l'avancement de leurs centres et disposent d'indicateurs locaux clairs. Au niveau du Siège (Direction et Chefs de service), GA V1 garantit une gouvernance globale en temps réel, une traçabilité nominative irréprochable de chaque action, un archivage pérenne classé par Année/Mois et des synthèses décisionnelles prêtes à l'emploi (Excel, Word, PDF) permettant d'anticiper les risques majeurs et de protéger durablement l'ensemble du réseau."
+                ],
+                highlights: [
+                    { valeur: 'Temps réel', libelle: 'Remontée immédiate Région → Siège dès le partage, sans délai ni perte d\'information' },
+                    { valeur: '100 % Traçable', libelle: 'Historique nominatif horodaté de chaque action (Archivage, Modification, Suivi, Publication, Suppression)' },
+                    { valeur: '3 Niveaux', libelle: 'Pilotage instantané Centre, Région et National couvrant les 10 Directions Régionales (140 centres)' },
+                    { valeur: 'Haute capacité', libelle: 'Base Cloud Firestore + stockage local IndexedDB + archivage pérenne organisé par Année / Mois' }
+                ],
+                conclusion: "En résumé, Gestion Des Alertes (GA) V1 ne se limite pas à digitaliser une fiche : elle dote la Division Contrôle Permanent d'une véritable colonne vertébrale opérationnelle et décisionnelle qui renforce la réactivité des régions, éclaire le pilotage du Siège et élève durablement le niveau de maîtrise des risques au sein de Barid Al-Maghrib."
+            },
+            comparatifAvantApres: [
+                {
+                    axe: 'Formalisation & qualité des alertes',
+                    avant: 'Saisies hétérogènes par e-mail, fichiers Excel ou comptes rendus libres, avec risques d\'oublis de champs essentiels.',
+                    apres: 'Fiche unique normalisée à 11 informations (dont champs obligatoires contrôlés), niveaux de risque harmonisés et synthèse bleue automatique.'
+                },
+                {
+                    axe: 'Partage Région ↔ Siège & diffusion réseau',
+                    avant: 'Transmissions manuelles lentes, destinataires oubliés ou rediffusions multiples générant confusion et doublons.',
+                    apres: 'Partage instantané vers le Siège et la région d\'origine dès le clic sur « Partager », suivi d\'une publication nationale ciblée par le Siège uniquement vers les régions non encore destinataires.'
+                },
+                {
+                    axe: 'Centralisation & pérennité des archives',
+                    avant: 'Fichiers dispersés sur les postes individuels, vulnérables aux suppressions accidentelles ou aux changements de poste.',
+                    apres: 'Base Cloud Firestore synchronisée en direct + stockage haute capacité IndexedDB + archivage structuré par Année / Mois (archives/AAAA/MM/) avec restauration sélective.'
+                },
+                {
+                    axe: 'Traçabilité & gouvernance des droits',
+                    avant: 'Impossible de savoir rapidement qui a modifié, suivi ou supprimé une alerte et à quelle date ; aucune séparation des droits d\'édition.',
+                    apres: 'Traçabilité nominative horodatée visible dans la BDD et l\'Historique ; édition réservée au Siège, au créateur et à sa région, lecture seule sécurisée pour les autres destinataires.'
+                },
+                {
+                    axe: 'Suivi (2e contrôle) & maîtrise des clôtures',
+                    avant: 'Relances manuelles chronophages et visibilité limitée sur les anomalies critiques ou non clôturées.',
+                    apres: 'Bouton « Suivi » dédié, compteurs temps réel (Clôturées, En cours, Non clôturées, Suivi), codes couleurs immédiats et identification prioritaire des risques majeurs.'
+                },
+                {
+                    axe: 'Analyse & pilotage (Centre / Région / National)',
+                    avant: 'Consolidation manuelle fastidieuse sur plusieurs fichiers Excel, retards dans la vision globale et comparaisons difficiles.',
+                    apres: 'Tableaux de bord temps réel accessibles à tout moment sur 3 niveaux permanents (Centre, Région, National) : couverture des centres, benchmarks, 4 graphiques, matrice État × Risque et lecture analytique automatique.'
+                },
+                {
+                    axe: 'Restitution & reporting décisionnel',
+                    avant: 'Mise en forme répétitive des tableaux, notes de synthèse et rapports pour la hiérarchie.',
+                    apres: 'Exports professionnels en un clic (Excel, Word .doc et Imprimer / PDF) directement exploitables en comité de direction et en réunions régionales.'
+                },
+                {
+                    axe: 'Sécurité, administration & prise en main',
+                    avant: 'Absence de contrôle centralisé des comptes et apprentissage informel dépendant de la disponibilité des collègues.',
+                    apres: 'Authentification sécurisée Firebase, gestion centralisée des comptes/licences/mots de passe par l\'Administrateur, Mode démo intégré (6 scénarios) et Guide interactif illustré & annoté.'
+                }
+            ],
             intro: "L'application Gestion Des Alertes (GA) V1 est l'outil institutionnel de la Division Contrôle Permanent (Direction Contrôle Générale — Barid Al-Maghrib) dédié à la détection, au partage en temps réel, à la publication ciblée au réseau, à la centralisation haute capacité (Cloud Firestore + IndexedDB + GitHub Année/Mois) et au pilotage analytique des alertes de contrôle permanent.",
             perimetre: [
                 {

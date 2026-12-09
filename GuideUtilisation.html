@@ -368,6 +368,52 @@
         }
         .value-list li strong { color: #FFE45E; }
 
+        /* INTRODUCTION STRATÉGIQUE & COMPARATIF AVANT / APRÈS */
+        .intro-hero-box {
+            background: linear-gradient(135deg, #082567 0%, #0D3B8E 100%);
+            color: #FFFFFF; border: 2px solid var(--blue-ink); border-radius: var(--radius-md);
+            padding: 16px 18px; display: flex; flex-direction: column; gap: 11px;
+            box-shadow: var(--shadow-sm);
+        }
+        .intro-hero-box h3 { font-size: 1.02rem; font-weight: 800; color: var(--yellow-sidebar); line-height: 1.35; }
+        .intro-hero-accroche {
+            font-size: 0.84rem; font-weight: 700; color: #FFF9D2;
+            padding: 7px 11px; background: rgba(255, 214, 10, 0.14);
+            border-left: 4px solid var(--yellow-sidebar); border-radius: 6px;
+        }
+        .intro-hero-p { font-size: 0.83rem; font-weight: 500; color: #EEF4FF; line-height: 1.62; }
+        .intro-highlights-grid {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 2px;
+        }
+        @media (max-width: 1100px) { .intro-highlights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 640px)  { .intro-highlights-grid { grid-template-columns: 1fr; } }
+        .intro-hl-card {
+            background: rgba(255, 255, 255, 0.10); border: 1.5px solid rgba(255, 214, 10, 0.55);
+            border-radius: var(--radius-sm); padding: 9px 10px; display: flex; flex-direction: column; gap: 3px;
+        }
+        .intro-hl-val { font-size: 0.90rem; font-weight: 800; color: var(--yellow-sidebar); }
+        .intro-hl-lbl { font-size: 0.74rem; font-weight: 600; color: #E8F0FF; line-height: 1.4; }
+        .intro-conclusion-bar {
+            background: #FFF9D2; color: var(--blue-ink); border: 1.5px solid var(--yellow-sidebar);
+            border-radius: var(--radius-sm); padding: 10px 13px; font-size: 0.82rem; font-weight: 700; line-height: 1.52;
+        }
+
+        .compare-wrap {
+            background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
+            border-radius: var(--radius-md); padding: 14px 15px; display: flex; flex-direction: column; gap: 9px;
+        }
+        .compare-wrap h3 { font-size: 0.93rem; font-weight: 800; color: var(--blue-ink); }
+        .compare-table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
+        .compare-table th, .compare-table td {
+            border: 1px solid var(--blue-border-strong); padding: 8px 10px; text-align: left; vertical-align: top;
+        }
+        .compare-table th.col-axe   { background: var(--blue-ink); color: var(--yellow-sidebar); width: 22%; font-weight: 800; }
+        .compare-table th.col-avant { background: #FEE2E2; color: #7F1D1D; width: 36%; font-weight: 800; }
+        .compare-table th.col-apres { background: #DCFCE7; color: #14532D; width: 42%; font-weight: 800; }
+        .compare-table td.cell-axe   { background: var(--yellow-band); font-weight: 800; color: var(--blue-ink); }
+        .compare-table td.cell-avant { background: #FFF5F5; font-weight: 600; color: #7F1D1D; }
+        .compare-table td.cell-apres { background: #F0FDF4; font-weight: 700; color: #14532D; }
+
         .step-card {
             display: flex; gap: 12px; align-items: flex-start;
             background: var(--yellow-surface-elevated); border: 1.5px solid var(--blue-ink);
@@ -724,7 +770,7 @@
             <aside class="toc-card" aria-label="Sommaire interactif">
                 <div class="toc-title">Sommaire interactif</div>
                 <ul class="toc-list" id="toc-list">
-                    <li><a class="toc-link active" href="#rub-1">1. Présentation générale</a></li>
+                    <li><a class="toc-link active" href="#rub-1">1. Introduction &amp; Présentation</a></li>
                     <li><a class="toc-link" href="#rub-2">2. Première utilisation</a></li>
                     <li><a class="toc-link" href="#rub-3">3. Découverte de l'interface</a></li>
                     <li><a class="toc-link" href="#rub-4">4. Guide par feuille</a></li>
@@ -879,14 +925,56 @@
             function renderGuideSections() {
                 searchIndex.length = 0;
 
-                // RUBRIQUE 1 : Présentation générale
+                // RUBRIQUE 1 : Introduction & Présentation générale
                 const p = data.presentation;
+                const strat = p.introductionStrategique;
+                const stratHtml = strat ? `
+                    <div class="intro-hero-box">
+                        <h3>${esc(strat.titre)}</h3>
+                        <div class="intro-hero-accroche">${esc(strat.accroche)}</div>
+                        ${strat.paragraphes.map(par => `<p class="intro-hero-p">${esc(par)}</p>`).join('')}
+                        <div class="intro-highlights-grid">
+                            ${strat.highlights.map(h => `
+                                <div class="intro-hl-card">
+                                    <span class="intro-hl-val">${esc(h.valeur)}</span>
+                                    <span class="intro-hl-lbl">${esc(h.libelle)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="intro-conclusion-bar">${esc(strat.conclusion)}</div>
+                    </div>` : '';
+
+                const compareHtml = (Array.isArray(p.comparatifAvantApres) && p.comparatifAvantApres.length > 0) ? `
+                    <div class="compare-wrap">
+                        <h3>Comparatif : Situation antérieure (sans organisation dédiée) vs Avec Gestion Des Alertes (GA) V1</h3>
+                        <table class="compare-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-axe">Domaine / Enjeu métier</th>
+                                    <th class="col-avant">✕ Situation antérieure (sans organisation GA)</th>
+                                    <th class="col-apres">✓ Avec Gestion Des Alertes (GA) V1 — Valeur ajoutée</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${p.comparatifAvantApres.map(row => `
+                                    <tr>
+                                        <td class="cell-axe">${esc(row.axe)}</td>
+                                        <td class="cell-avant">${esc(row.avant)}</td>
+                                        <td class="cell-apres">${esc(row.apres)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>` : '';
+
                 document.getElementById('rub-1').innerHTML = `
                     <div class="sec-head">
-                        <h2>1. Présentation générale de Gestion Des Alertes (GA) V1</h2>
-                        <span class="sec-badge">Vue d'ensemble</span>
+                        <h2>1. Introduction &amp; Présentation générale de Gestion Des Alertes (GA) V1</h2>
+                        <span class="sec-badge">Introduction &amp; Valeur ajoutée</span>
                     </div>
                     <div class="sec-body">
+                        ${stratHtml}
+                        ${compareHtml}
                         <p class="lead-p">${esc(p.intro)}</p>
                         <div class="cards-grid-2">
                             ${p.perimetre.map(item => `
@@ -914,7 +1002,9 @@
                             </div>
                         </div>
                     </div>`;
-                searchIndex.push({ target: 'rub-1', cat: '1. Présentation', title: 'Présentation générale GA V1 & Valeur ajoutée', text: p.intro + ' ' + p.perimetre.map(x => x.titre + ' ' + x.description).join(' ') });
+                const stratText = strat ? (strat.titre + ' ' + strat.accroche + ' ' + strat.paragraphes.join(' ') + ' ' + strat.conclusion) : '';
+                const compareText = Array.isArray(p.comparatifAvantApres) ? p.comparatifAvantApres.map(r => `${r.axe} ${r.avant} ${r.apres}`).join(' ') : '';
+                searchIndex.push({ target: 'rub-1', cat: '1. Introduction', title: 'Introduction GA V1, Comparatif Avant/Après & Valeur ajoutée (Régions & Siège)', text: stratText + ' ' + compareText + ' ' + p.intro + ' ' + p.perimetre.map(x => x.titre + ' ' + x.description).join(' ') });
 
                 // Registre des captures visibles (pour navigation Lightbox)
                 visibleCaptures.length = 0;
@@ -1482,7 +1572,7 @@
     <div class="toc-box">
         <p style="font-weight:bold;color:#082567;margin:0 0 4pt 0;">SOMMAIRE DU GUIDE</p>
         <ol style="margin:0 0 0 18pt;font-size:9.3pt;">
-            <li>Présentation générale de Gestion Des Alertes (GA) V1</li>
+            <li>Introduction &amp; Présentation générale de Gestion Des Alertes (GA) V1</li>
             <li>Première utilisation &amp; Prise en main rapide</li>
             <li>Découverte de l'interface, codes couleurs &amp; badges</li>
             <li>Guide détaillé par feuille (Captures annotées &amp; Exemples Mode démo)</li>
@@ -1493,7 +1583,40 @@
         </ol>
     </div>
 
-    <h1 class="rub">1. Présentation générale de Gestion Des Alertes (GA) V1</h1>
+    <h1 class="rub">1. Introduction &amp; Présentation générale de Gestion Des Alertes (GA) V1</h1>
+    ${p.introductionStrategique ? `
+        <div style="background:#082567;color:#FFFFFF;padding:10pt 12pt;border-left:4pt solid #FFD60A;margin:6pt 0 10pt 0;">
+            <p style="font-size:11pt;font-weight:bold;color:#FFD60A;margin:0 0 4pt 0;">${esc(p.introductionStrategique.titre)}</p>
+            <p style="font-size:9.5pt;font-weight:bold;color:#FFF9D2;margin:0 0 6pt 0;">${esc(p.introductionStrategique.accroche)}</p>
+            ${p.introductionStrategique.paragraphes.map(par => `<p style="font-size:9.3pt;color:#EEF4FF;margin:4pt 0;">${esc(par)}</p>`).join('')}
+        </div>
+        <table class="data-tbl" cellspacing="0" cellpadding="0">
+            <thead><tr>${p.introductionStrategique.highlights.map(h => `<th style="width:25%;text-align:center;">${esc(h.valeur)}</th>`).join('')}</tr></thead>
+            <tbody><tr>${p.introductionStrategique.highlights.map(h => `<td style="font-size:8.6pt;">${esc(h.libelle)}</td>`).join('')}</tr></tbody>
+        </table>
+        <div class="tip-box">${esc(p.introductionStrategique.conclusion)}</div>
+    ` : ''}
+    ${Array.isArray(p.comparatifAvantApres) && p.comparatifAvantApres.length > 0 ? `
+        <h2 class="sub">Comparatif : Situation antérieure (sans organisation dédiée) vs Avec Gestion Des Alertes (GA) V1</h2>
+        <table class="data-tbl" cellspacing="0" cellpadding="0">
+            <thead>
+                <tr>
+                    <th style="width:22%;">Domaine / Enjeu métier</th>
+                    <th style="width:36%;background:#7F1D1D;color:#FFFFFF;">Situation antérieure (sans organisation GA)</th>
+                    <th style="width:42%;background:#14532D;color:#FFFFFF;">Avec Gestion Des Alertes (GA) V1 — Valeur ajoutée</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${p.comparatifAvantApres.map(row => `
+                    <tr>
+                        <td><strong>${esc(row.axe)}</strong></td>
+                        <td style="background:#FFF5F5;color:#7F1D1D;">${esc(row.avant)}</td>
+                        <td style="background:#F0FDF4;color:#14532D;"><strong>${esc(row.apres)}</strong></td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    ` : ''}
     <p>${esc(p.intro)}</p>
     <table class="data-tbl" cellspacing="0" cellpadding="0">
         <thead><tr><th style="width:28%;">Volet</th><th style="width:18%;">Portée</th><th>Description</th></tr></thead>
